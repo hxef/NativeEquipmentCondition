@@ -54,6 +54,7 @@ src/
   Core/
     BenchRow.h/.cpp          the row a workbench's item list has highlighted, for the repair and the SCRAP button
     ItemCards.h/.cpp         asking the Pip-Boy to rebuild its item cards
+    ListFolders.h            the 5 folders whose .ini files NEC reads as lists, and all 5 for the main MCM page's line
     LogFiles/
       LogFiles.h             NEC.log and the other logs, from Hxef Core, and their sizes
     OtherSide.h/.cpp         the inventory the open container or barter screen lists beside the player's
@@ -61,6 +62,7 @@ src/
     Pieces.h/.cpp            the pieces of every part
     PieceRows.h              what each piece needs and the part it belongs to, for Pieces.cpp, Places.cpp and Parts.cpp
     Places.cpp               which pieces each patched place is, and the places a recheck lets wait for their menu
+    Refs.h                   the container a reference sits in, which more than 1 of NEC's files asks
     Reshaped.h               a table of NEC's in the shape Hxef Core reads it, built while compiling
     ScriptEvents.h/.cpp      the events other mods' scripts hear, as every place that changes an item notes them, and the gate of a save load
     Settings/

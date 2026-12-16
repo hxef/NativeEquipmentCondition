@@ -4,6 +4,7 @@
 #include "Condition/Condition.h"
 #include "Condition/Excluded.h"
 #include "Condition/WearList/Table.h"
+#include "Core/ListFolders.h"
 
 #include "hxef/Forms.h"
 #include "hxef/Ini.h"
@@ -33,7 +34,7 @@ namespace WearList
 		// The lines
 		// -------------------------------------------------------------------
 
-		constexpr hxef::ListFiles::List LIST{ .folder = "Wear", .unread = "uses no wear list", .word = "wear, damage or protection" };
+		constexpr hxef::ListFiles::List LIST{ .folder = ListFolders::WEAR, .unread = "uses no wear list", .word = "wear, damage or protection" };
 
 		// What a line names, as the logs say it.
 		enum class Kind

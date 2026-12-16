@@ -203,6 +203,11 @@ namespace FoodSpoil
 	// 1 line into a_part.
 	void Note(LogPart a_part, std::string_view a_line);
 
+	// A line the list reader gives about a Food or Fridge file, into a_part
+	// and into NEC.log, which is written with food spoiling off too. A
+	// skipped line is a warning there, as for the other list files.
+	void SayListLine(LogPart a_part, const std::string& a_line);
+
 	// A file's summary into a_part, ahead of the lines Note gave it since
 	// the last summary, so the file's skipped lines follow it.
 	void NoteFile(LogPart a_part, std::string_view a_line);

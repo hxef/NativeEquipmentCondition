@@ -107,6 +107,14 @@ namespace Settings
 
 namespace Settings
 {
+	// Menu. Locks every setting on NEC's MCM pages: once true, Hxef Core
+	// refuses every change and button from them but those of Log detail, Bug
+	// report logs and Log files kept, see hxef/Mcm.h. The Lock settings button
+	// writes it into NEC_custom.ini, and only an edit of a file and a game
+	// restart unlock. It is no row of a page, no preset holds it, and
+	// EverySetting leaves it out, see LockSwitch in Hooks.cpp.
+	inline Live<bool> bLockSettings{ "Menu", "bLockSettings", false };
+
 	// Log. Read once, as the log is opened. The MCM page sets the level and
 	// switches the trace logs on the spot, see SetLogLevel and
 	// Trace::Switch.

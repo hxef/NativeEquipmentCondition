@@ -125,6 +125,19 @@ namespace FoodSpoil
 		part.text += '\n';
 	}
 
+	void SayListLine(LogPart a_part, const std::string& a_line)
+	{
+		Note(a_part, a_line);
+		// The list reader's 2 notes, a plugin file not in the load order and
+		// a file that is no .ini, stay at [I] as for the other list files.
+		// Every other line it gives is a fault.
+		if (a_line.contains(" is not in the load order, so its ") || a_line.contains(" is not an .ini file, so ")) {
+			REX::INFO("{:s}", a_line);
+		} else {
+			REX::WARN("{:s}", a_line);
+		}
+	}
+
 	void NoteFile(LogPart a_part, std::string_view a_line)
 	{
 		auto& part = PartOf(a_part);

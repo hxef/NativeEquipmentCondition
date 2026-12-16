@@ -1,10 +1,12 @@
 #pragma once
 
 #include "Condition/Condition.h"
+#include "Core/ListFolders.h"
 #include "Core/Settings/Settings.h"
 #include "UI/Inventory/ItemCard/ItemCard.h"
 #include "UI/Mcm/Bridge.h"
 
+#include "hxef/ListFiles.h"
 #include "hxef/Mcm.h"
 
 #include <algorithm>
@@ -97,7 +99,8 @@ namespace Mcm
 	// which iWeaponCnd:Placed hides until the HUD has measured the bar, so
 	// the 2 sliders leave the Weapon CND block's grey note while their rows
 	// hide. MCM asking for it never put the highlight back, so it keeps no
-	// page.
+	// page. Nor does lists:Any, which shows the main page's line that counts
+	// the list files only while the last reads took a line or left one out.
 	inline constexpr hxef::Mcm::Hide HIDES[]{
 		{ "fJamChance:Jams"sv, [] { return Settings::fJamChance.GetValue() > 0.0F; }, hxef::Mcm::HideRows<&Settings::fJamStart> },
 		{ "iRepairLock:Lock"sv, [] { return Settings::iRepairLock.GetValue() != 0; }, hxef::Mcm::HideRows<&Settings::iPerkLock, &Settings::bLockSpares> },
@@ -152,5 +155,6 @@ namespace Mcm
 		{ "bCndColumn:Offered"sv, [] { return ItemCard::ColumnOffered(); }, hxef::Mcm::HideRows<&Settings::bCndColumn> },
 		{ "bWorkbenchRepair:Bench"sv, [] { return Settings::bWorkbenchRepair.GetValue(); }, hxef::Mcm::HideRows<&Settings::bRepairOnRenameKey> },
 		{ "iWeaponCnd:Placed"sv, HudBarPlaced, hxef::Mcm::HideRows<&Settings::fHudBarX, &Settings::fHudBarY>, false },
+		{ "lists:Any"sv, [] { return hxef::ListFiles::Last(ListFolders::ALL).Any(); }, {}, false },
 	};
 }

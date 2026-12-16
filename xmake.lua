@@ -32,6 +32,10 @@ local DOCS = "F4SE/Plugins/NEC/Docs"
 -- deploy and xmake release read it as target:values("nec.config").
 local CONFIG = "F4SE/Plugins/NEC/Config"
 
+-- The name F4SE knows the plugin by, which the MCM page's buttons call it
+-- by. config.json's join reads it as target:values("nec.plugin").
+local PLUGIN = "Native Equipment Condition"
+
 -- Copies the plugin into a folder after every build, for example a Mod
 -- Organizer 2 mod, into F4SE/Plugins, F4SE/Plugins/NEC/Config,
 -- F4SE/Plugins/NEC/Translations and MCM/Config/NEC. Off unless set, and
@@ -69,7 +73,7 @@ option_end()
 target("NEC")
     -- old_gen adds the F4SEPlugin_Query export F4SE 0.6.x asks on 1.10.163.
     add_rules("commonlibf4.plugin", {
-        name = "Native Equipment Condition",
+        name = PLUGIN,
         author = "hxef",
         description = "Equipment condition for Fallout 4",
         options = { old_gen = true }
@@ -93,7 +97,10 @@ target("NEC")
     -- Core/Text/Keys.h and NEC.psc are written into the generated folder
     -- first. Keys.h comes from publish/Translations/en.ini, and the language
     -- files NEC ships, 1 per language with its lines and Hxef Core's, go into
-    -- Translations there, see lib/hxefcore/xmake/texts.lua. NEC.psc gets the
+    -- Translations there, see lib/hxefcore/xmake/texts.lua. The MCM page's
+    -- config.json and NEC.ini are written there too, from
+    -- publish/MCM/Config/NEC and publish with Hxef Core's rows and lines in
+    -- place of their @hxef lines. NEC.psc gets the
     -- version as text, such as 1.9.1, and as 1 number, such as 10901, in its
     -- comments and in what GetScriptVersion returns.
     -- lib/hxefcore/xmake/version.lua makes both, for xmake apidoc too.
@@ -101,6 +108,8 @@ target("NEC")
     on_config(function (target)
         target:add("includedirs", target:autogendir())
         target:add("installfiles", path.join(target:autogendir(), "Translations", "*.ini"), { prefixdir = "F4SE/Plugins/NEC/Translations" })
+        target:add("installfiles", path.join(target:autogendir(), "MCM", "config.json"), { prefixdir = "MCM/Config/NEC" })
+        target:add("installfiles", path.join(target:autogendir(), "Config", "NEC.ini"), { prefixdir = CONFIG })
         import("version", { rootdir = path.join(os.projectdir(), "lib", "hxefcore", "xmake") })
         for name, value in pairs(version.configvars(target:version(), "NEC")) do
             target:set("configvar", name, value)
@@ -120,36 +129,36 @@ target("NEC")
             -- file name, PRESET_ABOUT_NEW_VEGAS for NEC_New_Vegas.ini.
             presets = { prefix = "NEC_", folder = path.join(os.projectdir(), "publish", "MCM_Presets") },
         })
-        texts.join(path.join(target:autogendir(), "Translations"), {
-            folder = path.join(os.projectdir(), "publish", "Translations"),
-            library = path.join(os.projectdir(), "lib", "hxefcore", "lang"),
-            presets = true,
+        texts.join_all({ name = "NEC", plugin = target:values("nec.plugin"), presets = true }, {
+            translations = path.join(target:autogendir(), "Translations"),
+            config = path.join(target:autogendir(), "MCM"),
+            ini = path.join(target:autogendir(), "Config"),
         })
     end)
 
-    -- NEC.ini ships in CONFIG and the presets NEC ships in CONFIG/MCM_Presets,
-    -- the language files in NEC/Translations from the generated folder, see
-    -- on_config, README.txt and
-    -- NEC_Papyrus_API.txt in DOCS, the vanilla fridge list in NEC/Fridge, an
-    -- example file in NEC/Exclude, NEC/Food, NEC/Fridge, NEC/Traders and
-    -- NEC/Wear, and the MCM page's config.json in the folder MCM reads, all
+    -- NEC.ini ships in CONFIG and the MCM page's config.json in the folder
+    -- MCM reads, both from the generated folder, and the language files in
+    -- NEC/Translations from there too, see on_config. The presets NEC ships
+    -- go in CONFIG/MCM_Presets, README.txt and
+    -- NEC_Papyrus_API.txt in DOCS, the vanilla fridge list in NEC/Fridge, and
+    -- an example file in NEC/Exclude, NEC/Food, NEC/Fridge, NEC/Traders and
+    -- NEC/Wear, all
     -- kept in publish with the rest of what the archive carries.
     -- NEC_custom.ini is the player's own, and NEC makes it in CONFIG and writes
     -- a key there only when the MCM page changes it. No Custom folder ships in
     -- CONFIG/MCM_Presets, since NEC makes it for what the player changes or
     -- saves there.
-    add_installfiles("publish/NEC.ini", { prefixdir = CONFIG })
     add_installfiles("publish/README.txt", { prefixdir = DOCS })
     add_installfiles("publish/NEC_Papyrus_API.txt", { prefixdir = DOCS })
     set_values("nec.docs", DOCS)
     set_values("nec.config", CONFIG)
+    set_values("nec.plugin", PLUGIN)
     add_installfiles("publish/Exclude/*.ini", { prefixdir = "F4SE/Plugins/NEC/Exclude" })
     add_installfiles("publish/Food/*.ini", { prefixdir = "F4SE/Plugins/NEC/Food" })
     add_installfiles("publish/Fridge/*.ini", { prefixdir = "F4SE/Plugins/NEC/Fridge" })
     add_installfiles("publish/Traders/*.ini", { prefixdir = "F4SE/Plugins/NEC/Traders" })
     add_installfiles("publish/Wear/*.ini", { prefixdir = "F4SE/Plugins/NEC/Wear" })
     add_installfiles("publish/MCM_Presets/*.ini", { prefixdir = CONFIG .. "/MCM_Presets" })
-    add_installfiles("publish/MCM/Config/NEC/config.json", { prefixdir = "MCM/Config/NEC" })
 
     -- What the DLL is made from, for the record each build writes beside it
     -- and xmake release checks, see lib/hxefcore/xmake/sources.lua: the files,
@@ -186,10 +195,10 @@ target("NEC")
         local files = {
             { target:targetfile(), plugins },
             { target:symbolfile(), plugins },
-            { path.join(publish, "NEC.ini"), config },
+            { path.join(target:autogendir(), "Config", "NEC.ini"), config },
             { path.join(publish, "README.txt"), docs },
             { path.join(publish, "NEC_Papyrus_API.txt"), docs },
-            { path.join(publish, "MCM", "Config", "NEC", "config.json"), mcm },
+            { path.join(target:autogendir(), "MCM", "config.json"), mcm },
         }
         for _, file in ipairs(os.files(path.join(target:autogendir(), "Translations", "*.ini"))) do
             table.insert(files, { file, path.join(plugins, "NEC", "Translations") })
@@ -289,28 +298,22 @@ task("release")
         local docs = path.join(stage, target:values("nec.docs"))
         local settings = path.join(stage, target:values("nec.config"))
         os.mkdir(plugins)
-        os.mkdir(mcm)
         os.mkdir(docs)
-        os.mkdir(settings)
         os.cp(dll, plugins)
         os.cp(pdb, plugins)
-        os.cp(path.join(os.projectdir(), "publish", "NEC.ini"), settings)
         release.presets(settings)
         os.cp(path.join(os.projectdir(), "publish", "README.txt"), docs)
         os.cp(path.join(os.projectdir(), "publish", "NEC_Papyrus_API.txt"), docs)
         -- Joined fresh from the sources by the same function the build uses
-        -- for the generated folder, since the record of the last build
-        -- does not cover the translations and a later edit would ship stale.
-        texts.join(path.join(plugins, "NEC", "Translations"), {
-            folder = path.join(os.projectdir(), "publish", "Translations"),
-            library = path.join(hxef, "lang"),
-            presets = true,
-        })
+        -- for the generated folder, since the record of the last build does
+        -- not cover the translations, config.json or NEC.ini, and a later
+        -- edit would ship stale.
+        texts.join_all({ name = "NEC", plugin = target:values("nec.plugin"), presets = true },
+            { translations = path.join(plugins, "NEC", "Translations"), config = mcm, ini = settings })
         for _, folder in ipairs({ "Exclude", "Food", "Fridge", "Traders", "Wear" }) do
             os.mkdir(path.join(plugins, "NEC", folder))
             os.cp(path.join(os.projectdir(), "publish", folder, "*.ini"), path.join(plugins, "NEC", folder))
         end
-        os.cp(path.join(os.projectdir(), "publish", "MCM", "Config", "NEC", "config.json"), mcm)
         os.mkdir(path.join(stage, "Scripts", "Source", "User"))
         os.cp(pex, path.join(stage, "Scripts"))
         os.cp(psc, path.join(stage, "Scripts", "Source", "User"))

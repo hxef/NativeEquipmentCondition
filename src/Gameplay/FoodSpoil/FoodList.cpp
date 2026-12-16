@@ -1,5 +1,6 @@
 #include "Gameplay/FoodSpoil/Kinds.h"
 
+#include "Core/ListFolders.h"
 #include "Core/TraceLog/TraceLog.h"
 #include "Gameplay/FoodSpoil/Food.h"
 
@@ -37,10 +38,10 @@ namespace FoodSpoil
 
 		void Say(const std::string& a_line)
 		{
-			Note(LogPart::kFoodFiles, a_line);
+			SayListLine(LogPart::kFoodFiles, a_line);
 		}
 
-		constexpr hxef::ListFiles::List LIST{ "Food", "keeps every food's kind as the game data gives it", "kind", Say };
+		constexpr hxef::ListFiles::List LIST{ ListFolders::FOOD, "keeps every food's kind as the game data gives it", "kind", Say };
 
 		struct Word
 		{
@@ -121,7 +122,7 @@ namespace FoodSpoil
 			const Trace::Form name{ &a_line.form };
 			const auto food = a_reading.kinds.find(id);
 			if (food == a_reading.kinds.end()) {
-				Say(std::format("{:s} line {:d}: {:s} is not food, so NEC skips it.", a_line.file, a_line.number, name));
+				a_faults.Add(std::format("{:s} line {:d}: {:s} is not food, so NEC skips it.", a_line.file, a_line.number, name));
 				return;
 			}
 			const auto [first, added] = a_reading.firsts.try_emplace(id, std::string{ a_line.file }, a_line.number);
@@ -129,7 +130,7 @@ namespace FoodSpoil
 				const auto& kept = first->second;
 				const auto  where = kept.file == a_line.file ? std::format("line {:d}", kept.line) :
 				                                               std::format("{:s} line {:d}", kept.file, kept.line);
-				Say(std::format("{:s} line {:d}: {:s} is listed again, so NEC keeps {:s}.", a_line.file, a_line.number, name, where));
+				a_faults.Add(std::format("{:s} line {:d}: {:s} is listed again, so NEC keeps {:s}.", a_line.file, a_line.number, name, where));
 				return;
 			}
 			food->second = { word->kind, Why::kList, std::string{ a_line.file } };

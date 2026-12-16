@@ -1,10 +1,14 @@
 #include "Core/Text/Text.h"
 
+#include "Core/ListFolders.h"
 #include "Core/Reshaped.h"
 #include "Core/Text/Lines.h"
 
+#include <algorithm>
+#include <array>
 #include <cstddef>
 #include <initializer_list>
+#include <iterator>
 #include <optional>
 #include <span>
 #include <string>
@@ -45,9 +49,20 @@ namespace Text
 		};
 
 		// The same titles as lines with no setting behind them, for Hxef Core.
-		constexpr auto PAGE_LINES = Reshaped<hxef::Text::PageLine>(SECTIONS, [](const Section& a_section) {
+		constexpr auto TITLES = Reshaped<hxef::Text::PageLine>(SECTIONS, [](const Section& a_section) {
 			return hxef::Text::PageLine{ a_section.id, a_section.title };
 		});
+
+		// The titles, then the main page's line that counts the files of the
+		// 5 list folders together, and the line in its place while lines of
+		// them were left out. Its hide shows it only while there is a line
+		// to count, see lists:Any in UI/Mcm/Hides.h.
+		constexpr auto PAGE_LINES = [] {
+			std::array<hxef::Text::PageLine, std::size(SECTIONS) + 1> lines{};
+			std::ranges::copy(TITLES, lines.begin());
+			lines.back() = { "lists.line", LISTS_LINE, ListFolders::ALL, LISTS_SKIPPED_LINE, true };
+			return lines;
+		}();
 
 		// A crafting perk rank's discount sentence for 1 subject, alone and
 		// joined to the repair lock's line, see PerkRepairs.

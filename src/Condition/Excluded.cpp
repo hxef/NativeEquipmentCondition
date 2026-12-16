@@ -1,6 +1,7 @@
 #include "Condition/Excluded.h"
 
 #include "Condition/Condition.h"
+#include "Core/ListFolders.h"
 #include "Core/TraceLog/TraceLog.h"
 
 #include "hxef/ListFiles.h"
@@ -8,6 +9,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <format>
 #include <memory>
 #include <string_view>
 #include <utility>
@@ -21,17 +23,19 @@ namespace Excluded
 		// The lines
 		// -------------------------------------------------------------------
 
-		constexpr hxef::ListFiles::List LIST{ "Exclude", "leaves no item alone", "" };
+		constexpr hxef::ListFiles::List LIST{ ListFolders::EXCLUDE, "leaves no item alone", "" };
 
-		// 1 line of a file into a_ids, said in NEC.log. a_mine holds what the
-		// file left alone so far, for its summary.
-		void Take(const hxef::ListFiles::Line& a_line, std::vector<RE::TESFormID>& a_ids, std::vector<RE::TESFormID>& a_mine)
+		// 1 line of a file into a_ids, said in NEC.log. A line that names no
+		// weapon or armor is a fault, so it counts as skipped. a_mine holds
+		// what the file left alone so far, for its summary.
+		void Take(const hxef::ListFiles::Line& a_line, hxef::ListFiles::Faults& a_faults, std::vector<RE::TESFormID>& a_ids,
+			std::vector<RE::TESFormID>& a_mine)
 		{
 			const auto& form = a_line.form;
 			const auto        id = form.formID;
 			const Trace::Form name{ &form };
 			if (!form.IsWeapon() && !form.Is(RE::ENUM_FORM_ID::kARMO)) {
-				REX::INFO("{:s} line {:d}: {:s} is not a weapon or armor, so NEC skips it.", a_line.file, a_line.number, name);
+				a_faults.Add(std::format("{:s} line {:d}: {:s} is not a weapon or armor, so NEC skips it.", a_line.file, a_line.number, name));
 				return;
 			}
 
@@ -59,7 +63,7 @@ namespace Excluded
 	{
 		std::vector<RE::TESFormID> ids;
 		std::vector<RE::TESFormID> mine;
-		hxef::ListFiles::Read(LIST, [&](const hxef::ListFiles::Line& a_line, hxef::ListFiles::Faults&) { Take(a_line, ids, mine); },
+		hxef::ListFiles::Read(LIST, [&](const hxef::ListFiles::Line& a_line, hxef::ListFiles::Faults& a_faults) { Take(a_line, a_faults, ids, mine); },
 			[&](std::string_view a_file) {
 				REX::INFO("{:s}: NEC leaves {:d} {:s} alone.", a_file, mine.size(), mine.size() == 1 ? "item" : "items");
 				mine.clear();

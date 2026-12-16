@@ -1,6 +1,7 @@
 #include "UI/Repair/VendorRepair/TraderList.h"
 
 #include "Condition/Repair.h"
+#include "Core/ListFolders.h"
 #include "UI/Repair/VendorRepair/Stock.h"
 #include "UI/Repair/VendorRepair/VendorRepair.h"
 
@@ -99,7 +100,7 @@ namespace VendorRepair::TraderList
 		// -------------------------------------------------------------------
 
 		constexpr hxef::ListFiles::List LIST{
-			.folder = "Traders",
+			.folder = ListFolders::TRADERS,
 			.unread = "measures every trader",
 			.word = "kind level",
 			.madeHint = "Name the trader's base ID or faction, as NEC.ui.trace.log shows them.",

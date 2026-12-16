@@ -1,5 +1,6 @@
 #include "UI/Inventory/Pipboy.h"
 
+#include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
 #include "UI/Inventory/ItemCard/ItemCard.h"
 
@@ -51,7 +52,7 @@ namespace Pipboy
 		struct Mark
 		{
 			std::uintptr_t                 stack;  // the address it was listed for, 0 for none
-			bool                           broken;
+			Spent                          spent;
 			std::optional<float>           rate;
 			std::optional<Condition::Kind> kind;
 			std::optional<float>           compared = std::nullopt;  // the equipped item's rate, see SetComparedWearRate
@@ -65,11 +66,16 @@ namespace Pipboy
 		std::map<std::uint32_t, Mark>                     g_marks;
 		std::unordered_map<std::uintptr_t, std::uint32_t> g_listed;
 
-		[[nodiscard]] bool IsWorn(std::uint32_t a_node)
+		// Whether the entry numbered a_node is written faded now.
+		[[nodiscard]] bool IsFaded(std::uint32_t a_node)
 		{
 			const std::scoped_lock lock{ g_marksLock };
 			const auto             mark = g_marks.find(a_node);
-			return mark != g_marks.end() && mark->second.broken;
+			if (mark == g_marks.end()) {
+				return false;
+			}
+			const auto spent = mark->second.spent;
+			return spent == Spent::kWornOut || (spent == Spent::kSpoiled && Settings::bSpoiledFoodFaded.GetValue());
 		}
 
 		// Drops a number, and its stack's key when the key still points to it.
@@ -87,23 +93,11 @@ namespace Pipboy
 		}
 
 		// A member as a whole number, whichever number type it is kept in, or
-		// a_absent.
+		// a_absent when it holds none. -1 reads as NO_ROW.
 		[[nodiscard]] std::uint32_t Number(const Value& a_object, std::string_view a_name, std::uint32_t a_absent)
 		{
-			Value member;
-			if (!a_object.GetMember(a_name, &member)) {
-				return a_absent;
-			}
-			if (member.IsUInt()) {
-				return member.GetUInt();
-			}
-			if (member.IsInt()) {
-				return static_cast<std::uint32_t>(member.GetInt());
-			}
-			if (member.IsNumber()) {
-				return static_cast<std::uint32_t>(member.GetNumber());
-			}
-			return a_absent;
+			const auto member = hxef::Flash::Member(a_object, a_name);
+			return hxef::Flash::IsAnyNumber(member) ? static_cast<std::uint32_t>(static_cast<std::int64_t>(hxef::Flash::AsNumber(member))) : a_absent;
 		}
 
 		// Which row a clip is showing. The list reuses its clips for other rows
@@ -113,10 +107,10 @@ namespace Pipboy
 			return Number(a_clip, "itemIndex"sv, NO_ROW);
 		}
 
-		// Whether the item on a row has worn out. nodeID is the number the game
-		// gave the entry, the only thing that reaches the menu without changing
-		// the game to send more.
-		[[nodiscard]] bool RowIsBroken(const Value& a_entries, std::uint32_t a_row)
+		// Whether the item on a row is written faded. nodeID is the number the
+		// game gave the entry, the only thing that reaches the menu without
+		// changing the game to send more.
+		[[nodiscard]] bool RowIsFaded(const Value& a_entries, std::uint32_t a_row)
 		{
 			Value entry;
 			if (a_row >= a_entries.GetArraySize() || !a_entries.GetElement(a_row, &entry) || !entry.IsObject()) {
@@ -124,23 +118,7 @@ namespace Pipboy
 			}
 
 			const auto node = Number(entry, "nodeID"sv, 0);
-			return node != 0 && IsWorn(node);
-		}
-
-		// Whether the list draws this row as selected. A selected row is black
-		// on a lit bar and stands out on its own, so it is left alone.
-		[[nodiscard]] bool RowIsSelected(const Value& a_row)
-		{
-			Value selected;
-			return a_row.GetMember("selected"sv, &selected) &&
-			       selected.IsBoolean() && selected.GetBoolean();
-		}
-
-		// Whatever text a field is showing, for the trace log to name it by.
-		[[nodiscard]] std::string TextOf(const Value& a_field)
-		{
-			Value text;
-			return a_field.GetMember("text"sv, &text) && text.IsString() ? text.GetString() : "(none)";
+			return node != 0 && IsFaded(node);
 		}
 
 		// Called by the Pip-Boy every frame. The list is walked, not watched,
@@ -180,7 +158,9 @@ namespace Pipboy
 						continue;
 					}
 
-					const auto faded = cards && RowIsBroken(entries, RowOf(row)) && !RowIsSelected(row);
+					// A selected row is black on a lit bar and stands out on
+					// its own, so it is left alone.
+					const auto faded = cards && RowIsFaded(entries, RowOf(row)) && !hxef::Flash::Bool(row, "selected"sv);
 					const auto written = Number(name, "textColor"sv, PLAIN_WHITE);
 
 					// Only a name that should be faded and is not, or the
@@ -194,7 +174,7 @@ namespace Pipboy
 						if (faded && !saidFaded) {
 							saidFaded = true;
 							Trace::Line("menu", "Pip-Boy faded the name of {:s}, {:#08x} became {:#08x}",
-								TextOf(name), written, Number(name, "textColor"sv, PLAIN_WHITE));
+								hxef::Flash::String(name, "text"sv), written, Number(name, "textColor"sv, PLAIN_WHITE));
 						}
 					}
 				}
@@ -225,7 +205,7 @@ namespace Pipboy
 				std::size_t remembered = 0;
 				{
 					const std::scoped_lock lock{ g_marksLock };
-					remembered = static_cast<std::size_t>(std::ranges::count_if(g_marks, [](const auto& a_mark) { return a_mark.second.broken; }));
+					remembered = static_cast<std::size_t>(std::ranges::count_if(g_marks, [](const auto& a_mark) { return a_mark.second.spent != Spent::kNo; }));
 				}
 
 				std::uint32_t matched = 0;
@@ -234,7 +214,7 @@ namespace Pipboy
 					const auto node = a_entries.GetElement(item, &entry) && entry.IsObject() ?
 					                      Number(entry, "nodeID"sv, 0) :
 					                      0;
-					if (node != 0 && IsWorn(node)) {
+					if (node != 0 && IsFaded(node)) {
 						matched++;
 					}
 				}
@@ -260,7 +240,7 @@ namespace Pipboy
 		FrameListener g_frameListener;
 	}
 
-	void MarkEntry(const RE::PipboyObject& a_entry, const RE::BGSInventoryItem::Stack* a_stack, bool a_broken, std::optional<float> a_rate,
+	void MarkEntry(const RE::PipboyObject& a_entry, const RE::BGSInventoryItem::Stack* a_stack, Spent a_spent, std::optional<float> a_rate,
 		std::optional<Condition::Kind> a_kind)
 	{
 		const std::scoped_lock lock{ g_marksLock };
@@ -273,11 +253,11 @@ namespace Pipboy
 		}
 		Forget(a_entry.m_id);
 
-		if (!a_broken && !a_rate && !a_kind) {
+		if (a_spent == Spent::kNo && !a_rate && !a_kind) {
 			return;
 		}
 
-		g_marks.emplace(a_entry.m_id, Mark{ stack, a_broken, a_rate, a_kind });
+		g_marks.emplace(a_entry.m_id, Mark{ stack, a_spent, a_rate, a_kind });
 		if (stack != 0) {
 			g_listed[stack] = a_entry.m_id;
 		}

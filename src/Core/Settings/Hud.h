@@ -156,4 +156,22 @@ namespace Settings
 
 	// How far up from its own place it sits, below 0 down.
 	inline Live<float> fTraderSignY{ "HUD", "fTraderSignY", 0.0F };
+
+	// How fresh food of the same kind stacks while food spoils, the value of
+	// the Food stacks stepper: 0 the stack closest to spoiling on top, 1 the
+	// freshest on top, 2 a line of its own for each CND shown. The top stack
+	// is the one a line shows and eats first, see FoodSpoil/Order.cpp and
+	// FoodSpoil/Lines.cpp.
+	enum class FoodStacks
+	{
+		kSpoilingFirst,
+		kFreshestFirst,
+		kByCnd,
+	};
+
+	inline Step<FoodStacks, FoodStacks::kByCnd> iFoodStacks{ "HUD", "iFoodStacks", FoodStacks::kSpoilingFirst };
+
+	// Fades the name of spoiled food in the Pip-Boy's lists, as a worn out
+	// item's is. Read every frame, see UI/Inventory/Pipboy.h.
+	inline Live<bool> bSpoiledFoodFaded{ "HUD", "bSpoiledFoodFaded", true };
 }

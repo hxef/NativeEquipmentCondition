@@ -19,12 +19,13 @@
 // creature dies, in Bodies.cpp. Found food starts with part of its time
 // spent, see SetStart. A stack whose time ran out turns spoiled as
 // it arrives anywhere, and in Sweep.cpp as a menu that lists it opens.
-// Order.cpp keeps the stack closest to spoiling first, so it is the one a
-// row shows and eats. NameTag.cpp takes off a name tag that only repeats a
-// food's own name, which vanilla may leave on found food, so its stacks
-// show as 1. Eat.cpp makes spoiled food heal iSpoiledHealing %,
-// nothing in Survival, and give more rads, which Rads.cpp works out by
-// fSpoiledRadsMult. Hunger.cpp makes it fill iSpoiledHunger % of the hunger
+// Order.cpp keeps the stack closest to spoiling first, or the freshest at
+// Freshest first, so it is the one a line shows and eats. At By CND
+// Lines.cpp gives each CND shown a line of its own. NameTag.cpp takes off a
+// name tag that only repeats a food's own name, which vanilla may leave on
+// found food, so its stacks show as 1. Eat.cpp makes spoiled food heal
+// iSpoiledHealing %, nothing in Survival, and give more rads, which Rads.cpp
+// works out by fSpoiledRadsMult. Hunger.cpp makes it fill iSpoiledHunger % of the hunger
 // in Survival, and Sickness.cpp makes it iSpoiledSicknessMult times as likely
 // to make the player sick there. Cook.cpp keeps spoiled food out of cooking
 // and chemistry, and Fertilizer.cpp turns it into fertilizer at a chemistry
@@ -59,8 +60,9 @@ namespace FoodSpoil
 	void StampCarried();
 
 	// The same on the engine's task queue once a save has loaded, for food
-	// carried while the switch was off or before NEC had food spoiling. Writes
-	// NEC.food.log only when it was not written since the data load.
+	// carried while the switch was off or before NEC had food spoiling, then
+	// SyncCarried, whatever the switches say. Writes NEC.food.log only when
+	// it was not written since the data load.
 	void StampCarriedAfterLoad();
 
 	// Whether a_object spoils now: the switch is on and its kind spoils.
@@ -143,7 +145,8 @@ namespace FoodSpoil
 	// Stamps a_extra's food of a_object as far back as leaves it a_share of
 	// its time today, from above 0 to 1, with a fridge's own stamp when
 	// a_fridge. A spoiled stack and found food lose their health, so the
-	// stamp alone says how fresh it is. False before the game has a calendar.
+	// stamp alone says how fresh it is, and at By CND it gets its line
+	// health, see Food.h. False before the game has a calendar.
 	bool SetFreshness(RE::ExtraDataList& a_extra, const RE::TESBoundObject& a_object, float a_share, bool a_fridge);
 
 	// What SwitchFridge did. kBusy names the holder to wait for: its
@@ -181,6 +184,23 @@ namespace FoodSpoil
 	// Whether a_extra's food has spoiled, not only run out of time.
 	[[nodiscard]] bool IsSpoiled(RE::ExtraDataList* a_extra);
 
+	// Whether a_health, read off a_extra, is the line health Food stacks at
+	// By CND gives a fresh stack, see Food.h: above the spoiled health, on a
+	// stamped stack. a_health is asked first, so gear costs no lookup.
+	[[nodiscard]] bool IsLineHealth(float a_health, const RE::ExtraDataList* a_extra);
+
+	// Takes a_stack's line health off, if it has one. The door calls it for
+	// food that arrives while food spoiling or bNecOn is off.
+	void Unline(RE::BGSInventoryItem::Stack& a_stack);
+
+	// Orders the food the player and every loaded companion carry and brings
+	// its line healths up to date, see Food.h, then has the Pip-Boy list the
+	// player's changed foods again. On the engine's task queue, after a
+	// change of iFoodStacks, bFoodSpoils, bNecOn or iCndDecimals and after
+	// every load, whatever the switches say, so a line health goes once By
+	// CND is off. Takes each inventory lock, so the caller holds none.
+	void SyncCarried();
+
 	// Takes a_extra's stamp off and gives it the spoiled health, as running
 	// out of time does.
 	void Spoil(RE::ExtraDataList& a_extra);
@@ -214,8 +234,9 @@ namespace FoodSpoil
 	// save's. a_from is the container a handover takes it out of, if any.
 	// Stamps food arriving at the player, a companion or a dead body, with
 	// the starting freshness it waited with, rewrites the stamp of food
-	// going into or out of a fridge, and turns a stack whose time ran out
-	// spoiled, so it joins the spoiled stack.
+	// going into or out of a fridge, gives a stamped stack its line health
+	// as of now, see Food.h, and turns a stack whose time ran out spoiled, so
+	// it joins the spoiled stack.
 	// Returns whether a_stack goes in stamped, so Order runs once it is in.
 	bool Arrive(const RE::BGSInventoryList& a_list, const RE::TESBoundObject& a_object, RE::BGSInventoryItem::Stack& a_stack,
 		const RE::TESObjectREFR* a_from);
@@ -235,10 +256,11 @@ namespace FoodSpoil
 		const RE::BGSInventoryItem::Stack& a_stack);
 
 	// Right after AddStack, still under the lock: puts the stamped stacks of
-	// a_object in a_list in day order, the one closest to spoiling first,
-	// which the Pip-Boy shows and eats first. So the next one is on top once
-	// it is eaten or sold. First it takes off each stack's name tag that
-	// only repeats the food's name, see NameTag.cpp, so they show as 1.
+	// a_object in a_list in day order, the one closest to spoiling first or
+	// the freshest at Freshest first, which the Pip-Boy shows and eats
+	// first. So the next one is on top once it is eaten or sold. First it
+	// takes off each stack's name tag that only repeats the food's name, see
+	// NameTag.cpp, so they show as 1.
 	void Order(RE::BGSInventoryList& a_list, const RE::TESBoundObject& a_object);
 
 	// Whether a_ref is a fridge now, in FridgeSwitch.cpp: a container

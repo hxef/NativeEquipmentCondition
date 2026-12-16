@@ -57,7 +57,7 @@ src/
     ListFolders.h            the 5 folders whose .ini files NEC reads as lists, and all 5 for the main MCM page's line
     LogFiles/
       LogFiles.h             NEC.log and the other logs, from Hxef Core, and their sizes
-    OtherSide.h/.cpp         the inventory the open container or barter screen lists beside the player's
+    OtherSide.h/.cpp         the inventory the open container or barter screen lists beside the player's, and its lists built again
     Parts.h/.cpp             every part another mod can take from NEC, and what each setting works through
     Pieces.h/.cpp            the pieces of every part
     PieceRows.h              what each piece needs and the part it belongs to, for Pieces.cpp, Places.cpp and Parts.cpp
@@ -158,7 +158,8 @@ src/
       Fridge.cpp             food going into or out of a fridge keeps its days spent at the fridge speed
       FridgeSwitch.cpp       a script's fridge switch on 1 container, and whether a container is a fridge now
       Stamp.h/.cpp           the day food started to spoil, how fresh it is, found food's start, and the door that stamps it
-      Order.cpp              the stack closest to spoiling first
+      Order.cpp              the stack closest to spoiling first, or the freshest, as Food stacks says
+      Lines.cpp              a line of its own in the menus for each CND shown, as Food stacks says
       NameTag.cpp            a name tag that only repeats the food's name comes off, so its stacks show as 1
       Eat.cpp                spoiled food heals a tenth, nothing in Survival, and gives more rads
       Rads.cpp               the rads spoiled food adds, through the food's own rads effect
@@ -167,7 +168,7 @@ src/
       Cook.cpp               cooking and chemistry stations leave spoiled food out and take fresh pieces only
       Fertilizer.cpp         a chemistry station's Fertilizer row turns 10 spoiled food into 1 Fertilizer
       Bodies.cpp             food on the dead starts to spoil
-      Sweep.cpp              food whose time ran out turns spoiled and name tags come off as a menu opens
+      Sweep.cpp              food whose time ran out turns spoiled, name tags come off and lines follow as a menu opens
     Aim/
       Aim.h                  a worn gun is less accurate and carries its damage less far
       Accuracy.cpp           every shot's spread, the crosshair and the VATS hit chance

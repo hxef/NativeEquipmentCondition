@@ -122,8 +122,9 @@ namespace FoodSpoil
 
 		// A build takes a_count of a_object. Food that spoils comes only from
 		// the fresh stacks the rows counted, the one closest to spoiling
-		// first. The vanilla take starts at each container's first stack,
-		// which may be spoiled.
+		// first at every value of Food stacks, whatever stack is on top. The
+		// vanilla take starts at each container's first stack, which may be
+		// spoiled.
 		void TakeHk(RE::WorkbenchMenuBase* a_menu, RE::TESBoundObject* a_object, std::uint32_t a_count)
 		{
 			const auto today = Today();

@@ -70,6 +70,7 @@ namespace FoodSpoil
 		InstallHunger(Part::kFoodHunger);
 		InstallCook(Part::kFoodCook);
 		InstallFertilizer(Part::kFertilizer);
+		InstallTakeOrder(Part::kFoodTakeOrder);
 	}
 
 	void Load()
@@ -116,11 +117,34 @@ namespace FoodSpoil
 		// A full reset is deleting every form, so it is no time to walk an
 		// inventory.
 		const auto* main = RE::Main::GetSingleton();
-		if (!Settings::NecOn() || !Settings::bFoodSpoils.GetValue() || (main && main->resetGame)) {
+		if (main && main->resetGame) {
 			return;
 		}
-		// A task, so the companions are read on the engine's thread.
-		hxef::Events::Later([] { StampAndSay(true); });
+		// A task, so the companions are read on the engine's thread. The line
+		// healths follow whatever the switches say, since the ini may have
+		// changed since the save.
+		hxef::Events::Later([] {
+			StampAndSay(true);
+			SyncCarried();
+		});
+	}
+
+	void SyncCarried()
+	{
+		const auto today = Today();
+		auto*      player = RE::PlayerCharacter::GetSingleton();
+		if (!today) {
+			return;
+		}
+		for (const auto& carrier : Carriers()) {
+			const auto foods = SyncLines(*carrier, *today);
+			if (carrier.get() != player) {
+				continue;
+			}
+			for (auto* food : foods) {
+				Relist(*player, *food);
+			}
+		}
 	}
 
 	bool Spoils(const RE::TESBoundObject& a_object)

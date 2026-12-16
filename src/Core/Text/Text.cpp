@@ -44,6 +44,7 @@ namespace Text
 			{ "PickupBar", PICKUP_BAR_TITLE },
 			{ "Extras", EXTRAS_TITLE },
 			{ "Food", FOOD_TITLE },
+			{ "FoodUi", FOOD_UI_TITLE },
 			{ "Menus", MENUS_TITLE },
 			{ "PenaltyMark", PENALTY_MARK_TITLE },
 		};

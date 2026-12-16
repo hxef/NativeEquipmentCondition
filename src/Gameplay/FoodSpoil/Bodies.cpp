@@ -87,9 +87,9 @@ namespace FoodSpoil
 				}
 			}
 			// Food that came stamped, from the player to the dead for one,
-			// keeps its older stamp, so it goes first.
+			// keeps its older stamp, so the chain is put in order again.
 			if (any) {
-				OrderStacks(item);
+				OrderStacks(item, Settings::iFoodStacks.Form());
 			}
 		}
 		return stamped;

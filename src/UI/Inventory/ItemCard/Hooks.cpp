@@ -260,7 +260,9 @@ namespace ItemCard
 			// and penalty kind its card shows, since no member of NEC's own
 			// reaches the card. It runs either way, since a repaired item needs
 			// its number forgotten.
-			const auto spent = Condition::WearsOut(*a_item->object) ? a_stack && a_stack->extra && a_stack->extra->IsItemBroken() : *tenths == 0;
+			const auto spent = Condition::WearsOut(*a_item->object) ?
+			                       (a_stack && a_stack->extra && a_stack->extra->IsItemBroken() ? Pipboy::Spent::kWornOut : Pipboy::Spent::kNo) :
+			                       (*tenths == 0 ? Pipboy::Spent::kSpoiled : Pipboy::Spent::kNo);
 			Pipboy::MarkEntry(*a_data, a_stack, spent, WearRateOf(*a_item, a_stack), PenaltyKind(*a_item));
 
 			// At Item card CND Off the card gets no CND row. The name above

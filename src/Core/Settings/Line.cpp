@@ -139,6 +139,8 @@ namespace Settings
 			&bPenaltyMarkAsLine,
 			&fTraderSignX,
 			&fTraderSignY,
+			&iFoodStacks,
+			&bSpoiledFoodFaded,
 			&bTraceLogs,
 			&iLogFiles,
 		};

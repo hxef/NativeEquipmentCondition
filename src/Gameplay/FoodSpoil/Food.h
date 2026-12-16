@@ -1,6 +1,8 @@
 #pragma once
 
 #include "Core/Parts.h"
+#include "Core/Settings/Settings.h"
+#include "Gameplay/FoodSpoil/Kinds.h"
 
 #include "hxef/Plugin.h"
 
@@ -63,9 +65,10 @@ namespace FoodSpoil
 	std::uint32_t StampHeld(RE::TESObjectREFR& a_holder, float a_today, bool a_died);
 
 	// Takes a name tag that only repeats a food's name off, see TidyStacks,
-	// and turns food whose time ran out spoiled as the Pip-Boy, a container
-	// or a trade opens, in Sweep.cpp. Once, since UI lasts as long as the
-	// game.
+	// turns food whose time ran out spoiled and brings the order and the line
+	// healths of both sides up to date, see SyncLines, as the Pip-Boy, a
+	// container or a trade opens, in Sweep.cpp, then has the open lists
+	// built again. Once, since UI lasts as long as the game.
 	void WatchMenus();
 
 	// Turns every stack in a_ref's inventory whose time ran out spoiled,
@@ -171,10 +174,48 @@ namespace FoodSpoil
 	// game data has loaded. Empty while its places are out.
 	[[nodiscard]] std::string FertilizerSentence();
 
-	// Puts all stamped stacks of a_item first, the earliest day first, in
-	// Order.cpp. Stacks with no stamp follow in their own order. The caller
-	// holds the inventory's write lock. Returns whether a stack moved.
-	bool OrderStacks(RE::BGSInventoryItem& a_item);
+	// Puts all stamped stacks of a_item first, in Order.cpp: the earliest
+	// day first, or the latest at kFreshestFirst, so the top stack is the one
+	// a_order puts on top. Stacks with no stamp follow in their own order,
+	// but at kFreshestFirst food never carried reads 100 and comes right
+	// after the stamped stacks at 100. The caller holds the inventory's write
+	// lock. Returns whether a stack moved.
+	bool OrderStacks(RE::BGSInventoryItem& a_item, Settings::FoodStacks a_order);
+
+	// Patches the container menu's take and store, in Order.cpp: a take or
+	// store of fewer than all pieces of a food line moves the stack the line
+	// shows, as a trade does. a_group is the part of its place.
+	void InstallTakeOrder(Part a_group);
+
+	// The lines of By CND, in Lines.cpp. A menu shows the stacks of an item
+	// as 1 line while vanilla's compare of their extra data finds no
+	// difference. That compare skips the time left, where the stamp sits, and
+	// tells health apart by an exact compare. So at By CND each fresh stamped
+	// stack carries a line health, the CND its card shows / 100, and each CND
+	// shown gets a line of its own while stacks of the same CND share one.
+	// Spoiled food keeps its own health and its 1 line. A stamped stack has
+	// no other health, so a stamp and a health above SPOILED_HEALTH is a line
+	// health, see IsLineHealth in FoodSpoil.h, and every other health reader
+	// of food stops at the stamp. The door, StampAt and SetFreshness write it
+	// as a stack is stamped or arrives, SyncLines as a list opens and
+	// SyncCarried as a setting changes or a save loads. The same calls take
+	// it off once By CND, food spoiling or bNecOn is off.
+
+	// The line health a stamped stack of a_kind at a_freshness carries now:
+	// its LineHealth at By CND while bNecOn and food spoiling are on, else
+	// none, Condition::INVALID_HEALTH. None for food whose time ran out.
+	[[nodiscard]] float WantedLine(Kind a_kind, float a_freshness);
+
+	// Writes a_health as a_extra's line health, or takes it off for
+	// Condition::INVALID_HEALTH. Returns whether it changed.
+	bool SetLine(RE::ExtraDataList& a_extra, float a_health);
+
+	// Orders every food of a_ref by iFoodStacks while bNecOn and food
+	// spoiling are on, and brings the line health of each stamped stack up
+	// to date, whatever the switches say. Returns the foods it changed, whose
+	// lines an open list builds again. Takes the inventory's write lock, so
+	// the caller holds none.
+	std::vector<RE::TESBoundObject*> SyncLines(RE::TESObjectREFR& a_ref, float a_today);
 
 	// Takes a name tag off a_extra's food of a_object when the tag only
 	// repeats the food's own name, in NameTag.cpp. A tag with a message, a
@@ -185,9 +226,10 @@ namespace FoodSpoil
 		std::string_view a_when);
 
 	// Takes such a tag off every food stack in a_ref's inventory, in
-	// NameTag.cpp. For a save that holds tagged stacks already. Takes the
-	// inventory lock, so the caller holds none.
-	void TidyStacks(RE::TESObjectREFR& a_ref);
+	// NameTag.cpp, and returns each food it took one off. For a save that
+	// holds tagged stacks already. Takes the inventory lock, so the caller
+	// holds none.
+	std::vector<RE::TESBoundObject*> TidyStacks(RE::TESObjectREFR& a_ref);
 
 	// NEC.food.log, in FoodLog.cpp: what food spoiling does in this game.
 	// The lists add their lines as they load, into these parts, and

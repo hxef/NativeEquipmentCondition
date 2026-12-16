@@ -380,7 +380,8 @@ namespace FoodSpoil
 		// The Pip-Boy keeps the player's rows built at all times, so a fresh
 		// food's row keeps the CND it had when it was last listed. As the
 		// Pip-Boy opens, each food with a stamped stack is listed again,
-		// except a_listed, which the sweep wrote.
+		// except a_listed, which the sweep wrote or SyncLines had listed
+		// again already.
 		void Refresh(RE::TESObjectREFR& a_player, const std::vector<RE::TESBoundObject*>& a_listed)
 		{
 			std::vector<RE::TESBoundObject*> stamped;
@@ -428,21 +429,48 @@ namespace FoodSpoil
 			kBarter,
 		};
 
-		// The inventory a_screen lists beside the player's, if any.
+		// The inventory a_screen lists beside the player's, if any: the
+		// container, or the trader's purse, where a sale lands.
 		RE::NiPointer<RE::TESObjectREFR> OtherSideOf(Screen a_screen)
 		{
 			if (a_screen == Screen::kContainer) {
 				return OtherSide::Container();
 			}
 			if (a_screen == Screen::kBarter) {
-				return OtherSide::TraderChest();
+				return OtherSide::TraderPurse();
 			}
 			return {};
 		}
 
-		// The Pip-Boy lists an item again after each write. Whether the
-		// container and trade screens list again was not read, so they may
-		// show a stale row until the next change.
+		// The trader a_screen lists goods from besides their chest, if any.
+		// The purse is the chest then, and the trader's own food also needs
+		// its lines.
+		RE::NiPointer<RE::TESObjectREFR> TraderBesideChest(Screen a_screen)
+		{
+			const auto menu = a_screen == Screen::kBarter ? OtherSide::Barter() : Scaleform::Ptr<RE::BarterMenu>{};
+			if (!menu || !menu->vendorChestRef.get()) {
+				return {};
+			}
+			return menu->vendorActor.get();
+		}
+
+		// a_foods with each of a_more not in it yet.
+		std::vector<RE::TESBoundObject*> Joined(std::vector<RE::TESBoundObject*> a_foods, const std::vector<RE::TESBoundObject*>& a_more)
+		{
+			for (auto* food : a_more) {
+				if (std::ranges::find(a_foods, food) == a_foods.end()) {
+					a_foods.push_back(food);
+				}
+			}
+			return a_foods;
+		}
+
+		// The Pip-Boy lists an item again after each write, and Relist has it
+		// list a food whose line health or order SyncLines changed. The
+		// container and trade screens build their lists before this event and
+		// not again after a write, so OtherSide::Relist has them build the
+		// lines of what changed, a name tag taken off among them. While food spoiling or bNecOn is off nothing
+		// is swept and SyncLines only takes line healths off.
 		class MenuSink final :
 			public RE::BSTEventSink<RE::MenuOpenCloseEvent>
 		{
@@ -453,7 +481,7 @@ namespace FoodSpoil
 			// Queued, since the game sends this while it works on its menus.
 			RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent& a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
 			{
-				if (!a_event.opening || !Settings::NecOn() || !Settings::bFoodSpoils.GetValue()) {
+				if (!a_event.opening) {
 					return RE::BSEventNotifyControl::kContinue;
 				}
 				Screen screen;
@@ -469,17 +497,38 @@ namespace FoodSpoil
 				hxef::Events::Later([screen] {
 					const auto today = Today();
 					auto*      player = RE::PlayerCharacter::GetSingleton();
-					if (!today || !player || !Settings::NecOn() || !Settings::bFoodSpoils.GetValue()) {
+					if (!today || !player) {
 						return;
 					}
-					TidyStacks(*player);
-					const auto written = SweepRanOut(*player, *today);
-					if (screen == Screen::kPipboy) {
-						Refresh(*player, written);
+					const auto                       on = Settings::NecOn() && Settings::bFoodSpoils.GetValue();
+					std::vector<RE::TESBoundObject*> tidied;
+					std::vector<RE::TESBoundObject*> swept;
+					if (on) {
+						tidied = TidyStacks(*player);
+						swept = SweepRanOut(*player, *today);
 					}
-					if (const auto other = OtherSideOf(screen)) {
-						TidyStacks(*other);
-						SweepRanOut(*other, *today);
+					const auto lined = SyncLines(*player, *today);
+					for (auto* food : lined) {
+						Relist(*player, *food);
+					}
+					const auto mine = Joined(Joined(tidied, swept), lined);
+					if (screen == Screen::kPipboy) {
+						if (on) {
+							Refresh(*player, mine);
+						}
+					} else {
+						auto theirs = false;
+						if (const auto other = OtherSideOf(screen)) {
+							if (on) {
+								theirs = !TidyStacks(*other).empty();
+								theirs = !SweepRanOut(*other, *today).empty() || theirs;
+							}
+							theirs = !SyncLines(*other, *today).empty() || theirs;
+						}
+						if (const auto trader = TraderBesideChest(screen)) {
+							theirs = !SyncLines(*trader, *today).empty() || theirs;
+						}
+						OtherSide::Relist(mine, theirs);
 					}
 					ScriptEvents::KickIfWaiting();
 				});

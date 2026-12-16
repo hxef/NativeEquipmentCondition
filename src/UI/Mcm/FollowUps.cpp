@@ -75,6 +75,12 @@ namespace Mcm
 			{ &Settings::fSuppliesOnlyFrom, FollowUp::kPerks },
 			{ &Settings::iRepairSupplies, FollowUp::kPerks },
 			{ &Settings::fFreeMendFrom, FollowUp::kPerks },
+			// These change the order of carried food or the CND its line
+			// health stands for, or put it on or take it off.
+			{ &Settings::iFoodStacks, FollowUp::kFoodLines },
+			{ &Settings::bFoodSpoils, FollowUp::kFoodLines },
+			{ &Settings::bNecOn, FollowUp::kFoodLines },
+			{ &Settings::iCndDecimals, FollowUp::kFoodLines },
 		};
 
 		std::atomic<bool>                                                   g_queued{ false };
@@ -120,6 +126,10 @@ namespace Mcm
 			}
 			if (Take(FollowUp::kFood) && SpawnCondition::CanKeepCarried()) {
 				FoodSpoil::StampCarried();
+			}
+			// After the stamps above, so newly stamped food is ordered too.
+			if (Take(FollowUp::kFoodLines) && SpawnCondition::CanKeepCarried()) {
+				FoodSpoil::SyncCarried();
 			}
 			if (Take(FollowUp::kPerks)) {
 				CraftingPerks::RetellPipboy();

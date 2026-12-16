@@ -156,6 +156,10 @@ namespace
 		// the place's line say the row's needs show nothing while Fertilizer
 		// from spoiled food is off.
 		{ "fertilizer calls", { kFertilizer } },
+		// No mod takes anything here, see Part::kFoodTakeOrder. It only lets
+		// the place's line say the take order does nothing while Food spoils
+		// is off.
+		{ "food take order", { kFoodSpoils } },
 		// ItemCard
 		{ "container card", { kCndContainers } },
 		{ "examine card", { kCndWorkbench } },

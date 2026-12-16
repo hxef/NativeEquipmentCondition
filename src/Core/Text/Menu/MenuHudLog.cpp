@@ -47,6 +47,8 @@ namespace Text
 			{ &Settings::bPenaltyMarkAsLine, PENALTY_MARK_LINE_NAME, PENALTY_MARK_LINE_HELP },
 			{ &Settings::fTraderSignX, TRADER_SIGN_X_NAME, TRADER_SIGN_X_HELP },
 			{ &Settings::fTraderSignY, TRADER_SIGN_Y_NAME, TRADER_SIGN_Y_HELP },
+			{ &Settings::iFoodStacks, FOOD_STACKS_NAME, FOOD_STACKS_HELP },
+			{ &Settings::bSpoiledFoodFaded, SPOILED_FADED_NAME, SPOILED_FADED_HELP },
 		};
 	}
 

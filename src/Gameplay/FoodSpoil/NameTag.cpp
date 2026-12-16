@@ -126,11 +126,12 @@ namespace FoodSpoil
 		return true;
 	}
 
-	void TidyStacks(RE::TESObjectREFR& a_ref)
+	std::vector<RE::TESBoundObject*> TidyStacks(RE::TESObjectREFR& a_ref)
 	{
 		// Through the engine's own stack writer, as the sweep spoils food,
 		// so it merges the stacks that now match and has the Pip-Boy list
 		// the food again.
+		std::vector<RE::TESBoundObject*> tidied;
 		for (const auto& [object, stacks] : Tagged(a_ref)) {
 			TaggedStack tagged{ *object };
 			for (std::size_t i = 0; i < stacks; i++) {
@@ -139,7 +140,11 @@ namespace FoodSpoil
 				if (!untag.done) {
 					break;
 				}
+				if (i == 0) {
+					tidied.push_back(object);
+				}
 			}
 		}
+		return tidied;
 	}
 }

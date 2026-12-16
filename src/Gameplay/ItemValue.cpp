@@ -4,6 +4,7 @@
 #include "Condition/Excluded.h"
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
+#include "Gameplay/FoodSpoil/FoodSpoil.h"
 
 #include "hxef/Patch/Patch.h"
 
@@ -106,14 +107,16 @@ namespace ItemValue
 		// away an instruction later, with a maxss against 1.0 that raises
 		// anything below full back to full: Skyrim's model, where health only
 		// rose above 1.0 through tempering. The hook below puts the condition
-		// back.
+		// back. A line health of Food stacks at By CND is no condition, so it
+		// is forgotten and the food keeps its price.
 		float ValueHealthHk(RE::ExtraDataList* a_extra)
 		{
 			if (!g_held.Runs(g_valueHealthLink)) {
 				return g_valueHealthLink(a_extra);
 			}
-			t_valueHealth = g_valueHealthLink(a_extra);
-			return t_valueHealth;
+			const auto health = g_valueHealthLink(a_extra);
+			t_valueHealth = FoodSpoil::IsLineHealth(health, a_extra) ? Condition::INVALID_HEALTH : health;
+			return health;
 		}
 
 		// Forgets the health ValueHealthHk recorded for an item on a list in

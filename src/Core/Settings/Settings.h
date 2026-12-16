@@ -42,7 +42,7 @@ namespace Settings
 	using hxef::Settings::Live;
 }
 
-// Cnd, CndStep and Gate. Features.h and Hud.h make the CND steppers.
+// Cnd, Step, CndStep and Gate. Features.h and Hud.h make the steppers.
 #include "Core/Settings/Cnd.h"
 
 namespace Settings

@@ -26,7 +26,8 @@
 //
 // Found food with no stamp yet keeps its starting freshness as its health,
 // above SPOILED_HEALTH and below 1, see SetStart in FoodSpoil.h. Its stamp
-// takes it off. Private to this folder.
+// takes it off. At By CND a stamped stack carries a line health instead, see
+// Food.h. Private to this folder.
 namespace FoodSpoil
 {
 	// The health of spoiled food. The game refuses to eat food at 0 as broken
@@ -42,6 +43,9 @@ namespace FoodSpoil
 	// stamp.
 	[[nodiscard]] std::optional<float> StampOf(const RE::ExtraDataList* a_extra);
 
+	// True when a stack of a_item carries a stamp.
+	[[nodiscard]] bool HasStamp(const RE::BGSInventoryItem& a_item);
+
 	// Stamps a_extra's food as starting to spoil on a_day.
 	void Stamp(RE::ExtraDataList& a_extra, float a_day);
 
@@ -52,7 +56,8 @@ namespace FoodSpoil
 
 	// Stamps a_extra's food of a_object with a_start of its time left on
 	// a_today, 1 for fresh food, and takes off the starting freshness it
-	// waited with. a_count is for the trace log.
+	// waited with, giving it its line health at By CND. a_count is for the
+	// trace log.
 	void StampAt(RE::ExtraDataList& a_extra, const RE::TESBoundObject& a_object, std::uint32_t a_count, float a_start, float a_today);
 
 	// How much of its time food of a_kind stamped a_start has left on a_today:

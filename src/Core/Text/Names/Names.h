@@ -192,6 +192,10 @@ namespace Text
 			" It only gives the trader repair sign the list's background under the list and lets you move the sign, so trader repairs are not affected.",
 			" The trader repair sign shows above the trader's list and stays at its own place, so trader repairs are not affected.",
 			" The trader repair sign shows above the trader's list from now on and stays at its own place, so trader repairs are not affected." },
+		{ Part::kFoodTakeOrder, std::nullopt,
+			" It only makes a take or store of food in a container move the piece its stack shows, so food spoiling is not affected.",
+			" A take or store of food in a container moves another piece than its stack shows, as in vanilla, so food spoiling is not affected.",
+			" A take or store of food in a container moves another piece than its stack shows from now on, as in vanilla, so food spoiling is not affected." },
 	};
 
 	// Every part from kPerks on in Hxef Core's shape: the 3 tables of names

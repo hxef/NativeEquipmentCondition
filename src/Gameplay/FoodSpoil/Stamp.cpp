@@ -7,6 +7,7 @@
 #include "Gameplay/FoodSpoil/Food.h"
 #include "Gameplay/FoodSpoil/FoodSpoil.h"
 
+#include "hxef/Items.h"
 #include "hxef/Vanilla.h"
 
 #include <algorithm>
@@ -63,7 +64,7 @@ namespace FoodSpoil
 	// BarterCopy in SpawnCondition does under the same lock.
 	bool Starts(const RE::BGSInventoryList& a_list)
 	{
-		if (a_list.owner == RE::ObjectRefHandle{ RE::PlayerCharacter::GetPlayerHandle() }) {
+		if (hxef::Items::PlayersList(&a_list)) {
 			return true;
 		}
 		const auto owner = a_list.owner.get();
@@ -122,6 +123,16 @@ namespace FoodSpoil
 		return -left->timeLeft - 1.0F - DAY_OFFSET;
 	}
 
+	bool HasStamp(const RE::BGSInventoryItem& a_item)
+	{
+		for (const auto* stack = a_item.stackData.get(); stack; stack = stack->nextStack.get()) {
+			if (StampOf(stack->extra.get())) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	bool IsSpoiled(RE::ExtraDataList* a_extra)
 	{
 		if (!a_extra) {
@@ -145,11 +156,12 @@ namespace FoodSpoil
 	void StampAt(RE::ExtraDataList& a_extra, const RE::TESBoundObject& a_object, std::uint32_t a_count, float a_start, float a_today)
 	{
 		// As far back as makes a_start of its time left today.
-		const auto day = a_today - (1.0F - std::min(a_start, 1.0F)) * DaysOf(KindOf(a_object));
+		const auto kind = KindOf(a_object);
+		const auto day = a_today - (1.0F - std::min(a_start, 1.0F)) * DaysOf(kind);
 		Stamp(a_extra, day);
-		if (a_extra.GetHealthPerc() > SPOILED_HEALTH) {
-			a_extra.SetHealthPerc(Condition::INVALID_HEALTH);
-		}
+		// The starting freshness goes, and the line health of By CND takes
+		// its place, see Food.h.
+		SetLine(a_extra, WantedLine(kind, std::min(a_start, 1.0F)));
 		if (a_start < 1.0F) {
 			Trace::Line("food", "{:s} x{:d} found at {:.4f}, stamped on day {:.3f}, today is {:.3f}",
 				Trace::Form{ &a_object }, a_count, a_start, day, a_today);
@@ -243,11 +255,14 @@ namespace FoodSpoil
 		if (!today) {
 			return false;
 		}
-		const auto start = *today - (1.0F - std::clamp(a_share, 0.0F, 1.0F)) * DaysOf(KindOf(a_object));
+		const auto kind = KindOf(a_object);
+		const auto share = std::clamp(a_share, 0.0F, 1.0F);
+		const auto start = *today - (1.0F - share) * DaysOf(kind);
 		Stamp(a_extra, a_fridge ? Chill(start, *today) : start);
 		if (a_extra.GetHealthPerc() >= 0.0F) {
 			a_extra.SetHealthPerc(Condition::INVALID_HEALTH);
 		}
+		SetLine(a_extra, WantedLine(kind, share));
 		return true;
 	}
 
@@ -276,11 +291,14 @@ namespace FoodSpoil
 		if (const auto stamp = StampOf(extra)) {
 			const auto out = IsFridgeRef(a_from);
 			const auto start = out ? Thaw(*stamp, *today) : *stamp;
-			if (Freshness(KindOf(a_object), start, *today) > 0.0F) {
+			const auto kind = KindOf(a_object);
+			if (const auto freshness = Freshness(kind, start, *today); freshness > 0.0F) {
 				const auto owner = a_list.owner.get();
 				if (const auto into = IsFridgeRef(owner.get()); into != out) {
 					Restamp(*extra, a_object, a_stack.count, start, into, *today);
 				}
+				// Its line as of now, so it lands on it with a list open.
+				SetLine(*extra, WantedLine(kind, freshness));
 				return true;
 			}
 			Spoil(*extra);

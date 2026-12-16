@@ -34,6 +34,7 @@ namespace Mcm
 		kFood,         // the food the player and companions carry, see FoodSpoil::StampCarried
 		kPerks,        // the perk descriptions the Pip-Boy keeps, see CraftingPerks::RetellPipboy
 		kFoodCards,    // the Aid cards, for food freshness rows
+		kFoodLines,    // the order and line healths of carried food, see FoodSpoil::SyncCarried
 		kTotal,
 	};
 

@@ -14,22 +14,31 @@
 // out items as the game builds them, and the frame listener writes the name of
 // any row carrying one in half white, which the Pip-Boy's tint turns into half
 // strength Pip-Boy colour. Nothing fades while the Pip-Boy's cards are left to
-// another mod. Spoiled food fades the same way. The wear rate of each entry's
-// card is kept by the same number, see ItemCard/WearRate.cpp, the rate of the
-// equipped item it is compared with, see ItemCard/Compare.cpp, and the kind
-// its CND bar marks, see ItemCard/ConditionBar.cpp.
+// another mod. Spoiled food fades the same way while bSpoiledFoodFaded is
+// on, read every frame, so the switch shows at once. The wear rate of each
+// entry's card is kept by the same number, see ItemCard/WearRate.cpp, the
+// rate of the equipped item it is compared with, see ItemCard/Compare.cpp,
+// and the kind its CND bar marks, see ItemCard/ConditionBar.cpp.
 namespace Pipboy
 {
 	// Adds the frame listener to the Pip-Boy movie and ignores every other.
 	void OnMovieLoaded(Scaleform::GFx::Movie& a_movie, std::string_view a_file);
 
-	// Notes whether the item this Pip-Boy entry stands for has worn out or
-	// spoiled, the wear rate its card shows and the kind whose penalty point
-	// its CND bar marks, by its number, since a flag of our own would never
-	// reach the menu. ItemCard calls this while the game builds the entry for
-	// a_stack, worn out or not. Listing a stack again forgets what its last
-	// entry had.
-	void MarkEntry(const RE::PipboyObject& a_entry, const RE::BGSInventoryItem::Stack* a_stack, bool a_broken, std::optional<float> a_rate,
+	// Whether an entry's item is spent: a worn out item, whose name always
+	// fades, or spoiled food, whose name fades while bSpoiledFoodFaded is on.
+	enum class Spent : std::uint8_t
+	{
+		kNo,
+		kWornOut,
+		kSpoiled,
+	};
+
+	// Notes whether the item this Pip-Boy entry stands for is spent, the
+	// wear rate its card shows and the kind whose penalty point its CND bar
+	// marks, by its number, since a flag of our own would never reach the
+	// menu. ItemCard calls this while the game builds the entry for a_stack,
+	// spent or not. Listing a stack again forgets what its last entry had.
+	void MarkEntry(const RE::PipboyObject& a_entry, const RE::BGSInventoryItem::Stack* a_stack, Spent a_spent, std::optional<float> a_rate,
 		std::optional<Condition::Kind> a_kind);
 
 	// What was noted for the entry selected in the Pip-Boy's inventory list,

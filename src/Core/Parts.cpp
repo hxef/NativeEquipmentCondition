@@ -106,6 +106,8 @@ namespace
 	// The fridge icon beside a fridge's name rides on the quick container's
 	// rows, and the one on a food's card on the container screen's CND row.
 	constexpr Piece FRIDGE_ICON_SIDE[]{ kLootMeters, kCndContainers };
+	// Spoiled food's name fades through the Pip-Boy card's CND row.
+	constexpr Piece SPOILED_FADED_SIDE[]{ kCndPipboy };
 
 	// The CND row and the wear rate on it, on every card that has one.
 	constexpr Piece CARD_CND[]{ kCndContainers, kCndWorkbench, kCndCooking, kCndPipboy };
@@ -243,6 +245,10 @@ namespace
 		// switch does.
 		{ &Settings::fTraderSignX, &Settings::bVendorRepair, TRADER_REPAIRS },
 		{ &Settings::fTraderSignY, &Settings::bVendorRepair, TRADER_REPAIRS },
+		// The 2 food rows of the UI page sit in Food spoils' block, as the
+		// fridge icon's does.
+		{ &Settings::iFoodStacks, &Settings::bFoodSpoils, FOOD },
+		{ &Settings::bSpoiledFoodFaded, &Settings::bFoodSpoils, FOOD, SPOILED_FADED_SIDE },
 	};
 
 	// Every setting changes something, no list names NO_PIECE or a piece

@@ -95,12 +95,14 @@ namespace Mcm
 	// after a list with columns opened this session, see
 	// ItemCard::ColumnOffered, and while it is on there, the column's number
 	// keeps CND decimals shown. REPAIR on the RENAME key shows only while
-	// Workbench repairs is on. The last row is the HUD bar sliders' place,
-	// which iWeaponCnd:Placed hides until the HUD has measured the bar, so
-	// the 2 sliders leave the Weapon CND block's grey note while their rows
-	// hide. MCM asking for it never put the highlight back, so it keeps no
-	// page. Nor does lists:Any, which shows the main page's line that counts
-	// the list files only while the last reads took a line or left one out.
+	// Workbench repairs is on. The UI page's Food section and its 3 rows
+	// show only while Food spoils is on. The last row is the HUD bar
+	// sliders' place, which iWeaponCnd:Placed hides until the HUD has
+	// measured the bar, so the 2 sliders leave the Weapon CND block's grey
+	// note while their rows hide. MCM asking for it never put the highlight
+	// back, so it keeps no page. Nor does lists:Any, which shows the main
+	// page's line that counts the list files only while the last reads took
+	// a line or left one out.
 	inline constexpr hxef::Mcm::Hide HIDES[]{
 		{ "fJamChance:Jams"sv, [] { return Settings::fJamChance.GetValue() > 0.0F; }, hxef::Mcm::HideRows<&Settings::fJamStart> },
 		{ "iRepairLock:Lock"sv, [] { return Settings::iRepairLock.GetValue() != 0; }, hxef::Mcm::HideRows<&Settings::iPerkLock, &Settings::bLockSpares> },
@@ -154,6 +156,8 @@ namespace Mcm
 			hxef::Mcm::HideRows<&Settings::iCndDecimals> },
 		{ "bCndColumn:Offered"sv, [] { return ItemCard::ColumnOffered(); }, hxef::Mcm::HideRows<&Settings::bCndColumn> },
 		{ "bWorkbenchRepair:Bench"sv, [] { return Settings::bWorkbenchRepair.GetValue(); }, hxef::Mcm::HideRows<&Settings::bRepairOnRenameKey> },
+		{ "bFoodSpoils:Food"sv, [] { return Settings::bFoodSpoils.GetValue(); },
+			hxef::Mcm::HideRows<&Settings::iFoodStacks, &Settings::bSpoiledFoodFaded, &Settings::bFridgeIcon> },
 		{ "iWeaponCnd:Placed"sv, HudBarPlaced, hxef::Mcm::HideRows<&Settings::fHudBarX, &Settings::fHudBarY>, false },
 		{ "lists:Any"sv, [] { return hxef::ListFiles::Last(ListFolders::ALL).Any(); }, {}, false },
 	};

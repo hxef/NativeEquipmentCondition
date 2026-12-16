@@ -154,18 +154,23 @@ namespace SpawnCondition
 		// Asks FoodSpoil whatever Worn loot says, naming the container a
 		// handover takes the food out of. It leaves alone what the sort
 		// leaves alone: a save being applied, a copy of another inventory's
-		// stack, SpawnDupe's copies and the barter screen's. While a_on is
-		// false (bNecOn off) it only lets a fridge stamp turn, see Carry.
+		// stack, SpawnDupe's copies and the barter screen's. While food
+		// spoiling or a_on (bNecOn) is off, food arrives with no line health,
+		// and with a_on off a fridge stamp still turns, see Carry.
 		bool FoodArrives(RE::BGSInventoryList* a_list, RE::TESBoundObject* a_object, RE::BGSInventoryItem::Stack* a_stack, bool a_on)
 		{
-			if (!a_list || !a_object || !a_stack || !FoodSpoil::Spoils(*a_object)) {
+			if (!a_list || !a_object || !a_stack || !a_object->Is(RE::ENUM_FORM_ID::kALCH)) {
 				return false;
 			}
 			if (Loading() || !Private(*a_stack) || UnderSpawnDupe() || BarterCopy(a_list)) {
 				return false;
 			}
-			if (!a_on) {
-				FoodSpoil::Carry(*a_list, *a_object, *a_stack, HandedFrom(a_object, a_list));
+			const bool spoils = FoodSpoil::Spoils(*a_object);
+			if (!spoils || !a_on) {
+				FoodSpoil::Unline(*a_stack);
+				if (spoils) {
+					FoodSpoil::Carry(*a_list, *a_object, *a_stack, HandedFrom(a_object, a_list));
+				}
 				return false;
 			}
 			return FoodSpoil::Arrive(*a_list, *a_object, *a_stack, HandedFrom(a_object, a_list));

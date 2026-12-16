@@ -1,6 +1,7 @@
 #include "UI/Repair/VendorRepair/Payment.h"
 
 #include "Condition/Condition.h"
+#include "Core/OtherSide.h"
 #include "Core/Text/Text.h"
 #include "Core/TraceLog/TraceLog.h"
 #include "UI/Repair/Restore.h"
@@ -32,33 +33,10 @@ namespace VendorRepair
 		// as form types, each once.
 		std::vector<RE::ENUM_FORM_ID> g_cardsOwed;
 
-		// Where the caps go: the trader's chest, or the trader where there is
-		// none, as vanilla trades pay.
-		[[nodiscard]] RE::TESObjectREFR* Purse(RE::BarterMenu* a_menu)
-		{
-			if (!a_menu) {
-				return nullptr;
-			}
-			const auto chest = a_menu->vendorChestRef.get();
-			if (chest) {
-				return chest.get();
-			}
-			const auto trader = a_menu->vendorActor.get();
-			return trader.get();
-		}
-
-		// Builds the trader's side again, from the trader and every chest
-		// behind them, which also releases the copy it had.
+		// Builds the trader's side again, see OtherSide::Recopy.
 		void Recopy(RE::BarterMenu* a_menu)
 		{
-			auto*      data = RE::TESDataHandler::GetSingleton();
-			const auto trader = a_menu->vendorActor.get();
-			if (!data || !trader) {
-				return;
-			}
-
-			a_menu->SetContainerRef(data->BuildBarterContainer(trader.get()));
-			a_menu->UpdateList(true);
+			OtherSide::Recopy(*a_menu);
 
 			const auto copy = a_menu->containerRef.get();
 			Trace::Line("menu", "{:s}'s half was built again and shows {:d} caps",
@@ -79,7 +57,7 @@ namespace VendorRepair
 	{
 		auto*      menu = OpenBarter();
 		const auto selection = Selected(menu);
-		auto*      purse = Purse(menu);
+		const auto purse = OtherSide::Purse(menu);
 		auto*      caps = Caps();
 		auto*      player = RE::PlayerCharacter::GetSingleton();
 
@@ -116,7 +94,7 @@ namespace VendorRepair
 
 			RE::TESObjectREFR::RemoveItemData paid{ caps, static_cast<std::int32_t>(a_quote.price) };
 			paid.reason = RE::ITEM_REMOVE_REASON::kStoreContainer;
-			paid.otherContainer = purse;
+			paid.otherContainer = purse.get();
 			player->RemoveItem(paid);
 		}
 

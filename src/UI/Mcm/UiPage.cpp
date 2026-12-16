@@ -62,6 +62,9 @@ namespace Mcm
 			&Settings::bRepairOnRenameKey,
 			&Settings::fPenaltyMarkWidth,
 			&Settings::bPenaltyMarkAsLine,
+			&Settings::iFoodStacks,
+			&Settings::bSpoiledFoodFaded,
+			&Settings::bFridgeIcon,
 		};
 	}
 

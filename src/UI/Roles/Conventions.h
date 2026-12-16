@@ -16,6 +16,29 @@ namespace Roles::Conventions
 		{ "getButtonHints", "redraw" },  // seen on FallUI Inventory 2.2.1's button bar
 	};
 
+	// A movie class whose 1 shared object holds list columns of their own.
+	// The lists call a hook for every stack to fill their cells, and such a
+	// column skips the pick that keeps only the 3 columns most stacks have.
+	// A key equal to a card row's text also takes that row out of the pick,
+	// so the row never gets 2 columns.
+	struct OwnColumns
+	{
+		const char* core;        // the class, whose static getter makes the shared object on first use
+		const char* instance;    // that getter
+		const char* columns;     // the shared object's list of own columns
+		const char* column;      // the class of 1 column, made from its label, key and width
+		const char* key;         // a column's key, also its cell's key in each stack's cells
+		const char* addHook;     // the shared object's method taking a hook's name, function and owner
+		const char* removeHook;  // the method taking the same 3 to drop it again
+		const char* hook;        // the hook the lists call with each stack, its cells and its other rows
+		const char* cell;        // what starts the cell key of a picked row's column, before the row's text
+		const char* sort;        // what ends a cell key to give the value the lists sort by
+		const char* ready;       // the settings class's flag, true once its settings have loaded
+		const char* place[2];    // the settings class's number for the menu it runs in, then that number in the Pip-Boy
+		const char* fonts[3];    // the settings' section of font sizes, then the Pip-Boy's size, then the other menus'
+		const char* remade;      // a stage event after which the shared object may be a new one
+	};
+
 	// A movie class whose static settings name the item card rows that get a
 	// list column each, as 1 comma list. Read anew at every list build.
 	struct Columns
@@ -23,10 +46,16 @@ namespace Roles::Conventions
 		const char* settings;  // the class that holds the movie's settings
 		const char* list[3];   // its members down to the comma list of card rows that get a column each
 		const char* loaded;    // runs a function once those settings have loaded
+		OwnColumns  own;       // the same movie's own columns, which copy the cells the comma list makes
 	};
 
+	// Seen on FallUI Inventory 2.2.1's and FallUI Workbench 1.4.1's lists.
+	// PipboyChangeEvent is vanilla's Pip-Boy event.
 	inline constexpr Columns COLUMNS[]{
-		{ "M8r.Mods", { "config", "Columns", "sColumnsForceKeysToOwnCol" }, "addOnConfigLoaded" },  // seen on FallUI Inventory 2.2.1's and FallUI Workbench 1.4.1's lists
+		{ "M8r.Mods", { "config", "Columns", "sColumnsForceKeysToOwnCol" }, "addOnConfigLoaded",
+			{ "M8r.Framework.ItemCard.ItemCardFwCore", "instance", "fallUIColumns", "M8r.Model.Column", "key", "registerHook",
+				"unregisterHook", "COLUMN_PROVIDER", "x-", "-sort", "configLoaded", { "targetEnvironment", "ENVIRONMENT_PIPBOY_MENU" },
+				{ "Interface", "iFontSizePipboy", "iFontSizeContainer" }, "PipboyChangeEvent" } },
 	};
 
 	// The message box mod in MessageBox.h is FallUI's Confirm Boxes. DEF_UI's

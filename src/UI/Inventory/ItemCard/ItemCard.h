@@ -40,7 +40,7 @@
 //
 // Under a UI replacer whose item lists give named card rows a column each,
 // the CND row gets its column there too while bCndColumn is on. The replacer
-// draws and sizes it itself, as for its own columns.
+// draws it as one of its own columns.
 //
 // Hooks.cpp is the CND row, Rate.cpp the fire rate and the sort's note,
 // Aim.cpp accuracy and range, Raise.cpp moves the row past Damage,

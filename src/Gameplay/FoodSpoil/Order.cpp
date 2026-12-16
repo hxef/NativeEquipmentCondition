@@ -3,6 +3,11 @@
 #include "Gameplay/FoodSpoil/Food.h"
 #include "Gameplay/FoodSpoil/Stamp.h"
 
+#include <algorithm>
+#include <cstddef>
+#include <optional>
+#include <vector>
+
 namespace FoodSpoil
 {
 	namespace
@@ -73,43 +78,70 @@ namespace FoodSpoil
 
 	bool OrderStacks(RE::BGSInventoryItem& a_item)
 	{
-		// The stamped stack with the earliest day. Spoiled stacks have no
-		// stamp and keep their place, since they show as a row of their own.
-		RE::BGSInventoryItem::Stack* oldest = nullptr;
-		RE::BGSInventoryItem::Stack* before = nullptr;
-		float                        first = 0.0F;
-		RE::BGSInventoryItem::Stack* last = nullptr;
-		for (auto* stack = a_item.stackData.get(); stack; last = stack, stack = stack->nextStack.get()) {
+		// The chain should read: every stamped stack, earliest day first,
+		// then the stacks with no stamp in the order they had. Spoiled
+		// stacks have no stamp and keep their order, since the Pip-Boy lists
+		// them apart. 1 walk tells whether the chain is in that order
+		// already, the common case, which then costs nothing more. A sorted
+		// chain stays sorted when a stack is eaten, sold or dropped.
+		auto                 sorted = true;
+		auto                 unstamped = false;
+		std::optional<float> previous;
+		for (auto* stack = a_item.stackData.get(); stack && sorted; stack = stack->nextStack.get()) {
 			const auto start = StampOf(stack->extra.get());
-			if (start && (!oldest || *start < first)) {
-				oldest = stack;
-				before = last;
-				first = *start;
+			if (!start) {
+				unstamped = true;
+				continue;
 			}
+			sorted = !unstamped && (!previous || *previous <= *start);
+			previous = start;
 		}
-		if (!oldest || !before) {
+		if (sorted) {
 			return false;
 		}
 
-		// As MergeStacks moves the stack in hand to the front: the stack
-		// before it points past it, it points at the old head, and it becomes
-		// the head, in that order. moved keeps it alive in between.
-		const RE::BSTSmartPointer<RE::BGSInventoryItem::Stack> moved{ oldest };
-		before->nextStack = oldest->nextStack;
-		moved->nextStack = a_item.stackData;
-		a_item.stackData = moved;
+		// The chain linked anew in that order. It is what moving each stamped
+		// stack to the front in turn, the latest day first, would give, and
+		// equal days keep their order. Every stack is held here in between,
+		// so none is freed when the link to it is written over.
+		struct Link
+		{
+			RE::BSTSmartPointer<RE::BGSInventoryItem::Stack> stack;
+			std::optional<float>                             start;
+		};
+		std::vector<Link> chain;
+		for (auto* stack = a_item.stackData.get(); stack; stack = stack->nextStack.get()) {
+			chain.push_back(Link{ RE::BSTSmartPointer<RE::BGSInventoryItem::Stack>{ stack }, StampOf(stack->extra.get()) });
+		}
+		std::ranges::stable_sort(chain, [](const Link& a_lhs, const Link& a_rhs) { return a_lhs.start && (!a_rhs.start || *a_lhs.start < *a_rhs.start); });
+		// Linked from the back, so the chain always has an end in between.
+		chain.back().stack->nextStack.reset();
+		for (std::size_t i = chain.size() - 1; i-- > 0;) {
+			chain[i].stack->nextStack = chain[i + 1].stack;
+		}
+		a_item.stackData = chain.front().stack;
 		return true;
 	}
 
 	void Order(RE::BGSInventoryList& a_list, const RE::TESBoundObject& a_object)
 	{
 		for (auto& item : a_list.data) {
-			if (item.object == &a_object) {
-				if (OrderStacks(item)) {
-					Announce(a_list, item);
-				}
-				return;
+			if (item.object != &a_object) {
+				continue;
 			}
+			// Vanilla puts a picked up item's name tag on its stack during
+			// the add, after the door, see NameTag.cpp.
+			const auto owner = a_list.owner.get();
+			auto       untagged = false;
+			for (auto* stack = item.stackData.get(); stack; stack = stack->nextStack.get()) {
+				if (stack->extra && DropPlainName(*stack->extra, a_object, stack->count, owner ? owner->formID : 0, "after it arrived")) {
+					untagged = true;
+				}
+			}
+			if (OrderStacks(item) || untagged) {
+				Announce(a_list, item);
+			}
+			return;
 		}
 	}
 }

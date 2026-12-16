@@ -300,8 +300,9 @@ namespace ItemCard
 		}
 
 		// PopulatePipboy for the first site, where the Pip-Boy lists an item.
-		// The trace names each entry of an item that wears, which shows a
-		// split stack reached the Pip-Boy as its own rows.
+		// The trace names each stack the Pip-Boy lists of an item that wears
+		// or of food that spoils, which shows whether 2 stacks of 1 item
+		// reached the Pip-Boy apart.
 		void PipboyNewEntryHk(RE::PipboyInventoryData* a_this, const RE::BGSInventoryItem* a_item,
 			const RE::BGSInventoryItem::Stack* a_stack, RE::PipboyObject* a_data)
 		{
@@ -319,6 +320,12 @@ namespace ItemCard
 				TraceLog::Line("menu", "Pip-Boy lists {:s} [{:08X}] x{:d} at {:s}% from extra data {:p}, {:s}",
 					RE::TESFullName::GetFullName(*a_item->object), a_item->object->formID, a_stack->GetCount(), Condition::CardText(*tenths),
 					static_cast<const void*>(extra), legendary ? std::format("legendary {}", TraceLog::Who{ legendary }) : "no legendary");
+			} else if (const auto fresh = FoodTenths(*a_item, a_stack)) {
+				// Into the food file, under the stamped stacks Sweep.cpp
+				// prints as the Pip-Boy opens. The count is this stack's
+				// alone, since the Pip-Boy joins the others to it after this.
+				TraceLog::Line("food", "Pip-Boy lists {:s} [{:08X}] x{:d} at {:s}%", RE::TESFullName::GetFullName(*a_item->object),
+					a_item->object->formID, a_stack->GetCount(), Condition::CardText(*fresh));
 			}
 		}
 

@@ -182,6 +182,7 @@ src/
       FridgeSwitch.cpp       a script's fridge switch on 1 container, and whether a container is a fridge now
       Stamp.h/.cpp           the day food started to spoil, how fresh it is, found food's start, and the door that stamps it
       Order.cpp              the stack closest to spoiling first
+      NameTag.cpp            a name tag that only repeats the food's name comes off, so its stacks show as 1
       Eat.cpp                spoiled food heals a tenth, nothing in Survival, and gives more rads
       Rads.cpp               the rads spoiled food adds, through the food's own rads effect
       Hunger.cpp             spoiled food fills a tenth of the hunger in Survival
@@ -189,7 +190,7 @@ src/
       Cook.cpp               cooking and chemistry stations leave spoiled food out and take fresh pieces only
       Fertilizer.cpp         a chemistry station's Fertilizer row turns 10 spoiled food into 1 Fertilizer
       Bodies.cpp             food on the dead starts to spoil
-      Sweep.cpp              food whose time ran out turns spoiled as a menu opens
+      Sweep.cpp              food whose time ran out turns spoiled and name tags come off as a menu opens
     Aim/
       Aim.h                  a worn gun is less accurate and carries its damage less far
       Accuracy.cpp           every shot's spread, the crosshair and the VATS hit chance

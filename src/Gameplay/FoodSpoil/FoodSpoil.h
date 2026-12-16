@@ -20,7 +20,9 @@
 // spent, see SetStart. A stack whose time ran out turns spoiled as
 // it arrives anywhere, and in Sweep.cpp as a menu that lists it opens.
 // Order.cpp keeps the stack closest to spoiling first, so it is the one a
-// row shows and eats. Eat.cpp makes spoiled food heal iSpoiledHealing %,
+// row shows and eats. NameTag.cpp takes off a name tag that only repeats a
+// food's own name, which vanilla may leave on found food, so its stacks
+// show as 1. Eat.cpp makes spoiled food heal iSpoiledHealing %,
 // nothing in Survival, and give more rads, which Rads.cpp works out by
 // fSpoiledRadsMult. Hunger.cpp makes it fill iSpoiledHunger % of the hunger
 // in Survival, and Sickness.cpp makes it iSpoiledSicknessMult times as likely
@@ -102,7 +104,8 @@ namespace FoodSpoil
 	// EatingRuns is false.
 	[[nodiscard]] std::optional<float> EatenShare(const RE::MagicItem& a_food);
 
-	// Forgets what the player ate, for a load or a new game.
+	// Forgets what the player ate and which stacks the food trace log
+	// printed, for a load or a new game.
 	void ForgetPlay();
 
 	// How much of its time the food a_extra belongs to has left, for its
@@ -234,9 +237,11 @@ namespace FoodSpoil
 	[[nodiscard]] bool LeftOut(const RE::BGSInventoryList& a_list, const RE::TESBoundObject& a_object,
 		const RE::BGSInventoryItem::Stack& a_stack);
 
-	// Right after AddStack, still under the lock: puts the stamped stack of
-	// a_object closest to spoiling first in a_list, the stack a row shows
-	// and eats.
+	// Right after AddStack, still under the lock: puts the stamped stacks of
+	// a_object in a_list in day order, the one closest to spoiling first,
+	// which the Pip-Boy shows and eats first. So the next one is on top once
+	// it is eaten or sold. First it takes off each stack's name tag that
+	// only repeats the food's name, see NameTag.cpp, so they show as 1.
 	void Order(RE::BGSInventoryList& a_list, const RE::TESBoundObject& a_object);
 
 	// Whether a_ref is a fridge now, in FridgeSwitch.cpp: a container

@@ -62,8 +62,10 @@ namespace FoodSpoil
 	// and waits for it, so the caller holds none of the engine's locks.
 	std::uint32_t StampHeld(RE::TESObjectREFR& a_holder, float a_today, bool a_died);
 
-	// Turns food whose time ran out spoiled as the Pip-Boy, a container or a
-	// trade opens, in Sweep.cpp. Once, since UI lasts as long as the game.
+	// Takes a name tag that only repeats a food's name off, see TidyStacks,
+	// and turns food whose time ran out spoiled as the Pip-Boy, a container
+	// or a trade opens, in Sweep.cpp. Once, since UI lasts as long as the
+	// game.
 	void WatchMenus();
 
 	// Turns every stack in a_ref's inventory whose time ran out spoiled,
@@ -71,6 +73,10 @@ namespace FoodSpoil
 	// the spoiled ones into 1 and, for the player, has the Pip-Boy list the
 	// food again.
 	std::vector<RE::TESBoundObject*> SweepRanOut(RE::TESObjectREFR& a_ref, float a_today);
+
+	// Forgets which foods' stamped stacks the food trace log already
+	// printed, in Sweep.cpp, so a load prints them again.
+	void ForgetStackTrace();
 
 	// a_percent as a share from 0 to 1, kept from 0 to 100 first. For
 	// iSpoiledHealing and iSpoiledHunger.
@@ -165,10 +171,23 @@ namespace FoodSpoil
 	// game data has loaded. Empty while its places are out.
 	[[nodiscard]] std::string FertilizerSentence();
 
-	// Puts the stamped stack of a_item with the earliest day first, in
-	// Order.cpp. The caller holds the inventory's write lock. Returns whether
-	// a stack moved.
+	// Puts all stamped stacks of a_item first, the earliest day first, in
+	// Order.cpp. Stacks with no stamp follow in their own order. The caller
+	// holds the inventory's write lock. Returns whether a stack moved.
 	bool OrderStacks(RE::BGSInventoryItem& a_item);
+
+	// Takes a name tag off a_extra's food of a_object when the tag only
+	// repeats the food's own name, in NameTag.cpp. A tag with a message, a
+	// quest, a name the player typed or another name stays. Returns whether
+	// it took one off. a_count, a_holder (0 for none) and a_when are for the
+	// food trace log.
+	bool DropPlainName(RE::ExtraDataList& a_extra, const RE::TESBoundObject& a_object, std::uint32_t a_count, RE::TESFormID a_holder,
+		std::string_view a_when);
+
+	// Takes such a tag off every food stack in a_ref's inventory, in
+	// NameTag.cpp. For a save that holds tagged stacks already. Takes the
+	// inventory lock, so the caller holds none.
+	void TidyStacks(RE::TESObjectREFR& a_ref);
 
 	// NEC.food.log, in FoodLog.cpp: what food spoiling does in this game.
 	// The lists add their lines as they load, into these parts, and

@@ -101,6 +101,7 @@ namespace FoodSpoil
 	{
 		ForgetEaten();
 		ForgetMeals();
+		ForgetStackTrace();
 	}
 
 	void StampCarried()

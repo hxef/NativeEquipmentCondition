@@ -84,6 +84,12 @@ namespace CraftingPerks
 	// each time. Run on the main thread, from the MCM page's follow ups.
 	void RetellPipboy();
 
+	// NEC's line for a_rank, as the perk chart's hook adds it after the rank's
+	// own words, or nothing: while bNecOn is off or the bench does not
+	// repair, and for a rank NEC tells nothing. For a menu that reads a rank's
+	// words itself, so they never pass the hook, see UI/PerkChart.cpp.
+	[[nodiscard]] std::string LineFor(const RE::BGSPerk& a_rank);
+
 	// What repairing a broken item costs with no rank of the perk, as a
 	// multiple of its components. 2, so a broken gun is better scrapped than
 	// repaired, and keeping a gun in shape is always cheaper than buying it

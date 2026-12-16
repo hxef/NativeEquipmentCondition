@@ -1,7 +1,6 @@
 #include "Condition/CraftingPerks/Description.h"
 
 #include "Condition/CraftingPerks/CraftingPerks.h"
-#include "Condition/CraftingPerks/Ladder.h"
 #include "Condition/CraftingPerks/Perks.h"
 #include "Core/CallPatch/CallPatch.h"
 #include "Core/ScriptEvents.h"
@@ -28,7 +27,8 @@ namespace CraftingPerks
 		// The 2 places a perk's words are read for the screen: the level up
 		// chart and the Pip-Boy's perks page. The Pip-Boy shrinks the letters
 		// of a long description to fit, and UI/PerkChart.cpp grows the chart's
-		// field, 2 lines high on its own, to every line.
+		// field, 2 lines high on its own, to every line. A menu that reads
+		// the words itself gets the line from LineFor.
 		constexpr CallPatch::CallSite DESCRIPTION_SITES[]{
 			{ CallPatch::AE{ 2206559, 0x434 }, CallPatch::OG{ 1471750, 0x382 }, "perk chart" },
 			{ CallPatch::AE{ 2225718, 0x36A }, CallPatch::OG{ 1034674, 0x29A }, "Pip-Boy perks page" },
@@ -46,10 +46,6 @@ namespace CraftingPerks
 
 		// The repair lock's rule, see SetLock. Set once at install.
 		std::optional<std::uint32_t> (*g_rankLock)(std::uint32_t, std::uint32_t, std::uint32_t) = nullptr;
-
-		// Scrapper01 in Fallout4.esm, by its ID, the same on OG and AE. Its
-		// next ranks are walked from it.
-		constexpr RE::TESFormID SCRAPPER = 0x065E65;
 
 		// -------------------------------------------------------------------
 		// The words NEC adds
@@ -315,6 +311,14 @@ namespace CraftingPerks
 		g_benchRepairs = a_repairs;
 	}
 
+	std::string LineFor(const RE::BGSPerk& a_rank)
+	{
+		// The hook's gates, less the one for its place: no call of the
+		// engine's is patched for such a menu, so no other mod can take it.
+		const auto perks = Settings::NecOn() && g_benchRepairs && g_benchRepairs() ? Current() : nullptr;
+		return perks ? Added(*perks, &a_rank) : std::string{};
+	}
+
 	void SetLock(std::optional<std::uint32_t> (*a_opensFrom)(std::uint32_t a_rank, std::uint32_t a_ranks, std::uint32_t a_highest))
 	{
 		g_rankLock = a_opensFrom;
@@ -363,37 +367,6 @@ namespace CraftingPerks
 		}
 		if (TraceLog::IsOpen()) {
 			Say(walked, ranks.size());
-		}
-	}
-
-	void TellRanks(Perks& a_perks, std::span<const RE::BGSPerk* const> a_first)
-	{
-		// Walked from the first rank, and each next rank asks a higher level,
-		// so the count is the rank. The line names what the perk's mods go on,
-		// weapons, armor or both, since Science unlocks laser receivers and
-		// lead lined armor alike. The repair lock's condition counts from the
-		// highest rank the recipes ask, 4 of Gun Nut in vanilla.
-		for (const auto* first : a_first) {
-			const auto    ranks = Ranks(first);
-			const auto    gates = GatesOf(a_perks, first);
-			const auto    highest = std::min(AsksOf(a_perks, first), ranks);
-			const auto*   walk = first;
-			std::uint32_t at = 0;
-			do {
-				at++;
-				a_perks.told.push_back({ static_cast<const RE::TESDescription*>(walk), ranks, walk, at, gates.weapons > 0, gates.armor > 0, highest });
-				walk = walk->nextPerk;
-			} while (walk && walk != first && at < LADDER_LIMIT);
-		}
-	}
-
-	void TellScrapper(Perks& a_perks)
-	{
-		const auto* first = g_dataHandler ? g_dataHandler->LookupForm<RE::BGSPerk>(SCRAPPER, "Fallout4.esm") : nullptr;
-		const auto* walk = first;
-		while (walk && a_perks.scrapper.size() < LADDER_LIMIT) {
-			a_perks.scrapper.push_back(walk);
-			walk = walk->nextPerk == first ? nullptr : walk->nextPerk;
 		}
 	}
 }

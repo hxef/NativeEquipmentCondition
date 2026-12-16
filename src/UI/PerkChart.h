@@ -8,6 +8,10 @@
 // crafting perk's with NEC's line after it, while the card still leaves room
 // for those lines. The field is made to size itself to its text, into that
 // room.
+//
+// A level up menu that lists perks and reads each rank's words itself never
+// passes NEC's hook, see Condition/CraftingPerks/Description.cpp. Each row of
+// its list gets NEC's line before the menu prints it.
 namespace PerkChart
 {
 	// Joins the chart's movie as it loads.

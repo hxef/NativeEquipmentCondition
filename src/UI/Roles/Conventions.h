@@ -58,6 +58,23 @@ namespace Roles::Conventions
 				{ "Interface", "iFontSizePipboy", "iFontSizeContainer" }, "PipboyChangeEvent" } },
 	};
 
+	// A perk list a level up menu fills itself, 1 row per perk rank. The list
+	// sends its event after its pick moved, and the menu prints the picked
+	// row's words as the event bubbles back up to it.
+	struct PerkList
+	{
+		const char* moved;        // the event the list sends after its pick moved
+		const char* rows;         // the list's array of rows
+		const char* form;         // a row's rank as its form ID, a number
+		const char* description;  // a row's words, which the menu prints as plain text
+	};
+
+	// Seen on LevelUpMenuEx's perk list. BSScrollingList::selectionChange
+	// and entryList are vanilla's list event and rows.
+	inline constexpr PerkList PERK_LISTS[]{
+		{ "BSScrollingList::selectionChange", "entryList", "formid", "description" },
+	};
+
 	// The message box mod in MessageBox.h is FallUI's Confirm Boxes. DEF_UI's
 	// box has no style, so it is left as it is.
 }

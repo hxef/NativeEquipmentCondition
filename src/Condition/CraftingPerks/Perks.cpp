@@ -1,14 +1,57 @@
 #include "Condition/CraftingPerks/Perks.h"
 
-#include "Condition/CraftingPerks/Description.h"
 #include "Condition/CraftingPerks/Ladder.h"
 #include "Condition/CraftingPerks/Recipes.h"
 
 #include <algorithm>
 #include <cstdint>
+#include <span>
 
 namespace CraftingPerks
 {
+	namespace
+	{
+		// Scrapper01 in Fallout4.esm, by its ID, the same on OG and AE. Its
+		// next ranks are walked from it.
+		constexpr RE::TESFormID SCRAPPER = 0x065E65;
+
+		// Gives every rank of each perk in a_first its line, in a_perks.
+		void TellRanks(Perks& a_perks, std::span<const RE::BGSPerk* const> a_first)
+		{
+			// Walked from the first rank, and each next rank asks a higher
+			// level, so the count is the rank. The line names what the perk's
+			// mods go on, weapons, armor or both, since Science unlocks laser
+			// receivers and lead lined armor alike. The repair lock's condition
+			// counts from the highest rank the recipes ask, 4 of Gun Nut in
+			// vanilla.
+			for (const auto* first : a_first) {
+				const auto    ranks = Ranks(first);
+				const auto    gates = GatesOf(a_perks, first);
+				const auto    highest = std::min(AsksOf(a_perks, first), ranks);
+				const auto*   walk = first;
+				std::uint32_t at = 0;
+				do {
+					at++;
+					a_perks.told.push_back({ static_cast<const RE::TESDescription*>(walk), ranks, walk, at, gates.weapons > 0, gates.armor > 0, highest });
+					walk = walk->nextPerk;
+				} while (walk && walk != first && at < LADDER_LIMIT);
+			}
+		}
+
+		// Gives every rank of Scrapper the spare repair line, in a_perks. Its
+		// ranks set the shares of the uncommon and rare components scrapping
+		// gives, which is what a spare is worth, see Materials::Yield.
+		void TellScrapper(Perks& a_perks)
+		{
+			const auto* first = g_dataHandler ? g_dataHandler->LookupForm<RE::BGSPerk>(SCRAPPER, "Fallout4.esm") : nullptr;
+			const auto* walk = first;
+			while (walk && a_perks.scrapper.size() < LADDER_LIMIT) {
+				a_perks.scrapper.push_back(walk);
+				walk = walk->nextPerk == first ? nullptr : walk->nextPerk;
+			}
+		}
+	}
+
 	void Note(std::vector<Tally>& a_tally, const RE::BGSPerk* a_perk, std::uint32_t a_count)
 	{
 		const auto found = std::find_if(a_tally.begin(), a_tally.end(),

@@ -1,3 +1,8 @@
+2.1.1
+v2.1.1 gives REPAIR/MEND their own workbench key, adds food stacked freshest first or by CND, supplies as components and Lock settings. Fixes food stacks showing a fresher piece, FallUI hiding the CND column and the Weapon CND bar jumping.
+
+OG/AE only
+
 2.1.0
 v2.1.0, a minor update to the final version, adds armor and clothing to wear list ini files, the srm wearinfo console command, more CND word switches, a log slider and a UI reset button, and fixes the wear rate missing under wider UI fonts.
 

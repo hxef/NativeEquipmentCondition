@@ -1,3 +1,22 @@
+2.1.1
+* REPAIR and MEND at the weapons and armor workbench now have a key of their own, C (LB on a gamepad), so T (Y on a gamepad) renames any item, worn or not. A new MCM switch, REPAIR on the RENAME key (bRepairOnRenameKey, off), on the UI page puts them back on T as in 2.1.0.
+* A new MCM switch, Supplies count as components (bSuppliesCountAsComponents, on), on the Repairs page makes a workbench repair ask for a supply only as far as the components it takes do not already cover it. When off, supplies come on top of the components, as in 2.1.0.
+* MCM's UI page ends with a new Food section while food spoils. Its Food stacks MCM stepper (iFoodStacks, Spoiling first) puts the freshest food on top at Freshest first, or gives fresh food a stack for each CND at By CND, in the Pip-Boy, containers and trades. Its Spoiled food faded MCM switch (bSpoiledFoodFaded, on) shows spoiled food like fresh food in the Pip-Boy when off. The Fridge icon MCM switch moved there from the Little extras page.
+* Fixed a food's stack in the Pip-Boy turning to a fresher piece after you ate or sold its oldest one, while older pieces were left. Taking or storing some of a food in a container now also moves the pieces its stack shows.
+* Fixed a food such as Noodle Cup sometimes showing as 2 stacks in the Pip-Boy after you looked at a piece in the world and picked it up. Opening the Pip-Boy, a container or a trade joins such stacks in an older save too.
+* A new MCM button, Lock settings, on NEC's main page locks every NEC setting but Log detail, Bug report logs and Log files kept, after you confirm. All NEC features and the presets are out of reach while locked. To unlock, set bLockSettings=0 in NEC_custom.ini and restart the game.
+* NEC's main MCM page now says in 1 line how many .ini lists NEC read from its Exclude, Food, Fridge, Traders and Wear folders, how many entries they hold and how many lines it skipped.
+* The CND column in the item lists of a UI replacer like FallUI now shows beside the lists' own columns, such as EXTRAS, HP and RAD, instead of losing its place to them, and shows on a tab as soon as 1 stack there has a CND.
+* NEC's lines in perk descriptions now also show in a level up menu mod that lists the perks, not only in vanilla's perk chart and the Pip-Boy's perks page.
+* NEC should now still start when another plugin breaks F4SE's startup messages.
+* Fixed the Weapon CND bar jumping between a few spots near the ammo counter under a HUD layout that rotates the ammo divider, which also moved the Weapon CND from left MCM slider. The bar now keeps a spot it has held for 1 second, until something covers it or the HUD changes.
+* Fixed the trader repair sign missing from a barter screen tab whose title leaves a little less room. Where it has no room, its letters are now drawn smaller, down to 70% of their size.
+* Fixed trader repair prices showing partly in English under a language file from a NEC version before 1.9.2.
+* Fixed the quick container setting a width below 0 on an item's name under a UI mod whose stacks have less room than the CND.
+* Fixed NEC moving the highlight in MCM's list of pages when another mod's page opened right after a NEC setting refreshed the page.
+* The questions of the Reset UI settings, Reset preset and Delete preset MCM buttons now start on CANCEL.
+* The help of the Plain apparel never wears MCM switch now says it covers only apparel with no protection, no bonus and no slot for a mod that adds one.
+
 2.1.0
 * A wear list ini file in Data\F4SE\Plugins\NEC\Wear can now also name armor and clothing, by piece, armor mod or keyword. wear sets how fast it wears and protection sets the share of its protection it keeps at 0 condition.
 * New console commands srm wearinfo and srm wearinfo armor show the wear rate of the weapon in hand or of each piece you wear, and the numbers it is made of.

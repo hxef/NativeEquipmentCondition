@@ -65,9 +65,9 @@ Armor and clothing:
 * A broken piece stays on and keeps its bonuses, like a +1 to a stat or a
   legendary effect, until you take it off. After that it can't be equipped
   again until it is repaired.
-* Apparel with no armor rating or bonus, like hats and rings, wears like
-  armor. With "Plain apparel never wears" switched on in MCM, it never wears
-  and shows no CND.
+* Apparel with no protection, no bonus and no slot for a mod that adds one,
+  like a wedding ring or a surgical mask, wears like armor. With "Plain
+  apparel never wears" switched on in MCM, it never wears and shows no CND.
 * Power armor wears and is repaired at the power armor station as it always
   was, but a damaged piece sells for less, and so does a drained fusion core.
 
@@ -101,10 +101,11 @@ LOOT WITH A HISTORY
   and a Courser a beaten one.
 
 REPAIR AT THE WORKBENCH
-* At the weapon or armor workbench, select a worn item and a REPAIR button
-  takes RENAME's place until it is back at full. Press it, choose how far to
-  repair it in steps of 10%, and pay in supplies, plus the components it is
-  built from for deeper wear.
+* At the weapon or armor workbench, select a worn item and press REPAIR (C on
+  the keyboard or the left bumper on a pad), while RENAME keeps its own key.
+  Under a UI mod whose button bar cannot show C, REPAIR and MEND stay on T.
+  Choose how far to repair it in steps of 10%, and pay in supplies, plus the
+  components it is built from for deeper wear.
   Beside each step the box shows what it adds to the item's damage or
   resistances by type, and the box of spares does the same for each spare, in
   columns unless "Repair rows in columns" is off. Gear with no scrap recipe,
@@ -163,8 +164,8 @@ REPAIR AT A TRADER
   not at all. Ammunition, grenades and mines count on the guns' side.
 * Traders also sell a kind of gear in better shape the further they repair it.
   It sells at 30% to 50% condition where they repair it to 30% or not at all,
-  and at 85% to 100% in the best shops. Apparel with no armor rating or bonus
-  sells at 100%.
+  and at 85% to 100% in the best shops. Apparel with no protection, no bonus
+  and no slot for a mod that adds one sells new.
 * Traders from other mods work the same way.
 
 SEE IT AT A GLANCE
@@ -174,8 +175,8 @@ SEE IT AT A GLANCE
   its kind. While you try a mod at a workbench, marks beside it show that the
   mod makes the item wear slower or faster, as on Weight.
 * CND bars on the HUD ammo counter, the power armor dash, the pickup prompt and
-  the Pip-Boy apparel figure, and condition meters on the quick container rows
-  and a food's freshness. When you set "Weapon penalties start at" or
+  the Pip-Boy apparel figure, and meters for condition and a food's freshness
+  on the quick container's stacks. When you set "Weapon penalties start at" or
   "Armor penalties start at" from 0.01 to 0.99 in MCM, the bars by the ammo
   counter, on the dash and on the apparel figure mark that point with 2 small
   notches, as in New Vegas. Each of these places and the item cards can show
@@ -185,10 +186,11 @@ SEE IT AT A GLANCE
 
 MAKE IT YOURS
 * With MCM, every setting changes on the spot. The main page shows NEC's
-  version, "All NEC features", the presets, Log and any part another mod took
-  over. The Weapons, Armor, Loot, Repairs, UI and Little extras pages hold the
-  rest, where you switch features off or tune wear, penalties, loot condition,
-  prices and repair costs.
+  version, "All NEC features", the presets, "Lock settings", Log, any part
+  another mod took over and how many .ini lists NEC read. The Weapons, Armor,
+  Loot, Repairs, UI and Little extras pages hold the rest, where you switch
+  features off or tune wear, penalties, loot condition, prices and repair
+  costs.
 * Without MCM, NEC.ini in Data\F4SE\Plugins\NEC\Config explains every setting.
   Copy a line into NEC_custom.ini beside it, under the same section heading,
   change the value and restart the game.
@@ -210,12 +212,19 @@ MAKE IT YOURS
   the log as you set them. Presets you download go in
   Data\F4SE\Plugins\NEC\Config\MCM_Presets, and a preset you save goes in its
   Custom folder.
+* "Lock settings" on NEC's main MCM page locks every setting but the 3 under
+  Log, so you cannot ease one when the game gets hard. "All NEC features" and
+  the presets are out of reach too. To unlock, set bLockSettings=0 in
+  NEC_custom.ini and restart the game.
 
 LITTLE EXTRAS
 * Food spoiling, off until you switch it on, makes food you or a companion
   carry, and food on the dead, spoil over game days, slower in coolers and
-  unbroken fridges, marked with a frost icon, as in Fallout 76. Spoiled food is
-  its own row at 0 condition, and its card shows its own healing and rads.
+  unbroken fridges, marked with a frost icon, as in Fallout 76. Fresh pieces of
+  a food share 1 stack, which shows and eats the piece closest to spoiling
+  first. "Food stacks" on MCM's UI page can put the freshest on top or give
+  each CND a stack of its own. Spoiled food is its own stack at 0 condition,
+  and its card shows its own healing and rads.
   Eating it heals only 10% as much and gives more rads, which Lead Belly cuts
   as it cuts the food's own. In Survival it heals nothing and fills hunger or
   thirst only a tenth as much as the fresh food would. Survival has a minimum
@@ -230,8 +239,7 @@ LITTLE EXTRAS
 * MCM's Little extras page turns food spoiling on and sets how long raw and
   cooked food stay fresh, how much coolers and fridges slow it down, how much
   spoiled food makes 1 Fertilizer, its healing outside Survival, its hunger in
-  Survival, its extra rads, its sickness in Survival and whether the fridge
-  icon shows.
+  Survival, its extra rads and its sickness in Survival.
 * 7 loading screen tips on wear, repairs, broken gear, jams, loot and food
   spoiling, in the vanilla style and as likely to show as any ordinary
   loading screen. A tip about a feature you switch off never shows.
@@ -275,8 +283,8 @@ COMPATIBILITY
   NEC.log name that mod and what is off.
 * NEC uses 2 vanilla extra data types the game saves itself. ExtraHealth,
   which vanilla's Papyrus function GetItemHealthPercent reads, holds
-  condition and marks spoiled food. ExtraTimeLeft holds a food's start day
-  and a container's fridge switch. Mods that also write them can conflict.
+  condition, on food too. ExtraTimeLeft holds a food's start day and a
+  container's fridge switch. Mods that also write them can conflict.
 * The plugin's own text comes in every language the game ships in. The rest is
   vanilla text. Every language but English was translated by AI, not
   by a person, so some lines may read a little off. To fix a line or add a
@@ -332,8 +340,9 @@ spoils. A line you add overrides these rules.
   ; Fridge\MyKitchen.ini
   MyKitchenMod.esp|000803    ; MyKitchen_Freezer01
 
-NEC.food.log lists what each file sets and any line it skips. NEC ships
-Fridge\NEC_Default.ini with the vanilla coolers and unbroken fridges.
+NEC.food.log lists what each file sets and any line it skips, and NEC.log
+names a skipped line too. NEC ships Fridge\NEC_Default.ini with the vanilla
+coolers and unbroken fridges.
 Food\NEC_Example.ini and Fridge\NEC_Example.ini are examples that change
 nothing as they are.
 

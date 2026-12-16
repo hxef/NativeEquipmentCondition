@@ -69,7 +69,7 @@ xmake build
 ```
 
 ## Documentation
-[ARCHITECTURE.md](ARCHITECTURE.md) is the layout. Every header says what the game does there and what the plugin does about it. `legacy/` holds the Papyrus scripts, the ESP and the sources that need them, kept for reference and never built.
+[ARCHITECTURE.md](ARCHITECTURE.md) is the layout. Code the hxef plugins share is in Hxef Core, the submodule `lib/hxefcore`, see ARCHITECTURE.md. Every header says what the game does there and what the plugin does about it. `legacy/` holds the Papyrus scripts, the ESP and the sources that need them, kept for reference and never built.
 
 ## License
 [GPL-3.0](LICENSE) with the [modding exceptions](EXCEPTIONS) CommonLibF4 carries.

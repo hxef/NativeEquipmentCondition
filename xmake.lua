@@ -10,7 +10,7 @@ end
 
 -- set project constants
 set_project("NativeEquipmentCondition")
-set_version("2.1.0")
+set_version("2.1.1")
 set_license("GPL-3.0")
 set_languages("c++23")
 set_warnings("allextra")

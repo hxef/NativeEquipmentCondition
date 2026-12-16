@@ -32,7 +32,8 @@
 // do the other hides. On the Repairs page, where 14, 15, 16, 18, 19 and 26
 // are taken, iRepairLock:Lock takes 20 for Perk lock and Lock spares too,
 // iRepairSupplies:Supplies 21 for Supplies only
-// from, fBenchCostMult:Paid 22 for the 8 rows of paid repairs,
+// from and Supplies count as components, fBenchCostMult:Paid 22 for the 9
+// rows of paid repairs,
 // bWorkbenchRepair:Levels 23 for Repair box opens on and
 // bWorkbenchRepair:Repairs 24 for Workbench repair cost and the Repair with
 // spares section, and iKeepSpareMods:Choose 25 for Spare mod rows. On the UI

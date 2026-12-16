@@ -3,7 +3,8 @@
 #include "Core/Settings/Settings.h"
 
 // The names and help lines of the numbers on the MCM page other than the
-// wear speeds, which are in MenuWear.cpp, see MenuLine in Text.h.
+// wear speeds, which are in MenuWear.cpp, and of the 1 switch under
+// [Balance], Supplies count as components, see MenuLine in Text.h.
 namespace Text
 {
 	namespace
@@ -28,6 +29,7 @@ namespace Text
 			{ &Settings::fSpareWorthMult, SPARE_WORTH_NAME, SPARE_WORTH_HELP },
 			{ &Settings::fFreeMendFrom, FREE_MEND_NAME, FREE_MEND_HELP },
 			{ &Settings::iRepairSupplies, REPAIR_SUPPLIES_NAME, REPAIR_SUPPLIES_HELP },
+			{ &Settings::bSuppliesCountAsComponents, SUPPLIES_COUNT_NAME, SUPPLIES_COUNT_HELP },
 			{ &Settings::fSuppliesOnlyFrom, SUPPLIES_ONLY_NAME, SUPPLIES_ONLY_HELP },
 			// Workbench modifications from. Its keys keep the old mod lock name.
 			{ &Settings::iModdingFrom, MOD_LOCK_NAME, MOD_LOCK_HELP },

@@ -23,7 +23,7 @@ namespace Mcm
 	{
 		std::string_view                      id;
 		bool                                  (*shows)();
-		std::array<const Settings::Named*, 8> rows;
+		std::array<const Settings::Named*, 9> rows;
 	};
 
 	// Whether anything repairs as a workbench does: the bench itself, or
@@ -66,11 +66,12 @@ namespace Mcm
 	}
 
 	// Jams start at shows while the jam chance is above 0, Perk lock and Lock
-	// spares too while Lock repairs is not Off, and Supplies only from while
-	// Servicing supplies is above 0. An iRepairLock of 3 or -1 locks as By
-	// its mods does, so only 0 hides them. The 8 rows that tune paid repairs
-	// show while Workbench repair cost is above 0, since at 0 every repair is
-	// a free MEND and no repair box opens, see FreeRepairs in
+	// spares too while Lock repairs is not Off, and Supplies only from and
+	// Supplies count as components while Servicing supplies is above 0. An
+	// iRepairLock of 3 or -1 locks as By its mods does, so only 0 hides them.
+	// The 9 rows that tune paid repairs show while Workbench repair cost is
+	// above 0, since at 0 every repair is a free MEND and no repair box
+	// opens, see FreeRepairs in
 	// UI/Repair/Workbench/Bench.h, and while something repairs as a workbench
 	// does. The Maintenance header hides with them, as no row is left under
 	// it. Workbench repair cost and the Repair with spares section show only
@@ -105,7 +106,7 @@ namespace Mcm
 	inline constexpr Hide HIDES[]{
 		{ "fJamChance:Jams"sv, [] { return Settings::fJamChance.GetValue() > 0.0F; }, { &Settings::fJamStart } },
 		{ "iRepairLock:Lock"sv, [] { return Settings::iRepairLock.GetValue() != 0; }, { &Settings::iPerkLock, &Settings::bLockSpares } },
-		{ "iRepairSupplies:Supplies"sv, [] { return Settings::iRepairSupplies.GetValue() > 0; }, { &Settings::fSuppliesOnlyFrom } },
+		{ "iRepairSupplies:Supplies"sv, [] { return Settings::iRepairSupplies.GetValue() > 0; }, { &Settings::fSuppliesOnlyFrom, &Settings::bSuppliesCountAsComponents } },
 		{ "bWorkbenchRepair:Levels"sv, [] { return Settings::bWorkbenchRepair.GetValue() || Settings::iPipboyRepair.GetValue() == 2; },
 			{ &Settings::iRepairBoxRow } },
 		{ "bWorkbenchRepair:Repairs"sv, BenchWayRepairs,
@@ -114,8 +115,9 @@ namespace Mcm
 		{ "iKeepSpareMods:Choose"sv, [] { return Settings::KeepSpareModsAsks(Settings::iKeepSpareMods.GetValue()); },
 			{ &Settings::iSpareModRows } },
 		{ "fBenchCostMult:Paid"sv, [] { return Settings::fBenchCostMult.GetValue() > 0.0F && BenchWayRepairs(); },
-			{ &Settings::fFreeMendFrom, &Settings::iRepairSupplies, &Settings::fSuppliesOnlyFrom, &Settings::iRepairLock,
-				&Settings::iPerkLock, &Settings::iPerkComponentDiscount, &Settings::bLockSpares, &Settings::iRepairBoxRow } },
+			{ &Settings::fFreeMendFrom, &Settings::iRepairSupplies, &Settings::bSuppliesCountAsComponents, &Settings::fSuppliesOnlyFrom,
+				&Settings::iRepairLock, &Settings::iPerkLock, &Settings::iPerkComponentDiscount, &Settings::bLockSpares,
+				&Settings::iRepairBoxRow } },
 		{ "fWeaponPenaltyStart:Marks"sv, [] { return AnyPenaltyPoint() && MarkedBarShows(); },
 			{ &Settings::fPenaltyMarkWidth, &Settings::bPenaltyMarkAsLine } },
 		{ "bPenaltyMarkAsLine:Notches"sv, [] { return MarkedBarShows(false); }, { &Settings::bPenaltyMarkAsLine } },

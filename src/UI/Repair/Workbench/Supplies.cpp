@@ -138,16 +138,25 @@ namespace Workbench::Supplies
 
 	std::vector<Materials::Part> Add(const std::vector<Materials::Part>& a_bill, const SelectedItem::Item& a_item)
 	{
-		auto out = Of(a_item);
+		auto       out = Of(a_item);
+		const auto counted = Settings::bSuppliesCountAsComponents.GetValue();
 		for (const auto& part : a_bill) {
 			const auto same = std::ranges::find(out, part.component, &Materials::Part::component);
 			if (same != out.end()) {
-				same->count += part.count;
+				// While on, the supply only fills what the components leave
+				// uncovered, so the row is the larger of the 2 counts.
+				same->count = counted ? std::max(same->count, part.count) : same->count + part.count;
 			} else {
 				out.push_back(part);
 			}
 		}
 		return out;
+	}
+
+	std::string_view HowJoined()
+	{
+		return Settings::bSuppliesCountAsComponents.GetValue() ? "a supply the components already take counted toward them"sv :
+		                                                         "a supply the components already take added on top"sv;
 	}
 
 	// -------------------------------------------------------------------
@@ -169,7 +178,12 @@ namespace Workbench::Supplies
 		                       std::format("and from {:g}% condition, so from {:d}% in whole numbers, nothing else", value, Repair::PercentFrom(from)) :
 		                       std::format("and from {:s}% condition, nothing else", Condition::PointText(from));
 		REX::INFO("Workbench repairs take {0:d} Oil and {0:d} Cloth for a gun, an automatic melee weapon or one with a mod built from Circuitry or Nuclear Material, {0:d} Adhesive for any other weapon, {0:d} Adhesive and {0:d} Cloth for armor, {1:s}.",
-			count, from < Condition::FULL_TENTHS ? alone : std::format("on top of the components, since fSuppliesOnlyFrom is {:g}", value));
+			count, from < Condition::FULL_TENTHS ? alone : std::format("beside the components the whole way, since fSuppliesOnlyFrom is {:g}", value));
+		if (Settings::bSuppliesCountAsComponents.GetValue()) {
+			REX::INFO("Workbench repairs take a supply only as far as the item's components do not already take it, since bSuppliesCountAsComponents is true.");
+		} else {
+			REX::INFO("Workbench repairs take the supplies on top of the item's components, the same component added up, since bSuppliesCountAsComponents is false.");
+		}
 	}
 
 	void SayMissing()

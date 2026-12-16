@@ -6,6 +6,7 @@
 #include "UI/Repair/SelectedItem.h"
 
 #include <cstdint>
+#include <string_view>
 #include <vector>
 
 // The supplies every paid workbench repair takes, iRepairSupplies of each, in
@@ -19,11 +20,10 @@
 // 88% at CND decimals Off, a repair takes the supplies alone.
 // Below it, it also takes the components for the stretch up to the first
 // whole percent of that condition, see BillOf in Cost.h. So a 10mm Pistol at
-// 90% costs 1 Oil and 1 Cloth, and at 40% the components from 40% to 88% on
-// top. A Baseball Bat at
-// 90% costs 1 Adhesive, and a Combat Armor Chest Piece at 90% 1 Adhesive and
-// 1 Cloth. The crafting perks take nothing off the supplies. MEND, a spare and
-// a trader take none.
+// 90% costs 1 Oil and 1 Cloth, and at 40% the components from 40% to 88% as
+// well. A Baseball Bat at 90% costs 1 Adhesive, and a Combat Armor Chest
+// Piece at 90% 1 Adhesive and 1 Cloth. The crafting perks take nothing off
+// the supplies. MEND, a spare and a trader take none.
 //
 // The 3 components are Fallout4.esm's own, looked up at every bill, so a mod
 // that changes them is followed and nothing is kept between loads.
@@ -56,14 +56,21 @@ namespace Workbench::Supplies
 	// lacks is left out, and so is every supply while Count() is 0.
 	[[nodiscard]] std::vector<Materials::Part> Of(const SelectedItem::Item& a_item);
 
-	// a_bill with the supplies of a_item added on top of it. The supplies come
+	// a_bill with the supplies of a_item joined to it. The supplies come
 	// first, in the order of Of, then the rest of a_bill in its own order. A
-	// component a_bill already holds, such as the Oil of a receiver, is added
-	// to the supply's row, so the box lists it once.
+	// component a_bill already holds, such as the Oil of a receiver, goes in
+	// the supply's row, so the box lists it once. While
+	// bSuppliesCountAsComponents is on, the row is the larger of the 2
+	// counts, so the 10mm Pistol from 40% asks for Oil (2), not Oil (3).
+	// When off, the row is both added up.
 	[[nodiscard]] std::vector<Materials::Part> Add(const std::vector<Materials::Part>& a_bill, const SelectedItem::Item& a_item);
 
-	// Writes the supplies' line in NEC.log, as the settings stand at the
-	// start.
+	// How Add joins a supply the components already take, as the trace
+	// writes it.
+	[[nodiscard]] std::string_view HowJoined();
+
+	// Writes the supplies' lines in NEC.log, what a repair takes and how a
+	// supply joins the components, as the settings stand at the start.
 	void Say();
 
 	// Writes in NEC.log each supply Fallout4.esm has no component for, once

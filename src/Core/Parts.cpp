@@ -201,6 +201,7 @@ namespace
 		{ &Settings::fSpareWorthMult, &Settings::fBenchCostMult, BENCH },
 		{ &Settings::fFreeMendFrom, &Settings::fBenchCostMult, BENCH },
 		{ &Settings::iRepairSupplies, &Settings::fBenchCostMult, BENCH },
+		{ &Settings::bSuppliesCountAsComponents, &Settings::fBenchCostMult, BENCH },
 		{ &Settings::fSuppliesOnlyFrom, &Settings::fBenchCostMult, BENCH },
 		{ &Settings::iModdingFrom, &Settings::fBenchCostMult, BENCH, MOD_LOCK_SIDE },
 		{ &Settings::iPerkLock, &Settings::fBenchCostMult, BENCH, PERK_PAGES },

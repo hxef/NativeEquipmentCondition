@@ -83,8 +83,9 @@ namespace Text
 	// bRepairBoxGains, iWeaponCnd, iPowerArmorCnd, iQuickContainerCnd,
 	// iItemCardCnd, bCardWearRate, bPowerArmorCardCnd, iCndDecimals,
 	// bCndColumn, bFridgeIcon and bTraceLogs, in MenuSwitches.cpp,
-	// the 10 wear speeds, in MenuWear.cpp, the 3 Loot numbers and the 30
-	// Balance numbers, in MenuNumbers.cpp, and the 17 HUD sliders, the 2 HUD
+	// the 10 wear speeds, in MenuWear.cpp, the 3 Loot numbers, the 30
+	// Balance numbers and the Balance switch bSuppliesCountAsComponents, in
+	// MenuNumbers.cpp, and the 17 HUD sliders, the 2 HUD
 	// steppers, the 17 HUD switches, sLogLevel and iLogFiles, in
 	// MenuHudLog.cpp, each in NEC.ini's order, and the 5 presets rows of
 	// NEC's main page and the UI page's Reset UI settings, in

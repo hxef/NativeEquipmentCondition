@@ -18,8 +18,9 @@
 // it costs less, along the curve in Repair.h. What is owed is a whole number of
 // units from the bill, rounded once on the whole bill: rounding each component
 // on its own would take a whole last 10 away on a gun built from many small
-// amounts. On top, every paid repair takes supplies, see Supplies.h, and
-// BillOf puts the 2 together.
+// amounts. Every paid repair also takes supplies, see Supplies.h, and BillOf
+// puts the 2 together, a supply the components already take counted toward
+// them while bSuppliesCountAsComponents is on.
 namespace Workbench
 {
 	// What repairing an item from 0 costs, as a multiple of everything it is
@@ -70,12 +71,13 @@ namespace Workbench
 
 	// What one repair takes from the player to bring a_selection from the
 	// number its card shows to a_to, a whole percent, the bill every box
-	// lists: the supplies of the item, see Supplies.h, plus CostOf for the
-	// part of the way below Supplies::FromTenths(). With the supplies at 0 it
-	// is CostOf itself. A 10mm Pistol from 90% to 100% takes 1 Oil and 1
-	// Cloth, and from 40.4% to 100% those plus CostOf from 40.4% to 88%, the
-	// first whole percent from 87.5. Where the load order has none of the
-	// supplies, it falls back to CostOf, so a paid repair is never free.
+	// lists: the supplies of the item, see Supplies.h, joined by
+	// Supplies::Add to CostOf for the part of the way below
+	// Supplies::FromTenths(). With the supplies at 0 it is CostOf itself. A
+	// 10mm Pistol from 90% to 100% takes 1 Oil and 1 Cloth, and from 40.4% to
+	// 100% those and CostOf from 40.4% to 88%, the first whole percent from
+	// 87.5. Where the load order has none of the supplies, it falls back to
+	// CostOf, so a paid repair is never free.
 	[[nodiscard]] std::vector<Materials::Part> BillOf(const Priced& a_priced, const Selection& a_selection, std::uint32_t a_to);
 
 	// The condition levels above the one the item already has.

@@ -228,8 +228,8 @@ namespace Workbench
 		}
 
 		if (Supplies::Count() > 0) {
-			TraceLog::Line("menu", "Workbench adds the supplies {:s} to the repair of {:s}, the supplies alone from {:s}% up",
-				Spell(Supplies::Of(selection)), selection.Name(), Condition::PointText(Supplies::FromTenths()));
+			TraceLog::Line("menu", "Workbench adds the supplies {:s} to the repair of {:s}, the supplies alone from {:s}% up, {:s}",
+				Spell(Supplies::Of(selection)), selection.Name(), Condition::PointText(Supplies::FromTenths()), Supplies::HowJoined());
 		}
 
 		auto& job = InHand();

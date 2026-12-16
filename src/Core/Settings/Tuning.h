@@ -1,6 +1,7 @@
 #pragma once
 
-// The settings under [Balance]: the numbers that tune each feature. Included by
+// The settings under [Balance]: the numbers that tune each feature, and the 1
+// switch that sets how the supplies join a repair's components. Included by
 // Settings.h only, after Live and the settings NEC.ini has before them.
 // Private to this folder.
 namespace Settings
@@ -111,6 +112,11 @@ namespace Settings
 	// How many of each supply a paid workbench repair takes, 0 to 5, see
 	// Workbench/Supplies.h. 0 turns them off.
 	inline Live<std::int32_t> iRepairSupplies{ "Balance", "iRepairSupplies", 1 };
+
+	// Whether a supply the item's components already take counts toward them,
+	// so the repair takes the larger of the 2 counts. When off, it takes both
+	// added up, see Workbench/Supplies.h.
+	inline Live<bool> bSuppliesCountAsComponents{ "Balance", "bSuppliesCountAsComponents", true };
 
 	// The condition from which a workbench repair takes only its supplies, a
 	// percent in steps of 0.5, counted as fFreeMendFrom is, see

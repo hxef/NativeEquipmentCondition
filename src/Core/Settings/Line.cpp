@@ -138,6 +138,7 @@ namespace Settings
 			&bInspectPrice,
 			&bFoodSpoils,
 			&bFridgeIcon,
+			&bSuppliesCountAsComponents,
 			&bHudBarHidesWithCounter,
 			&bHudBarStandsAlone,
 			&bHudBarShowsWord,
@@ -159,11 +160,13 @@ namespace Settings
 		};
 
 		// The switches GATES leaves out, each after the setting NEC.ini has
-		// it after, for the Settings line. bNecOn and bPlainApparelNeverWears
+		// it after, for the Settings line, bSuppliesCountAsComponents after
+		// iRepairSupplies in [Balance]. bNecOn and bPlainApparelNeverWears
 		// come first in [Features], so ReportLine says them before the list.
 		Live<bool>* const AFTER_VENDOR_REPAIR[]{ &bTraderSign, &bSpareRepair, &bLockSpares, &bRepairBoxColumns, &bRepairBoxGains };
 		Live<bool>* const AFTER_ITEM_CARD_CND[]{ &bCardWearRate, &bPowerArmorCardCnd };
 		Live<bool>* const AFTER_FOOD_SPOILS[]{ &bFridgeIcon };
+		Live<bool>* const AFTER_REPAIR_SUPPLIES[]{ &bSuppliesCountAsComponents };
 		Live<bool>* const AFTER_HUD_BAR[]{ &bHudBarHidesWithCounter, &bHudBarStandsAlone, &bHudBarShowsWord, &bHudBarFlipped, &bHudBarPercentOneLine };
 		Live<bool>* const AFTER_POWER_ARMOR_BAR[]{ &bPowerArmorBarShowsWord, &bPowerArmorBarFlipped };
 		Live<bool>* const AFTER_PICKUP_BAR[]{ &bPickupBarShowsWord, &bPickupBarFlipped, &bPickupPenaltyMark, &bQuickContainerBarFlipped, &bQuickContainerCndAtRight,
@@ -207,6 +210,9 @@ namespace Settings
 			}
 			if (&a_setting == &bFoodSpoils) {
 				return AFTER_FOOD_SPOILS;
+			}
+			if (&a_setting == &iRepairSupplies) {
+				return AFTER_REPAIR_SUPPLIES;
 			}
 			if (&a_setting == &fHudBarThickness) {
 				return AFTER_HUD_BAR;

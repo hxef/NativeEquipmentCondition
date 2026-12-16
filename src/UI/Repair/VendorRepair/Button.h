@@ -1,5 +1,7 @@
 #pragma once
 
+#include "UI/Repair/RepairHint.h"
+
 #include "hxef/Plugin.h"
 
 #include <string_view>
@@ -8,11 +10,11 @@
 // Private to this folder.
 //
 // The button is an ordinary BSButtonHintData built in the menu's own movie,
-// drawn and laid out like the 11 beside it, added to whichever list of hints
-// the screen's bar draws, see UI/Roles/Bars.h, or waiting for one, see
-// Retry.h. Its key is one the barter screen's own code leaves alone, the
-// shoulder button on the other side from INVEST, C on a keyboard and the left
-// bumper on a pad. The movie gets every key before REPAIR's key hook, and
+// see UI/Repair/RepairHint.h, drawn and laid out like the 11 beside it,
+// added to whichever list of hints the screen's bar draws, see
+// UI/Roles/Bars.h, or waiting for one, see Retry.h. Its key is one the barter
+// screen's own code leaves alone, the shoulder button on the other side from
+// INVEST, C on a keyboard and the left bumper on a pad. The movie gets every key before REPAIR's key hook, and
 // inside the quantity box this one steps the count down. The key presses
 // REPAIR as it comes up, but not after another button or a stick went down
 // while it was held, since a UI replacer can use it in combinations of its
@@ -29,7 +31,7 @@
 namespace VendorRepair
 {
 	// The key the button answers, the way the barter screen names it.
-	inline constexpr std::string_view HINT_EVENT = "LShoulder"sv;
+	inline constexpr std::string_view HINT_EVENT = RepairHint::ON_C.event;
 
 	// Puts the button on the bar the screen draws now and says whether it
 	// shows and whether it can be pressed. Called on every change of

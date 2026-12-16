@@ -1,5 +1,6 @@
 #pragma once
 
+#include "UI/Repair/RepairHint.h"
 #include "UI/Repair/SelectedItem.h"
 #include "UI/Repair/Workbench/Workbench.h"
 
@@ -15,9 +16,10 @@ namespace Workbench
 	// every repair works like MEND.
 	[[nodiscard]] bool FreeRepairs();
 
-	// The vanilla word REPAIR, which the game translates: what it builds the
-	// bench's REPAIR button with, and the button of a repair's confirmation.
-	inline constexpr const char* REPAIR_WORD = "$REPAIR";
+	// The vanilla word REPAIR, which the game translates: the word of
+	// vanilla's REPAIR hint and of NEC's, and of a repair's confirmation
+	// button.
+	using RepairHint::REPAIR_WORD;
 
 	// The item highlighted in the bench's list, with the bench's own 2 tests.
 	struct Selection : SelectedItem::Item
@@ -71,6 +73,11 @@ namespace Workbench
 	// Spares.h, which only the question offers. The bench's button and REPAIR
 	// on the Pip-Boy's inspect screen while iPipboyRepair is 2 both run it.
 	void BenchPress(RE::ExamineMenu* a_menu, const Selection& a_selection);
+
+	// Whether a box is up over the bench menu, or a repair's box is on its
+	// way, so a double click, or a key then a click, opens only 1. NEC's own
+	// box counts from the moment it is asked, a frame before it opens.
+	[[nodiscard]] bool BoxUp();
 
 	// What the bench works on, by the workbench's own type: weapons at the
 	// weapon bench and armor at the armor bench. Nothing at a chem or cooking

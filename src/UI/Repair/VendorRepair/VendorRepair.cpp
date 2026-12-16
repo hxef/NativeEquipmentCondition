@@ -162,12 +162,17 @@ namespace VendorRepair
 		// on. A greyed REPAIR is answered too, which is how the player hears
 		// why it is greyed, and a screen with no REPAIR leaves the key to the
 		// game. So does a release after another button or a stick went down,
-		// see g_keyJoined.
+		// see g_keyJoined, and one while a text field has the keys, such as a
+		// UI mod's search.
 		bool OnButtonEventReleaseHk(RE::BarterMenu* a_menu, const RE::BSFixedString& a_event)
 		{
 			if (g_keyLink.Live() && Seen() && a_event == HINT_EVENT && Offered(a_menu)) {
+				const auto* const controls = RE::ControlMap::GetSingleton();
 				if (std::exchange(g_releaseJoined, false)) {
 					Trace::Line("menu", "REPAIR's key came up at {:s} after another button or a stick went down while it was held, so REPAIR opens nothing and the key goes on to the game",
+						Trader(a_menu));
+				} else if (controls && controls->byTextEntryCount > 0) {
+					Trace::Line("menu", "REPAIR's key came up at {:s} while a text field has the keys, so REPAIR opens nothing and the key goes on to the game",
 						Trader(a_menu));
 				} else if (Press()) {
 					return true;

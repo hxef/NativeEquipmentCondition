@@ -15,6 +15,7 @@
 #include "UI/Repair/Workbench/Label.h"
 #include "UI/Repair/Workbench/Lists.h"
 #include "UI/Repair/Workbench/Lock.h"
+#include "UI/Repair/Workbench/OwnKey.h"
 #include "UI/Repair/Workbench/Spares.h"
 #include "UI/Repair/Workbench/Supplies.h"
 
@@ -75,8 +76,8 @@ namespace Workbench
 
 		// Whenever the movie switches the item the bench shows, which vanilla
 		// does just before redrawing its buttons, and at every scrap. A list
-		// mod may switch through every row as it reads them. Running before
-		// that redraw is what keeps RENAME on an item at full condition.
+		// mod may switch through every row as it reads them. The flag written
+		// here is read by that redraw, see Announce.
 		void OnSwitchBaseItemHk(RE::ExamineMenu* a_menu)
 		{
 			_OnSwitchBaseItem(a_menu);
@@ -88,18 +89,19 @@ namespace Workbench
 			Announce(a_menu, selection);
 
 			if (selection.object) {
-				const auto* offer = !selection.Worn() || !BenchRepairs() ? "RENAME" : (selection.Trifling() ? "MEND" : "REPAIR");
+				const auto* repair = selection.Trifling() ? (OwnKey::SharedKey() ? "MEND" : "RENAME and MEND") : (OwnKey::SharedKey() ? "REPAIR" : "RENAME and REPAIR");
+				const auto* offer = !selection.Worn() || !BenchRepairs() ? "RENAME" : repair;
 				Trace::Line("menu", "Workbench highlighted {:s} at {:s}%, a stack of {:d}, offering {:s}",
 					selection.Name(), Condition::CardText(selection.tenths), selection.count, offer);
 			}
 		}
 
-		// Whether the button is live, asked whenever the inventory buttons
-		// redraw over an item the flag offers REPAIR for, so it asks the cheap
-		// question. Which levels are worth offering waits for the press. The
-		// redraw has just handed the bar its buttons, so this is also where
-		// REPAIR learns to read MEND. While the bench does not repair the
-		// call goes on as it came, see BenchRepairs.
+		// Whether vanilla's REPAIR hint is live, asked whenever the inventory
+		// buttons redraw with the flag up, so it asks the cheap question.
+		// Which levels are worth offering waits for the press. The redraw has
+		// just handed the bar its buttons, so this is also where REPAIR learns
+		// to read MEND. While the bench does not repair the call goes on as it
+		// came, see BenchRepairs.
 		bool GetCanRepairSelectedItemHk(RE::ExamineMenu* a_menu)
 		{
 			if (!BenchRepairs()) {
@@ -110,8 +112,8 @@ namespace Workbench
 			return !Above(selection).empty();
 		}
 
-		// The button, and the bench's only way into a repair, see
-		// BenchPress.
+		// Vanilla's REPAIR hint on T with the flag up, see BenchPress. NEC's
+		// own key presses BenchPress itself, see OwnKey.h.
 		void RepairSelectedItemHk(RE::ExamineMenu* a_menu)
 		{
 			if (!BenchRepairs()) {
@@ -287,14 +289,13 @@ namespace Workbench
 	{
 		const auto& menu = RE::ExamineMenu::VTABLE[0];
 
-		// The 3 places behind the REPAIR button: the flag, the grey and the
-		// press. A repair runs through no other place of the bench's, since NEC
-		// puts its box up itself, see Box.h. A cut at any of them turns the
-		// repair and its mod lock off together, see Repairs. NEC owns the
-		// REPAIR button and never hands the call on at 2 of them while the
-		// bench repairs, see BenchRepairs. While bWorkbenchRepair is false
-		// they hand it on, always to vanilla, since NEC never patches over
-		// another DLL there, see hxef::Patch::NEVER_HANDS_ON.
+		// The 3 places behind vanilla's REPAIR hint, the flag, the grey and
+		// the press, and the way out of NEC's own key, see OwnKey.h. No repair
+		// runs through another place of the bench's, see Box.h. A cut at any
+		// of them turns the repair and its mod lock off together, see Repairs.
+		// NEC never hands the call on at 2 of them while the bench repairs,
+		// see BenchRepairs. While bWorkbenchRepair is false they hand it on,
+		// always to vanilla, see hxef::Patch::NEVER_HANDS_ON.
 		const auto canRepair = hxef::Patch::PatchSlot(menu, { 0x32, 0x32 }, GetCanRepairSelectedItemHk, "bench can repair", NO_PART,
 			hxef::Patch::NEVER_HANDS_ON, &g_canRepairLink);
 		const auto switchItem = hxef::Patch::PatchSlot(menu, { 0x37, 0x37 }, OnSwitchBaseItemHk, "bench switch item", NO_PART, true, &g_switchLink);
@@ -321,8 +322,8 @@ namespace Workbench
 
 		// REPAIR on the Pip-Boy's inspect screen, see Inspect.h. It rides on
 		// the 3 places behind the REPAIR button, so it says its line before
-		// a cut there returns below.
-		Inspect::Install(canRepair && switchItem && repair);
+		// a cut there returns below. Its key place reads the bench's own key.
+		const bool keyed = Inspect::Install(canRepair && switchItem && repair);
 
 		// Tab and Escape on every repair box, a trader's too, alone as well. A
 		// cut leaves each box its CANCEL button.
@@ -336,6 +337,8 @@ namespace Workbench
 		}
 		if (!Settings::bWorkbenchRepair.GetValue()) {
 			REX::INFO("Workbenches repair nothing, since bWorkbenchRepair is false.");
+		} else {
+			OwnKey::Say(keyed);
 		}
 
 		// As the settings stand at the start. The Settings line gives every
@@ -390,6 +393,7 @@ namespace Workbench
 			ForgetListed();
 			ForgetWord();
 			Inspect::Forget();
+			OwnKey::Forget();
 			WatchEquipped(a_movie);
 		}
 	}

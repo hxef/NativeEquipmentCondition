@@ -210,6 +210,8 @@ namespace
 		{ "bench item list", { kBenchItemList } },
 		{ "bench mod slots", { kBenchModLists } },
 		{ "bench mod choices", { kBenchModLists } },
+		// The bench's own REPAIR key reads it too, and goes back to the
+		// RENAME key without it, so the bench's piece stays on.
 		{ "inspect key", { kPipboyRepairs } },
 		{ "item list refresh", { kBenchItemList } },
 		// Tab and Escape on NEC's boxes. A box keeps its CANCEL button without

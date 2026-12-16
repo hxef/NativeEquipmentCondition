@@ -16,6 +16,14 @@ namespace Roles::Conventions
 		{ "getButtonHints", "redraw" },  // seen on FallUI Inventory 2.2.1's button bar
 	};
 
+	// A movie's mode member whose setter also has its list columns scanned
+	// again at the next list update. The movie's own press asks for that
+	// scan before it calls code's repair. Vanilla's mode is private, so it
+	// answers nothing here.
+	inline constexpr const char* RESCAN_MODES[]{
+		"eMode",  // seen on FallUI Workbench 1.4.1's bench
+	};
+
 	// A movie class whose 1 shared object holds list columns of their own.
 	// The lists call a hook for every stack to fill their cells, and such a
 	// column skips the pick that keeps only the 3 columns most stacks have.

@@ -1,6 +1,7 @@
 #include "UI/Roles/Roles.h"
 
 #include "Core/TraceLog/TraceLog.h"
+#include "UI/Roles/Conventions.h"
 
 #include "hxef/Flash.h"
 #include "hxef/Movies.h"
@@ -234,5 +235,22 @@ namespace Roles
 		} else {
 			Noted(a_movie, a_part, a_effect);
 		}
+	}
+
+	// -------------------------------------------------------------------
+	// A scan of the list asked for
+	// -------------------------------------------------------------------
+
+	bool AskListScan(Value& a_menuObj)
+	{
+		for (const auto* member : Conventions::RESCAN_MODES) {
+			// The mode goes back as it was, so only the setter's ask for a
+			// scan changes anything.
+			const auto mode = hxef::Flash::Member(a_menuObj, member);
+			if (hxef::Flash::IsAnyNumber(mode) && hxef::Flash::Set(a_menuObj, member, mode)) {
+				return true;
+			}
+		}
+		return false;
 	}
 }

@@ -4,8 +4,10 @@
 #include "Core/BenchRow.h"
 #include "Core/Settings/Settings.h"
 #include "UI/Repair/Workbench/Inspect.h"
+#include "UI/Repair/Workbench/Job.h"
 #include "UI/Repair/Workbench/Supplies.h"
 
+#include "hxef/Box.h"
 
 namespace Workbench
 {
@@ -99,6 +101,12 @@ namespace Workbench
 		default:
 			return std::nullopt;
 		}
+	}
+
+	bool BoxUp()
+	{
+		const auto* ui = RE::UI::GetSingleton();
+		return InHand().box || hxef::Box::AnyAsked() || !ui || ui->GetMenuOpen<RE::MessageBoxMenu>() || ui->GetMenuOpen<RE::ExamineConfirmMenu>();
 	}
 
 	RE::ExamineMenu* OpenBench()

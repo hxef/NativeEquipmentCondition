@@ -23,16 +23,19 @@
 // fits it, is listed all the same and stays greyed, see Display.h.
 //
 // The weapon and armor benches are one menu class with different lists, so one
-// set of hooks serves both. The button is the only way in. The game shares one
-// button between REPAIR and RENAME, so the flag picking between them is
-// written on every change of highlight.
+// set of hooks serves both. REPAIR, or MEND, is the only way in. It has a key
+// of its own, C or LB on a pad, so T stays RENAME, see OwnKey.h. Vanilla's own
+// REPAIR shares T with RENAME, picked by a flag written on every change of
+// highlight, and stands in while bRepairOnRenameKey is on or a bench cannot
+// draw NEC's hint.
 //
 // Bench.h holds the basics, Cost.h what a repair costs, Job.h the repair from
 // the question to the finished item, Box.h its confirmation and what yes takes,
 // Missing.h what a repair the bench cannot pay for shows, Supplies.h the oil,
 // adhesive and cloth every repair takes, Lock.h the crafting perk ranks a
-// repair that takes components needs, Label.h the button's word and the mods
-// heading, Display.h how a worn item is shown and kept out of the slots,
+// repair that takes components needs, OwnKey.h REPAIR's own key, Label.h the
+// flag, vanilla REPAIR's word and the mods heading, Display.h how a worn item
+// is shown and kept out of the slots,
 // Lists.h the hooks on the lists that do it, and Spares.h and SpareBox.h the
 // repair with a spare, another of the same weapon or armor, with any mods,
 // taken apart. Inspect.h puts REPAIR on the Pip-Boy's inspect screen, see
@@ -46,14 +49,15 @@ namespace Workbench
 	// Supplies.h.
 	void Load();
 
-	// Forgets what the last bench listed and the word its button read, and
-	// adds the listener that fades the equipped items and keeps that word to
-	// the bench movie. Forgets the last Pip-Boy inspect too, see Inspect.h,
-	// since it is the same movie. Ignores every other movie.
+	// Forgets what the last bench listed, the word vanilla's REPAIR read and
+	// where NEC's own REPAIR stood, see OwnKey.h, and adds the listener that
+	// fades the equipped items and keeps both to the bench movie. Forgets the
+	// last Pip-Boy inspect too, see Inspect.h, since it is the same movie.
+	// Ignores every other movie.
 	void OnMovieLoaded(Scaleform::GFx::Movie& a_movie, std::string_view a_file);
 
-	// Whether the bench repairs: the 3 places behind the REPAIR button, the
-	// flag, the grey and the press, all still run NEC's hooks. The mod lock
+	// Whether the bench repairs: the 3 places behind vanilla's REPAIR hint,
+	// the flag, the grey and the press, all still run NEC's hooks. The mod lock
 	// and the perk text ask it too, so they never outlive the repair.
 	[[nodiscard]] bool Repairs();
 

@@ -59,6 +59,7 @@ namespace Mcm
 			&Settings::fPipboyBarThickness,
 			&Settings::bPipboyBarFlipped,
 			&Settings::bApparelFigureShowsWord,
+			&Settings::bRepairOnRenameKey,
 			&Settings::fPenaltyMarkWidth,
 			&Settings::bPenaltyMarkAsLine,
 		};

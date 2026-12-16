@@ -16,10 +16,10 @@
 //
 // The screen is the workbench menu in inspect mode, so the bench's box code
 // and its 3 places behind REPAIR do the repair. The hint is NEC's own, built
-// as the game builds its hints and found again by its word on every bar the
-// menu has, since the menu's movie keeps no member NEC adds. It leaves with
-// the movie at EXIT, so the Pip-Boy's own bar never shows it. Private to this
-// folder.
+// as the game builds its hints and found again by a mark of its own on every
+// bar the menu has, see UI/Repair/RepairHint.h, since the menu's movie keeps
+// no member NEC adds. It leaves with the movie at EXIT, so the Pip-Boy's own
+// bar never shows it. Private to this folder.
 namespace Workbench::Inspect
 {
 	// Patches the key place, "inspect key", and says in NEC.log what the
@@ -27,8 +27,9 @@ namespace Workbench::Inspect
 	// patches the 3 places behind the bench's REPAIR, since REPAIR here rides
 	// on them. It and the key place are read from what the patch calls
 	// return, since no link holds before the row's turn ends, see
-	// hxef::Patch::Begin.
-	void Install(bool a_benchPatched);
+	// hxef::Patch::Begin. The key place also reads the bench's own key, see
+	// OwnKey.h. True when NEC patches it.
+	bool Install(bool a_benchPatched);
 
 	// Forgets the last inspect screen, for a new workbench menu movie.
 	void Forget();
@@ -43,8 +44,9 @@ namespace Workbench::Inspect
 
 	// Called every frame by the bench movie's listener, see Display.cpp, so
 	// a fresh inspect screen gets its decision once its list and bar are up.
-	// Only 1 bool is read once the screen has one. After 30 frames with a
-	// highlighted row and no bar to take REPAIR, T stays vanilla.
+	// Only 1 bool is read once the screen has one. After
+	// RepairHint::MOST_FRAMES frames with a highlighted row and no bar to
+	// take REPAIR, T stays vanilla.
 	void OnFrame(Scaleform::GFx::Movie& a_movie);
 
 	// Whether NEC acts through the key place now, see hxef::Patch::LinkBase.

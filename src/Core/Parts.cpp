@@ -236,6 +236,9 @@ namespace
 		{ &Settings::bQuickContainerShowsWord, &Settings::iQuickContainerCnd, LOOT_METERS },
 		{ &Settings::fItemCardBarThickness, &Settings::iItemCardCnd, CARD_CND },
 		{ &Settings::bItemCardBarFlipped, &Settings::iItemCardCnd, CARD_CND },
+		// The bench's own REPAIR key needs the inspect key place, see
+		// Core/Places.cpp, so the switch does nothing without it.
+		{ &Settings::bRepairOnRenameKey, &Settings::fBenchCostMult, PIPBOY_REPAIRS },
 		// The sign's 2 sliders sit in Trader repairs' block, as the sign's
 		// switch does.
 		{ &Settings::fTraderSignX, &Settings::bVendorRepair, TRADER_REPAIRS },

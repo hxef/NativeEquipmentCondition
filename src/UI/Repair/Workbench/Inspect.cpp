@@ -5,17 +5,17 @@
 #include "Core/Settings/Settings.h"
 #include "Core/Text/Text.h"
 #include "Core/TraceLog/TraceLog.h"
+#include "UI/Repair/RepairHint.h"
 #include "UI/Repair/SelectedItem.h"
 #include "UI/Repair/Workbench/Bench.h"
 #include "UI/Repair/Workbench/Cost.h"
 #include "UI/Repair/Workbench/InspectHint.h"
 #include "UI/Repair/Workbench/Job.h"
 #include "UI/Repair/Workbench/Lock.h"
+#include "UI/Repair/Workbench/OwnKey.h"
 #include "UI/Repair/Workbench/SpareBox.h"
 #include "UI/Repair/Workbench/Spares.h"
 
-#include "hxef/Box.h"
-#include "hxef/Events.h"
 #include "hxef/Flash.h"
 #include "hxef/Patch/Patch.h"
 
@@ -32,18 +32,12 @@ namespace Workbench::Inspect
 		// The screen's state and the click
 		// -------------------------------------------------------------------
 
-		// The user event T and Y send.
-		constexpr std::string_view HINT_EVENT = "YButton"sv;
-
-		// The frames a fresh inspect screen waits for a bar to take REPAIR,
-		// counted only while a row is highlighted.
-		constexpr std::uint32_t MOST_FRAMES = 30;
-
 		// Plain C++ only, since the movie keeps no member NEC adds. Forget
 		// resets it for each new screen.
 		bool          g_decided = false;    // REPAIR was decided on this screen
 		std::uint32_t g_frames = 0;         // frames with a row waited for a bar
-		bool          g_keyTaken = false;   // NEC took the key's press
+		bool          g_keyTaken = false;   // NEC took T's press
+		bool          g_benchKey = false;   // NEC took the bench's own key's press
 		bool          g_noBarSaid = false;  // the trace said no bar took REPAIR
 
 		// What the key place's slot held before NEC, and whether it still runs.
@@ -58,24 +52,13 @@ namespace Workbench::Inspect
 
 		void Press(RE::ExamineMenu& a_menu, By a_by);
 
-		// The native function the hint calls when clicked, which lives as long
-		// as the plugin, see hxef/Flash.h.
-		class Clicked final : public Scaleform::GFx::FunctionHandler
-		{
-		public:
-			void Call(const Params&) override
-			{
-				// A click is handled inside the movie, where it is not safe to
-				// open another menu.
-				hxef::Events::Later([] {
-					if (auto* menu = OpenBench(); PipboyInspect(menu)) {
-						Press(*menu, By::kClick);
-					}
-				});
+		// What the hint calls when clicked, which lives as long as the
+		// plugin, see hxef/Flash.h.
+		RepairHint::Clicked g_clicked{ [] {
+			if (auto* menu = OpenBench(); PipboyInspect(menu)) {
+				Press(*menu, By::kClick);
 			}
-		};
-
-		Clicked g_clicked;
+		} };
 
 		// -------------------------------------------------------------------
 		// The rule
@@ -167,15 +150,6 @@ namespace Workbench::Inspect
 		// The press
 		// -------------------------------------------------------------------
 
-		// Whether a box is up over the screen, or a repair's box is on its
-		// way, so a double click, or T then a click, opens only 1. NEC's own
-		// box counts from the moment it is asked, a frame before it opens.
-		[[nodiscard]] bool BoxOpen()
-		{
-			const auto* ui = RE::UI::GetSingleton();
-			return InHand().box || hxef::Box::AnyAsked() || !ui || ui->GetMenuOpen<RE::MessageBoxMenu>() || ui->GetMenuOpen<RE::ExamineConfirmMenu>();
-		}
-
 		// iPipboyRepair 1: the bench's repair lock, then the box of spares.
 		// A late press on an item with nothing to rebuild it from, which shows
 		// no REPAIR, only says so in the trace.
@@ -207,7 +181,7 @@ namespace Workbench::Inspect
 			if (!Offered(hint)) {
 				return;
 			}
-			if (BoxOpen()) {
+			if (BoxUp()) {
 				Trace::Line("menu", "Pip-Boy inspect ignored a press while a box is open");
 				return;
 			}
@@ -222,16 +196,18 @@ namespace Workbench::Inspect
 			}
 		}
 
-		// The key's press, its held repeats and its release, each marked
-		// handled, so none reaches the Pip-Boy under the screen, where T is
-		// LEVEL UP or PERK CHART. The release presses REPAIR. True when NEC
-		// took the event.
-		bool TookKey(RE::ExamineMenu& a_menu, RE::ButtonEvent& a_event)
+		// A key's press, its held repeats and its release, each marked
+		// handled, so none reaches the menu's movie or the Pip-Boy under the
+		// screen, where T is LEVEL UP or PERK CHART. a_wants decides at the
+		// press, a_taken keeps its answer and the release runs a_act. True
+		// when NEC took the event.
+		template <class Wants, class Act>
+		bool Take(bool& a_taken, RE::ButtonEvent& a_event, Wants&& a_wants, Act&& a_act)
 		{
 			if (a_event.QJustPressed()) {
-				g_keyTaken = Settings::NecOn() && PipboyInspect(&a_menu) && Offered(FindHint(a_menu));
+				a_taken = a_wants();
 			}
-			if (!g_keyTaken) {
+			if (!a_taken) {
 				return false;
 			}
 			a_event.handled = RE::InputEvent::HANDLED_RESULT::kStop;
@@ -240,19 +216,39 @@ namespace Workbench::Inspect
 			if (a_event.QPressed()) {
 				return true;
 			}
-			g_keyTaken = false;
-			Press(a_menu, By::kKey);
+			a_taken = false;
+			a_act();
 			return true;
 		}
 
-		// Every button the inspect screen takes. The vanilla slot handles the
+		// T on the Pip-Boy's inspect screen, and the bench's own key at a
+		// weapons or armor bench, see OwnKey.h. True when NEC took the event.
+		bool Took(RE::ExamineMenu& a_menu, RE::ButtonEvent& a_event)
+		{
+			const auto& name = a_event.QUserEvent();
+			if (name == RepairHint::ON_T.event) {
+				return Take(
+					g_keyTaken, a_event, [&] { return Settings::NecOn() && PipboyInspect(&a_menu) && Offered(FindHint(a_menu)); },
+					[&] { Press(a_menu, By::kKey); });
+			}
+			if (name == RepairHint::ON_C.event) {
+				return Take(g_benchKey, a_event, [&] { return OwnKey::Takes(a_menu); }, [&] { OwnKey::Press(a_menu, true); });
+			}
+			return false;
+		}
+
+		// Every button the bench menu takes. The vanilla slot handles the
 		// zoom keys and hands the rest to the movie, which marks each one
 		// handled, so NEC marks a key it takes itself. The event comes as
-		// const, but the vanilla slot marks it too.
+		// const, but the vanilla slot marks it too. On OG the 4 menus of the
+		// bench movie share this function, the power armor station's and the
+		// robot bench's among them, so only the menu OpenBench returns is
+		// read.
 		void OnButtonEventHk(RE::BSInputEventUser* a_this, const RE::ButtonEvent* a_event)
 		{
-			if (!g_keyLink.Live() || !a_event || a_event->QUserEvent() != HINT_EVENT ||
-				!TookKey(*static_cast<RE::ExamineMenu*>(a_this), const_cast<RE::ButtonEvent&>(*a_event))) {
+			const bool  key = a_event && (a_event->QUserEvent() == RepairHint::ON_T.event || a_event->QUserEvent() == RepairHint::ON_C.event);
+			auto* const menu = key && g_keyLink.Live() ? OpenBench() : nullptr;
+			if (!menu || a_this != static_cast<RE::BSInputEventUser*>(menu) || !Took(*menu, const_cast<RE::ButtonEvent&>(*a_event))) {
 				_OnButtonEvent(a_this, a_event);
 			}
 		}
@@ -262,14 +258,14 @@ namespace Workbench::Inspect
 	// Install and the decision
 	// -------------------------------------------------------------------
 
-	void Install(bool a_benchPatched)
+	bool Install(bool a_benchPatched)
 	{
 		const auto& input = RE::ExamineMenu::VTABLE[1];
 		const auto  key = hxef::Patch::PatchSlot(input, { 0x08, 0x08 }, OnButtonEventHk, "inspect key", Part::kPipboyRepairs, true, &g_keyLink);
 		_OnButtonEvent = key.value_or(0);
 		if (!a_benchPatched || !key) {
 			REX::WARN("The Pip-Boy's inspect screen stays as it was, with no repairs from NEC.");
-			return;
+			return key.has_value();
 		}
 
 		// As the settings stand at the start. The Settings line gives every
@@ -283,6 +279,7 @@ namespace Workbench::Inspect
 		} else if (PipboyRepair() == 0) {
 			REX::INFO("The Pip-Boy's inspect screen offers no REPAIR, since iPipboyRepair is {:d}.", Settings::iPipboyRepair.GetValue());
 		}
+		return true;
 	}
 
 	void Forget()
@@ -290,6 +287,7 @@ namespace Workbench::Inspect
 		g_decided = false;
 		g_frames = 0;
 		g_keyTaken = false;
+		g_benchKey = false;
 		g_noBarSaid = false;
 		ForgetRename();
 	}
@@ -342,7 +340,7 @@ namespace Workbench::Inspect
 		if (!menu || menu->uiMovie.get() != &a_movie || !menu->inspectMode || !PipboyInspect(menu)) {
 			return;
 		}
-		if (Decide(*menu) && ++g_frames >= MOST_FRAMES && !g_noBarSaid) {
+		if (Decide(*menu) && ++g_frames >= RepairHint::MOST_FRAMES && !g_noBarSaid) {
 			g_noBarSaid = true;
 			g_decided = true;
 			Trace::Line("menu", "Pip-Boy inspect found no bar for REPAIR, so T stays vanilla");

@@ -4,6 +4,7 @@
 #include "UI/Repair/Workbench/Bench.h"
 #include "UI/Repair/Workbench/Inspect.h"
 #include "UI/Repair/Workbench/Label.h"
+#include "UI/Repair/Workbench/OwnKey.h"
 
 #include "hxef/Flash.h"
 
@@ -60,8 +61,9 @@ namespace Workbench
 		// Called by the bench every frame. The rows are walked, not watched,
 		// since a row redraws whenever it is scrolled past, picked or put down
 		// and sends no event. Only a name that should be faded and is not is
-		// written. The button's word is kept first, and a Pip-Boy inspect's
-		// REPAIR decided, see Inspect.h, since the checks below can return.
+		// written. Vanilla REPAIR's word is kept first, NEC's own REPAIR at
+		// the bench and a Pip-Boy inspect's REPAIR decided, see OwnKey.h and
+		// Inspect.h, since the checks below can return.
 		class FrameListener final : public Scaleform::GFx::FunctionHandler
 		{
 		public:
@@ -69,6 +71,7 @@ namespace Workbench
 			{
 				if (a_params.movie) {
 					Relabel(*a_params.movie);
+					OwnKey::OnFrame(*a_params.movie);
 					Inspect::OnFrame(*a_params.movie);
 				}
 

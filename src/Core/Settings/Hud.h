@@ -136,6 +136,12 @@ namespace Settings
 	// The figure's bars never show the word.
 	inline Live<bool> bApparelFigureShowsWord{ "HUD", "bApparelFigureShowsWord", true };
 
+	// Puts REPAIR and MEND at the weapons and armor bench on the RENAME key,
+	// T or Y on a pad, while an item is below 100%. When off they have a key
+	// of their own, see Workbench/OwnKey.h. Read at every change of
+	// highlight, so a change counts from the next bench.
+	inline Live<bool> bRepairOnRenameKey{ "HUD", "bRepairOnRenameKey", false };
+
 	// How wide the mark where penalties start is on CND bars, 1 for its normal
 	// width. Counts as 0.5 to 2, NaN as 1.
 	inline Live<float> fPenaltyMarkWidth{ "HUD", "fPenaltyMarkWidth", 1.0F, { .low = 0.5F, .high = 2.0F, .nan = 1.0F } };

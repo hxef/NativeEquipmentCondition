@@ -7,11 +7,10 @@
 #include <optional>
 #include <string_view>
 
-// NEC's REPAIR hint on the bar of the Pip-Boy's inspect screen, see Inspect.h.
-// The menu's movie keeps no member NEC adds, so the hint is found again by
-// its word on every bar the menu has, REPAIR or MEND, which no inspect list
-// holds of its own. A hint found is let go of before the call that found it
-// returns. Private to this folder.
+// NEC's REPAIR hint on the bar of the Pip-Boy's inspect screen, see Inspect.h,
+// built and found again by its mark through RepairHint.h, on T, Y on a pad.
+// A hint found is let go of before the call that found it returns. Private to
+// this folder.
 namespace Workbench::Inspect
 {
 	using Value = Scaleform::GFx::Value;

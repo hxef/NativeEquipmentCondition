@@ -61,6 +61,13 @@ namespace Roles
 	// saying what the player sees instead.
 	void Noted(Scaleform::GFx::Movie& a_movie, std::string_view a_part, std::string_view a_effect);
 
+	// Has a_menuObj scan its list columns again at the next list update,
+	// where it answers a mode member of Conventions.h with a number: the
+	// member is written back with the value it holds. True when a movie took
+	// it. A repair NEC presses itself asks this first, as the movie's own
+	// press does, so the stack's columns show its new condition.
+	bool AskListScan(Value& a_menuObj);
+
 	// One NEC.log warning per movie file and part for a miss that lasts: a bar
 	// after its retry, a container or barter screen with no card, a card
 	// redrawn with no CND row, a card with 2, and a HUD with no ammo counter.

@@ -42,6 +42,7 @@ namespace Text
 			{ &Settings::fPipboyBarThickness, PIPBOY_BAR_THICKNESS_NAME, PIPBOY_BAR_THICKNESS_HELP },
 			{ &Settings::bPipboyBarFlipped, PIPBOY_BAR_FLIPPED_NAME, PIPBOY_BAR_FLIPPED_HELP },
 			{ &Settings::bApparelFigureShowsWord, FIGURE_WORD_NAME, FIGURE_WORD_HELP },
+			{ &Settings::bRepairOnRenameKey, REPAIR_ON_RENAME_KEY_NAME, REPAIR_ON_RENAME_KEY_HELP },
 			{ &Settings::fPenaltyMarkWidth, PENALTY_MARK_WIDTH_NAME, PENALTY_MARK_WIDTH_HELP },
 			{ &Settings::bPenaltyMarkAsLine, PENALTY_MARK_LINE_NAME, PENALTY_MARK_LINE_HELP },
 			{ &Settings::fTraderSignX, TRADER_SIGN_X_NAME, TRADER_SIGN_X_HELP },

@@ -6,6 +6,7 @@
 #include "Core/TraceLog/TraceLog.h"
 #include "UI/Repair/Workbench/Display.h"
 #include "UI/Repair/Workbench/Inspect.h"
+#include "UI/Repair/Workbench/OwnKey.h"
 #include "UI/Repair/Workbench/Workbench.h"
 #include "UI/Roles/Bars.h"
 
@@ -45,10 +46,12 @@ namespace Workbench
 		// The REPAIR button's word
 		// -------------------------------------------------------------------
 
-		// Called by a bar's list of buttons once for each. The bench's REPAIR
-		// button is private to its movie, so it is known by the word it shows,
-		// either one, and given the word it should show. The word stays until
-		// the next bench movie loads, empty before Label first runs.
+		// Called by a bar's list of buttons once for each. Vanilla's REPAIR
+		// hint is private to its movie, so it is known by the word it shows,
+		// either one, and given the word it should show. NEC's own hint at the
+		// bench stays hidden while the flag is up, see OwnKey.h. The word
+		// stays until the next bench movie loads, empty before Label first
+		// runs.
 		class Wording final : public Scaleform::GFx::FunctionHandler
 		{
 		public:
@@ -86,10 +89,13 @@ namespace Workbench
 			Inspect::Decide(*a_menu);
 			return;
 		}
-		// With workbench repairs off the flag stays down, so vanilla's RENAME
-		// shows, and the mod lock still closes the slots.
+		// The flag shows vanilla's REPAIR in RENAME's place on T, so it is up
+		// only for a worn item while REPAIR and MEND are on the RENAME key,
+		// see OwnKey.h. With workbench repairs off it stays down, so vanilla's
+		// RENAME shows, and the mod lock still closes the slots.
 		const bool repairs = BenchRepairs();
-		a_menu->menuObj.SetMember("allowRepair"sv, Value(repairs && a_selection.Worn()));
+		a_menu->menuObj.SetMember("allowRepair"sv, Value(repairs && a_selection.Worn() && OwnKey::SharedKey()));
+		OwnKey::Moved();
 		if (!repairs && a_selection.Worn() && !a_menu->inspectMode) {
 			Trace::Line("menu", "Workbench leaves {:s} at {:s}% to RENAME, since workbench repairs are off",
 				a_selection.Name(), Condition::CardText(a_selection.tenths));

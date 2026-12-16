@@ -3,6 +3,7 @@
 #include "Core/Settings/Settings.h"
 #include "Core/Text/Text.h"
 #include "Core/TraceLog/TraceLog.h"
+#include "UI/Repair/RepairHint.h"
 #include "UI/Repair/RepairPrompt.h"
 #include "UI/Repair/VendorRepair/Payment.h"
 #include "UI/Repair/VendorRepair/Quote.h"
@@ -12,10 +13,8 @@
 #include "UI/Roles/Bars.h"
 #include "UI/Roles/Boxes.h"
 
-#include "hxef/Events.h"
 #include "hxef/Hud.h"
 
-#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -33,14 +32,6 @@ namespace VendorRepair
 		// The button and where it is kept
 		// -------------------------------------------------------------------
 
-		// The button, as the game builds its own.
-		constexpr const char*   HINT_CLASS = "Shared.AS3.BSButtonHintData";
-		constexpr const char*   HINT_LABEL = "$REPAIR";
-		constexpr const char*   HINT_KEY = "C";
-		constexpr const char*   HINT_PSN = "PSN_L1";
-		constexpr const char*   HINT_XENON = "Xenon_L1";
-		constexpr std::uint32_t HINT_JUSTIFY = 1;
-
 		// Where the button is kept between presses. The barter screen's class
 		// is dynamic, so the plugin can add a member to it, and asking for it
 		// back says whether the screen has a button yet.
@@ -54,20 +45,9 @@ namespace VendorRepair
 		// built the same way, so if one refuses, they all will.
 		bool g_refused = false;
 
-		// The native function the button calls when clicked, which lives as
-		// long as the plugin, see hxef/Flash.h.
-		class Pressed final : public Scaleform::GFx::FunctionHandler
-		{
-		public:
-			void Call(const Params&) override
-			{
-				// A click is handled inside the movie, where it is not safe to
-				// open another menu.
-				hxef::Events::Later([] { Press(); });
-			}
-		};
-
-		Pressed g_pressed;
+		// What the button calls when clicked, which lives as long as the
+		// plugin, see hxef/Flash.h.
+		RepairHint::Clicked g_pressed{ [] { Press(); } };
 
 		// The button this screen was given, not an object where it has none yet
 		// or would not build one.
@@ -171,35 +151,16 @@ namespace VendorRepair
 		// Putting the button on a bar
 		// -------------------------------------------------------------------
 
-		// Builds the button and keeps it on the screen. False when the screen
-		// refuses it.
+		// Builds the button, hidden until Refresh says where REPAIR stands,
+		// and keeps it on the screen. False when the screen refuses it.
 		[[nodiscard]] bool Build(RE::BarterMenu* a_menu, Value& a_hint)
 		{
-			Value pressed;
-			a_menu->uiMovie->CreateFunction(&pressed, &g_pressed);
-
-			// The same 6 the game passes when it builds one. The button's own
-			// handler is written over afterwards.
-			const std::array<Value, 6> made{
-				Value(HINT_LABEL),
-				Value(HINT_KEY),
-				Value(HINT_PSN),
-				Value(HINT_XENON),
-				Value(HINT_JUSTIFY),
-				Value(nullptr),
-			};
-
-			a_menu->uiMovie->CreateObject(&a_hint, HINT_CLASS, made.data(),
-				static_cast<std::uint32_t>(made.size()));
+			a_hint = RepairHint::Build(*a_menu->uiMovie, RepairHint::ON_C, g_pressed);
 			if (!a_hint.IsObject()) {
 				g_refused = true;
 				REX::WARN("The barter screen would not build a button hint, so no trader offers REPAIR.");
 				return false;
 			}
-
-			// Hidden until Refresh says where REPAIR stands.
-			a_hint.SetMember("onTextClick"sv, pressed);
-			a_hint.SetMember("ButtonVisible"sv, Value(false));
 			a_menu->menuObj.SetMember(HINT_MEMBER, a_hint);
 			return true;
 		}

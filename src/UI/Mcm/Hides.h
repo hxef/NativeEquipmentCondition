@@ -92,7 +92,8 @@ namespace Mcm
 	// the Pip-Boy or at a trader. CND column in UI replacer lists shows only
 	// after a list with columns opened this session, see
 	// ItemCard::ColumnOffered, and while it is on there, the column's number
-	// keeps CND decimals shown. The last row is the HUD bar sliders' place,
+	// keeps CND decimals shown. REPAIR on the RENAME key shows only while
+	// Workbench repairs is on. The last row is the HUD bar sliders' place,
 	// which iWeaponCnd:Placed hides until the HUD has measured the bar, so
 	// the 2 sliders leave the Weapon CND block's grey note while their rows
 	// hide. MCM asking for it never put the highlight back, so it keeps no
@@ -149,6 +150,7 @@ namespace Mcm
 			},
 			hxef::Mcm::HideRows<&Settings::iCndDecimals> },
 		{ "bCndColumn:Offered"sv, [] { return ItemCard::ColumnOffered(); }, hxef::Mcm::HideRows<&Settings::bCndColumn> },
+		{ "bWorkbenchRepair:Bench"sv, [] { return Settings::bWorkbenchRepair.GetValue(); }, hxef::Mcm::HideRows<&Settings::bRepairOnRenameKey> },
 		{ "iWeaponCnd:Placed"sv, HudBarPlaced, hxef::Mcm::HideRows<&Settings::fHudBarX, &Settings::fHudBarY>, false },
 	};
 }

@@ -134,6 +134,7 @@ namespace Settings
 			&fPipboyBarThickness,
 			&bPipboyBarFlipped,
 			&bApparelFigureShowsWord,
+			&bRepairOnRenameKey,
 			&fPenaltyMarkWidth,
 			&bPenaltyMarkAsLine,
 			&fTraderSignX,

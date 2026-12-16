@@ -70,7 +70,7 @@ namespace Text
 	// bCndColumn, bFridgeIcon and bTraceLogs, in MenuSwitches.cpp,
 	// the 10 wear speeds, in MenuWear.cpp, the 3 Loot numbers, the 30
 	// Balance numbers and the Balance switch bSuppliesCountAsComponents, in
-	// MenuNumbers.cpp, and the 17 HUD sliders, the 2 HUD steppers and the 17
+	// MenuNumbers.cpp, and the 17 HUD sliders, the 2 HUD steppers and the 18
 	// HUD switches, in MenuHudLog.cpp, each in NEC.ini's order, and the UI
 	// page's Reset UI settings, in MenuButtons.cpp. The Preset rows of the
 	// main page are Hxef Core's.

@@ -6,6 +6,8 @@
 #include "Core/TraceLog/TraceLog.h"
 #include "Gameplay/ArmorRating.h"
 
+#include "hxef/Events.h"
+
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -133,7 +135,7 @@ namespace ArmorEvents
 
 			// One block per blow, in the log of whoever was struck.
 			const auto where = condition ? RE::TESFullName::GetFullName(*condition) : "the whole body"sv;
-			TraceLog::For(theirs).Begin("ARMOR", "{:s} struck on {:s} for {:.2f}", TraceLog::Who{ target.get() }, where, damage);
+			Trace::For(theirs).Begin("ARMOR", "{:s} struck on {:s} for {:.2f}", Trace::Who{ target.get() }, where, damage);
 			if (!Crew::Wears(crew)) {
 				return RE::BSEventNotifyControl::kContinue;
 			}
@@ -160,8 +162,8 @@ namespace ArmorEvents
 					continue;
 				}
 				if (keeps && piece.issued) {
-					TraceLog::For(theirs).Line("wear", "{:s} [{:08X}] is their own and they are essential, so no wear",
-						RE::TESFullName::GetFullName(*piece.armor), piece.armor->formID);
+					Trace::For(theirs).Line("wear", "{:s} is their own and they are essential, so no wear",
+						Trace::Form{ piece.armor });
 					continue;
 				}
 				const auto split = onNoLimb ? sharing : 1;
@@ -181,18 +183,11 @@ namespace ArmorEvents
 
 	void Load()
 	{
-		static bool registered = false;
-		if (registered) {
-			return;
-		}
-
-		auto* source = RE::TESHitEvent::GetEventSource();
-		if (!source) {
+		const auto watched = hxef::Events::WatchOnce<HitSink>(RE::TESHitEvent::GetEventSource());
+		if (watched == hxef::Events::Watched::kNoSource) {
 			REX::ERROR("No hit event source, so armor will not wear down.");
-			return;
+		} else if (watched == hxef::Events::Watched::kNow) {
+			REX::INFO("Armor wears from every blow that lands, on anybody, by the limb the blow struck.");
 		}
-		source->RegisterSink(new HitSink());
-		registered = true;
-		REX::INFO("Armor wears from every blow that lands, on anybody, by the limb the blow struck.");
 	}
 }

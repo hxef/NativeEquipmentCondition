@@ -6,6 +6,8 @@
 #include "Core/ScriptEvents.h"
 #include "Core/TraceLog/TraceLog.h"
 
+#include "hxef/Events.h"
+
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -112,7 +114,7 @@ namespace WeaponWear
 				return Tried::kBusy;
 			}
 			if (!a_late.empty()) {
-				TraceLog::Npc::Begin("LATE", "{:s}", a_late);
+				Trace::Npc::Begin("LATE", "{:s}", a_late);
 			}
 			if (!inv) {
 				return Tried::kNotHeld;
@@ -130,24 +132,24 @@ namespace WeaponWear
 		// Tries 1 waiting wear. True once it is worn or dropped.
 		bool Settled(Owed& a_owed)
 		{
-			const auto name = RE::TESFullName::GetFullName(*a_owed.weapon);
-			const auto ref = a_owed.owner.get();
+			const Trace::Form name{ a_owed.weapon };
+			const auto        ref = a_owed.owner.get();
 			auto*      owner = ref ? ref->As<RE::Actor>() : nullptr;
 			if (!owner) {
-				TraceLog::Npc::Begin("LATE", "[{:08X}] is gone, so the {:s} wear on {:s} [{:08X}] is dropped",
-					a_owed.ownerID, a_owed.source, name, a_owed.weapon->formID);
+				Trace::Npc::Begin("LATE", "[{:08X}] is gone, so the {:s} wear on {:s} is dropped",
+					a_owed.ownerID, a_owed.source, name);
 				return true;
 			}
 
-			const auto late = TraceLog::IsOpen() ?
-			                      std::format("{:s} with {:s} [{:08X}], {:s} wear, busy tries before: {:d}", TraceLog::Who{ owner },
-									  name, a_owed.weapon->formID, a_owed.source, a_owed.tries) :
+			const auto late = Trace::IsOpen() ?
+			                      std::format("{:s} with {:s}, {:s} wear, busy tries before: {:d}", Trace::Who{ owner },
+									  name, a_owed.source, a_owed.tries) :
 			                      std::string{};
 			switch (TryWear(*owner, *a_owed.weapon, a_owed.source, a_owed.scale, late)) {
 			case Tried::kWorn:
 				return true;
 			case Tried::kNotHeld:
-				TraceLog::Npc::Line("wear", "they no longer hold it, so the wear is dropped");
+				Trace::Npc::Line("wear", "they no longer hold it, so the wear is dropped");
 				return true;
 			case Tried::kBusy:
 				break;
@@ -157,17 +159,15 @@ namespace WeaponWear
 			if (Clock::now() < a_owed.dropAt || a_owed.tries < FEWEST_TRIES) {
 				return false;
 			}
-			REX::WARN("The inventory of {:s} stayed busy through {:d} tries and over {:d} seconds, so the wear ({:s}) on {:s} [{:08X}] is dropped.",
-				TraceLog::Who{ owner }, a_owed.tries, MOST_WAIT.count(), a_owed.source, name, a_owed.weapon->formID);
+			REX::WARN("The inventory of {:s} stayed busy through {:d} tries and over {:d} seconds, so the wear ({:s}) on {:s} is dropped.",
+				Trace::Who{ owner }, a_owed.tries, MOST_WAIT.count(), a_owed.source, name);
 			return true;
 		}
 
-		// Run by F4SE, with no inventory lock held. The queued flag is cleared
-		// first, so a wear owed while this runs queues another.
+		// Run by F4SE, with no inventory lock held. SettleSoon frees the queued
+		// flag as this starts, so a wear owed while this runs queues another.
 		void Settle()
 		{
-			g_queued.store(false);
-
 			std::vector<Owed> owed;
 			std::uint32_t     game = 0;
 			{
@@ -214,10 +214,10 @@ namespace WeaponWear
 			const auto scale = a_scale * crew.mult;
 			const auto tried = TryWear(a_owner, a_weapon, a_source, scale, {});
 			if (tried == Tried::kNotHeld) {
-				TraceLog::Npc::Line("wear", "{:s} [{:08X}] is not in their hands, so no wear",
-					RE::TESFullName::GetFullName(a_weapon), a_weapon.formID);
+				Trace::Npc::Line("wear", "{:s} is not in their hands, so no wear",
+					Trace::Form{ &a_weapon });
 			} else if (tried == Tried::kBusy) {
-				TraceLog::Npc::Line("wear", "their inventory is busy, so the wear waits for a later try");
+				Trace::Npc::Line("wear", "their inventory is busy, so the wear waits for a later try");
 				const auto             handle = a_owner.GetHandle();
 				const std::scoped_lock l{ g_owedLock };
 				Owe({ .owner = handle, .ownerID = a_owner.formID, .weapon = &a_weapon, .source = a_source, .scale = scale, .tries = 1, .dropAt = Clock::now() + MOST_WAIT });
@@ -228,13 +228,8 @@ namespace WeaponWear
 
 	void SettleSoon()
 	{
-		if (!g_anyOwed.load(std::memory_order_relaxed) || g_queued.exchange(true)) {
-			return;
-		}
-		if (const auto* tasks = F4SE::GetTaskInterface()) {
-			tasks->AddTask(Settle);
-		} else {
-			g_queued.store(false);
+		if (g_anyOwed.load(std::memory_order_relaxed)) {
+			hxef::Events::LaterOnce(g_queued, Settle);
 		}
 	}
 
@@ -249,7 +244,7 @@ namespace WeaponWear
 			g_game.fetch_add(1);
 		}
 		if (dropped > 0) {
-			TraceLog::Npc::Line("wear", "{:d} NPC weapon wear still waiting is dropped with the last game", dropped);
+			Trace::Npc::Line("wear", "{:d} NPC weapon wear still waiting is dropped with the last game", dropped);
 		}
 	}
 }

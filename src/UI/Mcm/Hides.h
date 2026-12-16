@@ -3,29 +3,19 @@
 #include "Condition/Condition.h"
 #include "Core/Settings/Settings.h"
 #include "UI/Inventory/ItemCard/ItemCard.h"
+#include "UI/Mcm/Bridge.h"
+
+#include "hxef/Mcm.h"
 
 #include <algorithm>
 #include <array>
-#include <iterator>
 #include <string_view>
 
 // The hidden switches that hide rows of NEC's pages while a setting makes
-// them moot. Private to this folder.
+// them moot, as hxef::Mcm::Hide says, in the table Hxef Core asks for.
+// Private to this folder.
 namespace Mcm
 {
-	// A hidden switch that hides rows while a number is at its off value, as a
-	// switch that is off hides the rows under it, or while a few settings are.
-	// Each has config.json's refreshMenu, so the rows hide and come back as it
-	// moves. rows are the settings of the rows it hides, which their block's
-	// note leaves out too, and nullptr after the last. A row on 2 hides shows
-	// only while both do, as config.json joins their numbers with AND.
-	struct Hide
-	{
-		std::string_view                      id;
-		bool                                  (*shows)();
-		std::array<const Settings::Named*, 9> rows;
-	};
-
 	// Whether anything repairs as a workbench does: the bench itself, or
 	// REPAIR on the Pip-Boy's inspect screen, iPipboyRepair 1 or 2 as set.
 	// When neither does, only traders repair.
@@ -102,68 +92,63 @@ namespace Mcm
 	// the Pip-Boy or at a trader. CND column in UI replacer lists shows only
 	// after a list with columns opened this session, see
 	// ItemCard::ColumnOffered, and while it is on there, the column's number
-	// keeps CND decimals shown.
-	inline constexpr Hide HIDES[]{
-		{ "fJamChance:Jams"sv, [] { return Settings::fJamChance.GetValue() > 0.0F; }, { &Settings::fJamStart } },
-		{ "iRepairLock:Lock"sv, [] { return Settings::iRepairLock.GetValue() != 0; }, { &Settings::iPerkLock, &Settings::bLockSpares } },
-		{ "iRepairSupplies:Supplies"sv, [] { return Settings::iRepairSupplies.GetValue() > 0; }, { &Settings::fSuppliesOnlyFrom, &Settings::bSuppliesCountAsComponents } },
+	// keeps CND decimals shown. The last row is the HUD bar sliders' place,
+	// which iWeaponCnd:Placed hides until the HUD has measured the bar, so
+	// the 2 sliders leave the Weapon CND block's grey note while their rows
+	// hide. MCM asking for it never put the highlight back, so it keeps no
+	// page.
+	inline constexpr hxef::Mcm::Hide HIDES[]{
+		{ "fJamChance:Jams"sv, [] { return Settings::fJamChance.GetValue() > 0.0F; }, hxef::Mcm::HideRows<&Settings::fJamStart> },
+		{ "iRepairLock:Lock"sv, [] { return Settings::iRepairLock.GetValue() != 0; }, hxef::Mcm::HideRows<&Settings::iPerkLock, &Settings::bLockSpares> },
+		{ "iRepairSupplies:Supplies"sv, [] { return Settings::iRepairSupplies.GetValue() > 0; }, hxef::Mcm::HideRows<&Settings::fSuppliesOnlyFrom, &Settings::bSuppliesCountAsComponents> },
 		{ "bWorkbenchRepair:Levels"sv, [] { return Settings::bWorkbenchRepair.GetValue() || Settings::iPipboyRepair.GetValue() == 2; },
-			{ &Settings::iRepairBoxRow } },
+			hxef::Mcm::HideRows<&Settings::iRepairBoxRow> },
 		{ "bWorkbenchRepair:Repairs"sv, BenchWayRepairs,
-			{ &Settings::fBenchCostMult, &Settings::bSpareRepair, &Settings::fSpareWorthMult, &Settings::iUnscrappableSpares,
-				&Settings::iKeepSpareMods, &Settings::iSpareModRows } },
+			hxef::Mcm::HideRows<&Settings::fBenchCostMult, &Settings::bSpareRepair, &Settings::fSpareWorthMult, &Settings::iUnscrappableSpares, &Settings::iKeepSpareMods, &Settings::iSpareModRows> },
 		{ "iKeepSpareMods:Choose"sv, [] { return Settings::KeepSpareModsAsks(Settings::iKeepSpareMods.GetValue()); },
-			{ &Settings::iSpareModRows } },
-		{ "fBenchCostMult:Paid"sv, [] { return Settings::fBenchCostMult.GetValue() > 0.0F && BenchWayRepairs(); },
-			{ &Settings::fFreeMendFrom, &Settings::iRepairSupplies, &Settings::bSuppliesCountAsComponents, &Settings::fSuppliesOnlyFrom,
-				&Settings::iRepairLock, &Settings::iPerkLock, &Settings::iPerkComponentDiscount, &Settings::bLockSpares,
-				&Settings::iRepairBoxRow } },
+			hxef::Mcm::HideRows<&Settings::iSpareModRows> },
+		{ "fBenchCostMult:Paid"sv, [] { return Settings::fBenchCostMult.Held() > 0.0F && BenchWayRepairs(); },
+			hxef::Mcm::HideRows<&Settings::fFreeMendFrom, &Settings::iRepairSupplies, &Settings::bSuppliesCountAsComponents, &Settings::fSuppliesOnlyFrom, &Settings::iRepairLock, &Settings::iPerkLock, &Settings::iPerkComponentDiscount, &Settings::bLockSpares, &Settings::iRepairBoxRow> },
 		{ "fWeaponPenaltyStart:Marks"sv, [] { return AnyPenaltyPoint() && MarkedBarShows(); },
-			{ &Settings::fPenaltyMarkWidth, &Settings::bPenaltyMarkAsLine } },
-		{ "bPenaltyMarkAsLine:Notches"sv, [] { return MarkedBarShows(false); }, { &Settings::bPenaltyMarkAsLine } },
+			hxef::Mcm::HideRows<&Settings::fPenaltyMarkWidth, &Settings::bPenaltyMarkAsLine> },
+		{ "bPenaltyMarkAsLine:Notches"sv, [] { return MarkedBarShows(false); }, hxef::Mcm::HideRows<&Settings::bPenaltyMarkAsLine> },
 		{ "iWeaponCnd:Shown"sv, [] { return Settings::iWeaponCnd.Form() != Settings::Cnd::kOff; },
-			{ &Settings::fHudBarX, &Settings::fHudBarY, &Settings::bHudBarHidesWithCounter, &Settings::bHudBarStandsAlone, &Settings::bHudBarShowsWord } },
+			hxef::Mcm::HideRows<&Settings::fHudBarX, &Settings::fHudBarY, &Settings::bHudBarHidesWithCounter, &Settings::bHudBarStandsAlone, &Settings::bHudBarShowsWord> },
 		{ "iWeaponCnd:Bar"sv, [] { return Settings::iWeaponCnd.Form() == Settings::Cnd::kBar; },
-			{ &Settings::fHudBarLength, &Settings::fHudBarThickness, &Settings::bHudBarFlipped } },
+			hxef::Mcm::HideRows<&Settings::fHudBarLength, &Settings::fHudBarThickness, &Settings::bHudBarFlipped> },
 		{ "iWeaponCnd:Percent"sv, [] { return Settings::iWeaponCnd.Form() == Settings::Cnd::kPercent && Settings::bHudBarShowsWord.GetValue(); },
-			{ &Settings::bHudBarPercentOneLine } },
+			hxef::Mcm::HideRows<&Settings::bHudBarPercentOneLine> },
 		{ "iPowerArmorCnd:Shown"sv, [] { return Settings::iPowerArmorCnd.Form() != Settings::Cnd::kOff; },
-			{ &Settings::fPowerArmorBarX, &Settings::fPowerArmorBarY, &Settings::bPowerArmorBarShowsWord } },
+			hxef::Mcm::HideRows<&Settings::fPowerArmorBarX, &Settings::fPowerArmorBarY, &Settings::bPowerArmorBarShowsWord> },
 		{ "iPowerArmorCnd:Bar"sv, [] { return Settings::iPowerArmorCnd.Form() == Settings::Cnd::kBar; },
-			{ &Settings::fPowerArmorBarLength, &Settings::fPowerArmorBarThickness, &Settings::bPowerArmorBarFlipped } },
+			hxef::Mcm::HideRows<&Settings::fPowerArmorBarLength, &Settings::fPowerArmorBarThickness, &Settings::bPowerArmorBarFlipped> },
 		{ "iPickupCnd:Shown"sv, [] { return Settings::iPickupCnd.Form() != Settings::Cnd::kOff; },
-			{ &Settings::fPickupBarX, &Settings::fPickupBarY, &Settings::bPickupBarShowsWord } },
+			hxef::Mcm::HideRows<&Settings::fPickupBarX, &Settings::fPickupBarY, &Settings::bPickupBarShowsWord> },
 		{ "iPickupCnd:Bar"sv, [] { return Settings::iPickupCnd.Form() == Settings::Cnd::kBar; },
-			{ &Settings::fPickupBarLength, &Settings::fPickupBarThickness, &Settings::bPickupBarFlipped } },
+			hxef::Mcm::HideRows<&Settings::fPickupBarLength, &Settings::fPickupBarThickness, &Settings::bPickupBarFlipped> },
 		{ "bPickupPenaltyMark:Marks"sv, [] { return Settings::iPickupCnd.Form() == Settings::Cnd::kBar && AnyPenaltyPoint(); },
-			{ &Settings::bPickupPenaltyMark } },
+			hxef::Mcm::HideRows<&Settings::bPickupPenaltyMark> },
 		{ "iItemCardCnd:Shown"sv, [] { return Settings::iItemCardCnd.Form() != Settings::Cnd::kOff; },
-			{ &Settings::bCardWearRate, &Settings::bPowerArmorCardCnd, &Settings::bCndColumn } },
+			hxef::Mcm::HideRows<&Settings::bCardWearRate, &Settings::bPowerArmorCardCnd, &Settings::bCndColumn> },
 		{ "iQuickContainerCnd:Shown"sv, [] { return Settings::iQuickContainerCnd.Form() != Settings::Cnd::kOff; },
-			{ &Settings::bQuickContainerCndAtRight } },
+			hxef::Mcm::HideRows<&Settings::bQuickContainerCndAtRight> },
 		{ "iQuickContainerCnd:Bar"sv, [] { return Settings::iQuickContainerCnd.Form() == Settings::Cnd::kBar; },
-			{ &Settings::bQuickContainerBarFlipped } },
+			hxef::Mcm::HideRows<&Settings::bQuickContainerBarFlipped> },
 		{ "iQuickContainerCnd:Percent"sv, [] { return Settings::iQuickContainerCnd.Form() == Settings::Cnd::kPercent; },
-			{ &Settings::bQuickContainerShowsWord } },
+			hxef::Mcm::HideRows<&Settings::bQuickContainerShowsWord> },
 		{ "iItemCardCnd:Bar"sv, [] { return Settings::iItemCardCnd.Form() == Settings::Cnd::kBar; },
-			{ &Settings::fItemCardBarThickness, &Settings::bItemCardBarFlipped } },
+			hxef::Mcm::HideRows<&Settings::fItemCardBarThickness, &Settings::bItemCardBarFlipped> },
 		{ "iApparelFigureCnd:Bar"sv, [] { return Settings::iApparelFigureCnd.Form() == Settings::Cnd::kBar; },
-			{ &Settings::fPipboyBarThickness, &Settings::bPipboyBarFlipped } },
+			hxef::Mcm::HideRows<&Settings::fPipboyBarThickness, &Settings::bPipboyBarFlipped> },
 		{ "iApparelFigureCnd:Percent"sv, [] { return Settings::iApparelFigureCnd.Form() == Settings::Cnd::kPercent; },
-			{ &Settings::bApparelFigureShowsWord } },
+			hxef::Mcm::HideRows<&Settings::bApparelFigureShowsWord> },
 		{ "iCndDecimals:Numbers"sv,
 			[] {
 				return AnyCndAt(Settings::Cnd::kPercent) || BenchWayRepairs() || Settings::bVendorRepair.GetValue() ||
 				       (Settings::iItemCardCnd.Form() != Settings::Cnd::kOff && Settings::bCndColumn.GetValue() && ItemCard::ColumnOffered());
 			},
-			{ &Settings::iCndDecimals } },
-		{ "bCndColumn:Offered"sv, [] { return ItemCard::ColumnOffered(); }, { &Settings::bCndColumn } },
+			hxef::Mcm::HideRows<&Settings::iCndDecimals> },
+		{ "bCndColumn:Offered"sv, [] { return ItemCard::ColumnOffered(); }, hxef::Mcm::HideRows<&Settings::bCndColumn> },
+		{ "iWeaponCnd:Placed"sv, HudBarPlaced, hxef::Mcm::HideRows<&Settings::fHudBarX, &Settings::fHudBarY>, false },
 	};
-
-	// The hide a_id names, or nullptr.
-	[[nodiscard]] constexpr const Hide* HideOf(std::string_view a_id)
-	{
-		const auto it = std::ranges::find(HIDES, a_id, &Hide::id);
-		return it != std::end(HIDES) ? &*it : nullptr;
-	}
 }

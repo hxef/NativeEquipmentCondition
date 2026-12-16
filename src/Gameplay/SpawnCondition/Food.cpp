@@ -11,6 +11,8 @@
 #include "Gameplay/SpawnCondition/Owners.h"
 #include "Gameplay/SpawnCondition/Trace.h"
 
+#include "hxef/Items.h"
+
 #include <format>
 #include <optional>
 #include <string_view>
@@ -64,13 +66,13 @@ namespace SpawnCondition
 		// characters at once, so the rest go to the quiet loot tag.
 		bool Listed(const RE::BGSInventoryList* a_list)
 		{
-			return Players(a_list) || FromConsole() || Restocking(a_list);
+			return hxef::Items::PlayersList(a_list) || FromConsole() || Restocking(a_list);
 		}
 
 		template <class... T>
 		void Tell(bool a_listed, std::format_string<T...> a_fmt, T&&... a_args)
 		{
-			TraceLog::Line(a_listed ? "food" : "loot", a_fmt, std::forward<T>(a_args)...);
+			Trace::Line(a_listed ? "food" : "loot", a_fmt, std::forward<T>(a_args)...);
 		}
 	}
 
@@ -86,7 +88,7 @@ namespace SpawnCondition
 		const auto origin = Provenance::Of(a_list, a_extra, Condition::Kind::kWeapon, a_cell);
 		const Aim  aim{ origin.Centre(), std::nullopt };
 		const auto rolled = RollHealth(aim);
-		if (TraceLog::IsOpen()) {
+		if (Trace::IsOpen()) {
 			Tell(a_listed, "{:<30s} [{:08X}] x{:<3d} starts at {:.4f}, {:s}, band around {:.2f}, {:s}{:s}{:s}",
 				NameOf(a_object, "unnamed food"), a_object.formID, a_count, rolled.health, a_how, aim.centre, Describe(origin),
 				Shifted(aim, rolled), rolled.upset ? ", ignored its band" : "");
@@ -140,7 +142,7 @@ namespace SpawnCondition
 		// buying them, short of a script. A console command that moves food
 		// is the player taking it, so only its additem gives food fresh.
 		const char* fresh = nullptr;
-		if (Players(a_list)) {
+		if (hxef::Items::PlayersList(a_list)) {
 			fresh = RE::TESDataHandler::GetBarterContainer() ? "bought" : FromScript() ? "given by a script" : nullptr;
 		}
 		if (fresh) {

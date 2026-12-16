@@ -1,11 +1,12 @@
 #pragma once
 
-#include "Core/Plugin.h"
-
-#include "Core/CallPatch/CallPatch.h"
 #include "Core/Parts.h"
 #include "Core/Pieces.h"
 #include "Core/Text/Repair.h"
+
+#include "hxef/Patch/Patch.h"
+#include "hxef/Plugin.h"
+#include "hxef/Text.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -19,7 +20,8 @@
 // a $KEY the game translates. The rest has no key, so NEC brings its own: 1
 // file per language in F4SE/Plugins/NEC/Translations, picked by sLanguage in
 // the player's Fallout4.ini, with the English compiled in for any line a file
-// lacks, see Translations.cpp.
+// lacks. Hxef Core reads the file, see hxef/Text.h, and its own lines ship in
+// the same file.
 //
 // A new sentence is 1 line in each of the 12 files of publish/Translations,
 // with its note in en.ini, and 1 function in Repair.cpp, for the repair
@@ -29,18 +31,13 @@
 // a Trade where a trader tells clothing from armor, since Core cannot ask
 // Condition which kind it is.
 // An option of the MCM page is a row in MenuSwitches.cpp, MenuWear.cpp,
-// MenuNumbers.cpp, MenuHudLog.cpp or MenuPresets.cpp, which MenuLine finds,
-// with no function of its own. A part's name is a row in PartsPlay.cpp,
-// PartsLoot.cpp or PartsUi.cpp, a piece's in PiecesPlay.cpp, PiecesArmor.cpp
-// or PiecesUi.cpp, and its phrase in Phrases.cpp. A grey line of the MCM page
-// is said in MenuNotes.cpp, or in MenuPieces.cpp where it names pieces.
+// MenuNumbers.cpp, MenuHudLog.cpp or MenuButtons.cpp, which MenuLine finds,
+// with no function of its own. A part's name, a piece's and its phrase are
+// rows in Names/Names.h. A grey line of the MCM page is Hxef Core's.
 namespace Text
 {
-	// Lets NEC read the language files, once game data is ready, and reads
-	// the player's now, so NEC.log names it as the game starts. Before this
-	// every line is English. A later change of sLanguage reads that
-	// language's file the first time a line is needed.
-	void Load();
+	// Reading the language files, once game data is ready, Hxef Core's.
+	using hxef::Text::Load;
 
 	// What a trader deals in, named in what a trader says. A trader repairs
 	// each kind as far as their stock of it allows, see VendorRepair/Stock.h.
@@ -129,97 +126,36 @@ namespace Text
 	[[nodiscard]] std::string LootTip();
 	[[nodiscard]] std::string FoodTip();
 
-	// What a help line's id adds to its setting's key on the MCM page.
-	inline constexpr std::string_view MENU_HELP = ".help";
-
-	// A line of the MCM page by its id: a setting's key for its name, the key
-	// and MENU_HELP for its help, a section's id from SECTIONS in Text.cpp,
-	// such as Wear, for its title, or version for the first line of NEC's main
-	// page, "NEC 1.7.1 on Fallout 4 1.11.240". Empty for an id it does not
-	// know. Each row of the word tables points at its setting and takes the key
-	// from it.
-	[[nodiscard]] std::string MenuLine(std::string_view a_id);
+	// A line of the MCM page by its id, and what a help line's id adds to its
+	// setting's key, Hxef Core's. NEC's rows come from the tables MenuRows
+	// joins and its section titles from PageLines, see Text.cpp.
+	using hxef::Text::MENU_HELP;
+	using hxef::Text::MenuLine;
 
 	// a_help, a HUD bar slider's help, then "Default: 1170." with the bar's
 	// default place on the page.
 	[[nodiscard]] std::string MenuHudBarDefault(std::string_view a_help, std::int32_t a_number);
 
-	// A part's name, "Workbench repairs", in the player's language.
-	[[nodiscard]] std::string PartName(Part a_part);
-
-	// The same in English, for NEC.log.
-	[[nodiscard]] std::string_view PartLogName(Part a_part);
-
-	// Who reads a line: the player on the MCM page, in their language, or
-	// NEC.log, in English with every piece named. PartLogName and the English
-	// lines never ask the language setting, so they are safe during install and
-	// under a lock.
-	enum class Out
-	{
-		kPage,
-		kLog,
-	};
-
-	// The grey lines of the MCM page about a part with pieces off, 1 a cause,
-	// the last saying what still works: "Worn armor protection (how NPCs rank
-	// armor): off, left to NECClashTest.dll. Still works: damage resistance,
-	// energy and radiation resistance, best item marks in menus.", "Jamming:
-	// off, since Gun wear from firing is left to ...", "...: off, as this
-	// game version (1.11.191) is not supported." or on OG "...: off on
-	// this game version (1.10.163)."
-	[[nodiscard]] std::vector<std::string> PartLines(const CallPatch::Loss& a_loss, Out a_out = Out::kPage);
-
-	// A part with the pieces of it that are off, "CND on item cards
-	// (containers and traders)", or the part alone when they are all of it.
-	// Then the pieces alone, "containers and traders, cooking and chemistry
-	// stations".
-	[[nodiscard]] std::string PartPieces(Part a_part, std::span<const Piece> a_pieces, Out a_out = Out::kPage);
-	[[nodiscard]] std::string PieceNames(std::span<const Piece> a_pieces, Out a_out = Out::kPage);
-
-	// The lines of a setting with some pieces off: "Weapon wear speed: no
-	// effect on gun wear from firing for now. Still changes melee wear.", and
-	// "Repair prices follow the item's barter price for now." while Worn item
-	// prices is off. Empty while it works in full or is idle. a_named are
-	// pieces a part line on the page names as off, in this note or another
-	// block's, which the page leaves out, with no sentence when none is left.
-	[[nodiscard]] std::vector<std::string> SettingLines(const SettingLink& a_link, const CallPatch::Effect& a_effect,
-		Out a_out = Out::kPage, std::span<const Piece> a_named = {});
-
-	// The line a block of the page ends with, "No effect for now: Workbench
-	// repair cost.", and a setting's English name for NEC.log.
-	[[nodiscard]] std::string MenuNoEffect(std::span<const std::string> a_names, Out a_out = Out::kPage);
-	[[nodiscard]] std::string SettingLogName(const Settings::Named& a_setting);
-
-	// The list at the top of NEC's main page: its first line, shown while a
-	// mod has a part, 1 line per mod with the parts it has, "Left to
-	// NECClashTest.dll: CND on item cards (containers and traders), Workbench
-	// repairs.", and the line that ends a list too long to show whole.
-	[[nodiscard]] std::string MenuTopIntro();
-	[[nodiscard]] std::string MenuTopOwner(const CallPatch::Owner& a_owner, std::span<const std::string> a_parts);
-	[[nodiscard]] std::string MenuTopMore(std::size_t a_count);
-
-	// The help line under every grey row, and the one shown instead while
-	// only this game version keeps parts off and no mod has any, which on
-	// OG says those parts do not work there.
-	[[nodiscard]] std::string MenuNoteHelp();
-	[[nodiscard]] std::string MenuVersionHelp();
-
-	// "NEC.log names the rest.", the last line of a grey row cut to fit the
-	// page.
-	[[nodiscard]] std::string MenuNoteRest();
-
-	// "A, B and C" in the player's language, or in English for NEC.log.
-	[[nodiscard]] std::string List(std::span<const std::string> a_items, Out a_out = Out::kPage);
-
-	// The language the player's lines are in: sLanguage lowercased, "en"
-	// before Load, and the LineWidth and RowLines its file's [Layout] sets, 0
-	// where it sets none. See UI/Mcm/Fit.cpp.
-	struct Layout
-	{
-		std::string_view code;
-		std::size_t      lineWidth = 0;
-		std::size_t      rowLines = 0;
-	};
-
-	[[nodiscard]] Layout LayoutNow();
+	// A part's name in the player's language and in English, who reads a
+	// line, the grey lines of the MCM page about parts left to other mods, a
+	// setting's English name, "A, B and C", and the player's language and its
+	// layout: Hxef Core's, see hxef/Text.h.
+	using hxef::Text::Layout;
+	using hxef::Text::LayoutNow;
+	using hxef::Text::List;
+	using hxef::Text::MenuNoEffect;
+	using hxef::Text::MenuNoteHelp;
+	using hxef::Text::MenuNoteRest;
+	using hxef::Text::MenuTopIntro;
+	using hxef::Text::MenuTopMore;
+	using hxef::Text::MenuTopOwner;
+	using hxef::Text::MenuVersionHelp;
+	using hxef::Text::Out;
+	using hxef::Text::PartLines;
+	using hxef::Text::PartLogName;
+	using hxef::Text::PartName;
+	using hxef::Text::PartPieces;
+	using hxef::Text::PieceNames;
+	using hxef::Text::SettingLines;
+	using hxef::Text::SettingLogName;
 }

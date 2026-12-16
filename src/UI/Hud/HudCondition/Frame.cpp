@@ -3,12 +3,13 @@
 #include "Condition/Condition.h"
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
-#include "UI/Flash.h"
 #include "UI/Hud/HudCondition/Listener.h"
 #include "UI/Hud/HudCondition/Place.h"
 #include "UI/Hud/HudCondition/Spot.h"
 #include "UI/Hud/HudParts/HudParts.h"
 #include "UI/Roles/Hud.h"
+
+#include "hxef/Flash.h"
 
 #include <algorithm>
 #include <chrono>
@@ -34,15 +35,15 @@ namespace HudCondition
 		// the counter is a HUD part as the bar is, so both are expected to
 		// carry the HUD colour and nothing is written. Alpha stays the bar's
 		// own. A colour written again and again is traced once, by a_told.
-		void Recolor(Value& a_readout, Value& a_counter, std::optional<Flash::Tint>& a_told)
+		void Recolor(Value& a_readout, Value& a_counter, std::optional<hxef::Flash::Tint>& a_told)
 		{
 			const auto wanted = Roles::Hud::DividerTint(a_counter);
-			const auto now = Flash::TintOf(a_readout);
-			if (!wanted || !now || now->Near(*wanted) || !Flash::SetTint(a_readout, *wanted) || (a_told && a_told->Near(*wanted))) {
+			const auto now = hxef::Flash::TintOf(a_readout);
+			if (!wanted || !now || now->Near(*wanted) || !hxef::Flash::SetTint(a_readout, *wanted) || (a_told && a_told->Near(*wanted))) {
 				return;
 			}
 			a_told = wanted;
-			TraceLog::Line("menu", "HUD CND bar takes the colour the ammo divider is drawn in, times {:.3f} {:.3f} {:.3f} plus {:.0f} {:.0f} {:.0f}",
+			Trace::Line("menu", "HUD CND bar takes the colour the ammo divider is drawn in, times {:.3f} {:.3f} {:.3f} plus {:.0f} {:.0f} {:.0f}",
 				wanted->red, wanted->green, wanted->blue, wanted->redAdd, wanted->greenAdd, wanted->blueAdd);
 		}
 	}
@@ -83,7 +84,7 @@ namespace HudCondition
 				recolorFrom = now + HudParts::Weapon::READING_EVERY;
 				counterPart = HudParts::AmmoCounterPart(*menu);
 				colored = true;
-				TraceLog::Line("menu", "HUD CND is a HUD part of its own, in the gameplay HUD colour, {:s}",
+				Trace::Line("menu", "HUD CND is a HUD part of its own, in the gameplay HUD colour, {:s}",
 					counterPart ? "and follows the ammo counter's HUD modes" : "but found no ammo counter to follow HUD modes by");
 			}
 		}
@@ -106,7 +107,7 @@ namespace HudCondition
 			// The letters are measured again each reading until a line
 			// reads, so a field not laid out yet is not kept for good.
 			if (!label.measured) {
-				label = Label(readout, !labelled, laidOut ? Flash::Point{ laidOut->wordX, laidOut->wordY + laidRise } : Flash::Point{});
+				label = Label(readout, !labelled, laidOut ? hxef::Flash::Point{ laidOut->wordX, laidOut->wordY + laidRise } : hxef::Flash::Point{});
 				labelled = true;
 			}
 			// At Percent the lines are laid out again when the counter's
@@ -191,9 +192,9 @@ namespace HudCondition
 			HudParts::Readout::TellFlipped(drawn.flipped, saidFlipped, "HUD CND bar"sv);
 			if (percent != shownPercent) {
 				if (percent >= 0) {
-					TraceLog::Line("menu", "HUD CND bar drawn at {:d}%", percent);
+					Trace::Line("menu", "HUD CND bar drawn at {:d}%", percent);
 				} else {
-					TraceLog::Line("menu", "HUD CND bar has no reading to draw");
+					Trace::Line("menu", "HUD CND bar has no reading to draw");
 				}
 			}
 			shownPercent = percent;
@@ -201,9 +202,9 @@ namespace HudCondition
 			if (mark != saidMark) {
 				saidMark = mark;
 				if (mark.at != 0) {
-					TraceLog::Line("menu", "HUD CND bar marks weapon penalties from {:d}% {:s} {:.2f} wide", mark.at, mark.line ? "with a line" : "with notches", mark.wide);
+					Trace::Line("menu", "HUD CND bar marks weapon penalties from {:d}% {:s} {:.2f} wide", mark.at, mark.line ? "with a line" : "with notches", mark.wide);
 				} else {
-					TraceLog::Line("menu", "HUD CND bar marks no penalty start");
+					Trace::Line("menu", "HUD CND bar marks no penalty start");
 				}
 			}
 		}
@@ -212,7 +213,7 @@ namespace HudCondition
 		// it sits in, and the bar goes with it. The MCM page can move
 		// the bar, and a new screen size can move the screen's edges.
 		const auto shown = a_params.movie->GetVisibleFrameRect();
-		const Basis basis{ TransformOf(counter), ParentsOf(meters), ShiftNow(), Flash::Box{ shown.x1, shown.y1, shown.x2, shown.y2 } };
+		const Basis basis{ TransformOf(counter), ParentsOf(meters), ShiftNow(), hxef::Flash::Box{ shown.x1, shown.y1, shown.x2, shown.y2 } };
 		if (reading || basis != placedFrom) {
 			placedFrom = basis;
 			PlaceOnScreen(*a_params.movie, meters, counter, readout, basis, drawn, size);
@@ -230,7 +231,7 @@ namespace HudCondition
 		const auto hudAllows = !counterPart || counterPart->hudModes.canBeVisible;
 		const auto alone = hudAllows && HudParts::Weapon::Drawn();
 		const auto hidesWithCounter = !standsAlone && counterPart && Settings::bHudBarHidesWithCounter.GetValue() && HudParts::HasRounds(*counterPart);
-		const auto counterOpacity = Flash::Opacity(counter);
+		const auto counterOpacity = hxef::Flash::Opacity(counter);
 		const auto counterShows = !standsAlone && counterOpacity > 0.0;
 		const auto stays = alone && !hidesWithCounter;
 
@@ -259,13 +260,13 @@ namespace HudCondition
 		Roles::Hud::Cover(counter, covered, ownVisible);
 		if (covered != dividerHidden) {
 			dividerHidden = covered;
-			TraceLog::Line("menu", "HUD ammo divider {:s}, the bar moved by {:.0f},{:.0f}", covered ? "hides under the CND bar" : "shows", basis.shift.x, basis.shift.y);
+			Trace::Line("menu", "HUD ammo divider {:s}, the bar moved by {:.0f},{:.0f}", covered ? "hides under the CND bar" : "shows", basis.shift.x, basis.shift.y);
 		}
 
 		if (opacity != shownOpacity) {
 			if ((opacity > 0.0) != (shownOpacity > 0.0)) {
 				const auto* onDivider = tabled ? "over and under the ammo divider" : "in place of the ammo divider";
-				TraceLog::Line("menu", "HUD CND {:s} {:s}, percent {}", opacity > 0.0 ? "shows" : "hides",
+				Trace::Line("menu", "HUD CND {:s} {:s}, percent {}", opacity > 0.0 ? "shows" : "hides",
 					!counterShows ? (alone && hidesWithCounter ? "with the ammo counter" : "on its own") : (spot.onDivider ? onDivider : "beside the ammo counter"), percent);
 			}
 			readout.SetMember("alpha"sv, Value(opacity));
@@ -357,7 +358,7 @@ namespace HudCondition
 
 	namespace
 	{
-		// Lives as long as the plugin, see Flash.h.
+		// Lives as long as the plugin, see hxef/Flash.h.
 		FrameListener g_frameListener;
 	}
 

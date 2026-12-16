@@ -2,7 +2,8 @@
 
 #include "Condition/Condition.h"
 #include "Condition/Repair.h"
-#include "Core/CallPatch/CallPatch.h"
+
+#include "hxef/Patch/Patch.h"
 
 #include <cstddef>
 
@@ -15,19 +16,19 @@ namespace Scrapping
 		// handed no list, for what is linked to a scrapped object and for the
 		// console's cell sweep. The box's yes hands its own list on, so it
 		// never builds a 2nd one.
-		constexpr CallPatch::CallSite BOX_SITE{ CallPatch::AE{ 2195194, 0xDB }, CallPatch::OG{ 1402505, 0x61 }, "workshop scrap box" };
-		constexpr CallPatch::CallSite NO_BOX_SITE{ CallPatch::AE{ 2195125, 0x386 }, CallPatch::OG{ 636327, 0x2CB }, "workshop scrap no box" };
+		constexpr hxef::Patch::CallSite BOX_SITE{ hxef::Patch::AE{ 2195194, 0xDB }, hxef::Patch::OG{ 1402505, 0x61 }, "workshop scrap box" };
+		constexpr hxef::Patch::CallSite NO_BOX_SITE{ hxef::Patch::AE{ 2195125, 0x386 }, hxef::Patch::OG{ 636327, 0x2CB }, "workshop scrap no box" };
 
 		// The tail jump of Workshop::ScrapRewardCount into ScrapRewardCount,
 		// once per component of a list. The workshop's info card runs it too,
 		// with no list built, and stays vanilla.
-		constexpr CallPatch::CallSite COUNT_SITE{ CallPatch::AE{ 2194969, 0xC5, true }, CallPatch::OG{ 1531126, 0xC5, true }, "workshop scrap count" };
+		constexpr hxef::Patch::CallSite COUNT_SITE{ hxef::Patch::AE{ 2194969, 0xC5, true }, hxef::Patch::OG{ 1531126, 0xC5, true }, "workshop scrap count" };
 
-		using ListLink = CallPatch::Link<decltype(&RE::Workshop::BuildScrapRewards)>;
+		using ListLink = hxef::Patch::Link<decltype(&RE::Workshop::BuildScrapRewards)>;
 
 		// The count only scales the list the list calls noted an item for,
 		// so the 3 go in together.
-		CallPatch::Held g_lists;
+		hxef::Patch::Held g_lists;
 		ListLink        g_listLinks[2];
 		CountLink       g_countLink;
 
@@ -93,7 +94,7 @@ namespace Scrapping
 
 	void InstallWorkshop()
 	{
-		g_lists = CallPatch::PatchTogether({
+		g_lists = hxef::Patch::PatchTogether({
 			{ BOX_SITE, RE::ID::Workshop::BuildScrapRewards, reinterpret_cast<std::uintptr_t>(&ListHk<0>), &g_listLinks[0] },
 			{ NO_BOX_SITE, RE::ID::Workshop::BuildScrapRewards, reinterpret_cast<std::uintptr_t>(&ListHk<1>), &g_listLinks[1] },
 			{ COUNT_SITE, RE::ID::ScrapRewardCount, reinterpret_cast<std::uintptr_t>(&CountHk), &g_countLink },

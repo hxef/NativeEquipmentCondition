@@ -1,9 +1,10 @@
 #include "UI/Inventory/ItemCard/Cards.h"
 
 #include "Core/TraceLog/TraceLog.h"
-#include "UI/Flash.h"
 #include "UI/FridgeIcon.h"
 #include "UI/Roles/Card.h"
+
+#include "hxef/Flash.h"
 
 #include <cstdint>
 #include <format>
@@ -53,9 +54,9 @@ namespace ItemCard
 			if (!box || !FridgeIcon::Put(a_icon, *box, a_side, a_edge, a_line.capitals * ICON_PER_CAPITALS, a_line.middle)) {
 				return std::nullopt;
 			}
-			const auto tint = Flash::LetterTint(a_field);
-			Flash::SetTint(a_icon, tint);
-			return Spot{ a_line, Flash::Number(a_field, "x"sv), tint.OnWhite() };
+			const auto tint = hxef::Flash::LetterTint(a_field);
+			hxef::Flash::SetTint(a_icon, tint);
+			return Spot{ a_line, hxef::Flash::Number(a_field, "x"sv), tint.OnWhite() };
 		}
 
 		// Puts the icon left of the number on its first line, ICON_GAP short
@@ -87,18 +88,18 @@ namespace ItemCard
 
 			const std::optional<Spot> spot = a_fridge ? a_place(icon) : std::nullopt;
 			const auto                shown = spot.has_value();
-			if (shown == Flash::Bool(icon, "visible"sv)) {
+			if (shown == hxef::Flash::Bool(icon, "visible"sv)) {
 				return shown ? icon : Value{};
 			}
-			Flash::Set(icon, "visible"sv, Value(shown));
+			hxef::Flash::Set(icon, "visible"sv, Value(shown));
 			if (!shown) {
-				TraceLog::Line("menu", "Fridge icon off the CND row of {:s}", ICONS_MOVIE);
+				Trace::Line("menu", "Fridge icon off the CND row of {:s}", ICONS_MOVIE);
 				return {};
 			}
 			const auto box = Roles::BoundsIn(icon, a_row);
-			const auto tint = Flash::TintOf(icon);
+			const auto tint = hxef::Flash::TintOf(icon);
 			const auto nan = std::numeric_limits<double>::quiet_NaN();
-			TraceLog::Line("menu", "Fridge icon on the CND row of {:s}, {:.1f} high with its middle at y {:.1f}, its right edge at x {:.1f} and its tint {:s}, by the number's line from x {:.1f} with its middle at y {:.1f} as drawn, {:.1f} by its metrics, and its capitals {:.1f} high, in its field at x {:.1f} coloured {:06X}",
+			Trace::Line("menu", "Fridge icon on the CND row of {:s}, {:.1f} high with its middle at y {:.1f}, its right edge at x {:.1f} and its tint {:s}, by the number's line from x {:.1f} with its middle at y {:.1f} as drawn, {:.1f} by its metrics, and its capitals {:.1f} high, in its field at x {:.1f} coloured {:06X}",
 				ICONS_MOVIE, box ? box->bottom - box->top : nan, box ? (box->top + box->bottom) / 2.0 : nan, box ? box->right : nan,
 				tint ? std::format("{:06X}", tint->OnWhite()) : "none"s, spot->line.left, spot->line.middle, spot->line.metricsMiddle, spot->line.capitals, spot->fieldX,
 				spot->color);

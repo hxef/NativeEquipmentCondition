@@ -2,17 +2,18 @@
 
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
-#include "UI/Flash.h"
 #include "UI/Repair/VendorRepair/Button.h"
 #include "UI/Repair/VendorRepair/Sign.h"
 #include "UI/Repair/VendorRepair/Stock.h"
 #include "UI/Repair/VendorRepair/VendorRepair.h"
 #include "UI/Roles/Roles.h"
 
+#include "hxef/Events.h"
+#include "hxef/Flash.h"
+
 #include <array>
 #include <chrono>
 #include <cstdint>
-#include <optional>
 #include <string_view>
 
 namespace VendorRepair
@@ -20,7 +21,6 @@ namespace VendorRepair
 	namespace
 	{
 		using Scaleform::GFx::Value;
-		using Clock = std::chrono::steady_clock;
 
 		// -------------------------------------------------------------------
 		// The wait
@@ -44,34 +44,34 @@ namespace VendorRepair
 		// dynamic class, so a movie gets 1 however many screens it shows.
 		constexpr std::string_view LISTENER_MEMBER = "NECRepairWait"sv;
 
-		// The movie waiting and when it stops, and a movie given up on until
+		// The movie waiting and when its wait began, and a movie given up on until
 		// the next screen opens. The movies are compared, never read through,
 		// since the screen can close inside the wait. Only the barter screen's
 		// own calls and the task BoxSink queues come here. They can run on
 		// different threads, but the game runs its menu work and the queued
 		// tasks one after the other, never at once.
 		const Scaleform::GFx::Movie* g_movie = nullptr;
-		std::optional<Clock::time_point> g_deadline;
+		hxef::Events::Stamp          g_waitFrom;
 		const Scaleform::GFx::Movie* g_gaveUp = nullptr;
 		std::uint32_t                g_frames = 0;
 
-		// The movie watched and when the watch stops, kept once it stops so a
+		// The movie watched and when the watch began, kept once it stops so a
 		// screen is watched once. Compared the same way.
 		const Scaleform::GFx::Movie* g_watched = nullptr;
-		std::optional<Clock::time_point> g_watchEnd;
-		std::uint32_t g_watchFrames = 0;
+		hxef::Events::Stamp          g_watchFrom;
+		std::uint32_t                g_watchFrames = 0;
 
 		// Ends the wait on a screen that never showed a bar REPAIR can join.
 		// A screen hidden by its own movie all that while only gets a trace
 		// line, since the player never saw a bar missing.
 		void GiveUp(RE::BarterMenu& a_menu)
 		{
-			g_deadline.reset();
+			g_waitFrom.Forget();
 			g_gaveUp = g_movie;
 
 			Value root;
 			const bool shown = a_menu.menuObj.IsObject() && a_menu.menuObj.GetMember("root"sv, &root) &&
-			                   Flash::Opacity(root) > 0.0;
+			                   hxef::Flash::Opacity(root) > 0.0;
 			if (shown) {
 				Roles::Missing(*a_menu.uiMovie, "button bar"sv, NO_BAR);
 			} else {
@@ -93,8 +93,8 @@ namespace VendorRepair
 		public:
 			void Call(const Params& a_params) override
 			{
-				const bool waiting = g_deadline && a_params.movie && a_params.movie == g_movie;
-				const bool watching = g_watchEnd && a_params.movie && a_params.movie == g_watched;
+				const bool waiting = g_waitFrom.Came() && a_params.movie && a_params.movie == g_movie;
+				const bool watching = g_watchFrom.Came() && a_params.movie && a_params.movie == g_watched;
 				if (!waiting && !watching) {
 					if (Settings::bVendorRepair.GetValue() && HighlightLive() && Sign::TitleRowChanged(a_params.movie)) {
 						Refresh(OpenBarter());
@@ -105,25 +105,24 @@ namespace VendorRepair
 				if (!menu || menu->uiMovie.get() != a_params.movie || !Settings::bVendorRepair.GetValue() ||
 					!HighlightLive()) {
 					EndWait(false);
-					g_watchEnd.reset();
+					g_watchFrom.Forget();
 					return;
 				}
 				g_frames++;
 				g_watchFrames++;
 				Refresh(menu);
-				const auto now = Clock::now();
-				if (g_deadline && g_movie == a_params.movie && now >= *g_deadline) {
+				if (g_movie == a_params.movie && g_waitFrom.Over(WAIT)) {
 					GiveUp(*menu);
 				}
-				if (g_watchEnd && g_watched == a_params.movie && now >= *g_watchEnd) {
-					g_watchEnd.reset();
-					TraceLog::Line("menu", "{:s}'s barter screen stops watching its bar after {:d} frames",
+				if (g_watched == a_params.movie && g_watchFrom.Over(WATCH)) {
+					g_watchFrom.Forget();
+					Trace::Line("menu", "{:s}'s barter screen stops watching its bar after {:d} frames",
 						Trader(menu), g_watchFrames);
 				}
 			}
 		};
 
-		// Lives as long as the plugin, see Flash.h.
+		// Lives as long as the plugin, see hxef/Flash.h.
 		Listener g_listener;
 
 		// Adds the listener to a_menu's movie unless it has one. False when
@@ -137,8 +136,8 @@ namespace VendorRepair
 			Value listener;
 			a_menu.uiMovie->CreateFunction(&listener, &g_listener);
 			const std::array args{ Value("enterFrame"), listener };
-			return Flash::Call(a_menu.menuObj, "addEventListener", args) &&
-			       Flash::Set(a_menu.menuObj, LISTENER_MEMBER, listener);
+			return hxef::Flash::Call(a_menu.menuObj, "addEventListener", args) &&
+			       hxef::Flash::Set(a_menu.menuObj, LISTENER_MEMBER, listener);
 		}
 	}
 
@@ -149,31 +148,31 @@ namespace VendorRepair
 	void WaitForBar(RE::BarterMenu& a_menu)
 	{
 		const auto* movie = a_menu.uiMovie.get();
-		if (!movie || movie == g_gaveUp || (g_deadline && movie == g_movie)) {
+		if (!movie || movie == g_gaveUp || (g_waitFrom.Came() && movie == g_movie)) {
 			return;
 		}
 
 		g_movie = movie;
 		g_frames = 0;
 		if (!Listen(a_menu)) {
-			TraceLog::Line("menu", "{:s}'s barter screen refused a frame listener, so REPAIR cannot wait for a bar",
+			Trace::Line("menu", "{:s}'s barter screen refused a frame listener, so REPAIR cannot wait for a bar",
 				Trader(&a_menu));
 			GiveUp(a_menu);
 			return;
 		}
-		g_deadline = Clock::now() + WAIT;
-		TraceLog::Line("menu", "{:s}'s barter screen has no bar REPAIR can join yet, so it looks again each frame for {:d} s",
+		g_waitFrom.Now();
+		Trace::Line("menu", "{:s}'s barter screen has no bar REPAIR can join yet, so it looks again each frame for {:d} s",
 			Trader(&a_menu), WAIT.count());
 	}
 
 	void EndWait(bool a_found)
 	{
-		if (!g_deadline) {
+		if (!g_waitFrom.Came()) {
 			return;
 		}
-		g_deadline.reset();
+		g_waitFrom.Forget();
 		if (a_found) {
-			TraceLog::Line("menu", "REPAIR joined a bar {:d} frames into its wait", g_frames);
+			Trace::Line("menu", "REPAIR joined a bar {:d} frames into its wait", g_frames);
 		}
 	}
 
@@ -191,21 +190,21 @@ namespace VendorRepair
 		g_watched = movie;
 		g_watchFrames = 0;
 		if (!Listen(a_menu)) {
-			TraceLog::Line("menu", "{:s}'s barter screen refused a frame listener, so REPAIR cannot watch its bar",
+			Trace::Line("menu", "{:s}'s barter screen refused a frame listener, so REPAIR cannot watch its bar",
 				Trader(&a_menu));
 			return;
 		}
-		g_watchEnd = Clock::now() + WATCH;
-		TraceLog::Line("menu", "{:s}'s barter screen watches its bar each frame for {:d} s, in case it gets a fresh list",
+		g_watchFrom.Now();
+		Trace::Line("menu", "{:s}'s barter screen watches its bar each frame for {:d} s, in case it gets a fresh list",
 			Trader(&a_menu), WATCH.count());
 	}
 
 	void ForgetWait()
 	{
 		g_movie = nullptr;
-		g_deadline.reset();
+		g_waitFrom.Forget();
 		g_gaveUp = nullptr;
 		g_watched = nullptr;
-		g_watchEnd.reset();
+		g_watchFrom.Forget();
 	}
 }

@@ -41,7 +41,7 @@ namespace WearList
 	};
 
 	// The list read last, or nothing before Load, after Unload and while no
-	// file set a number. Safe from any thread, see Core/Snapshot.h.
+	// file set a number. Safe from any thread, see hxef/Snapshot.h.
 	[[nodiscard]] std::shared_ptr<const Table> Current();
 
 	// "Wear/A_First.ini line 5", or "line 5" when a_after is a line of

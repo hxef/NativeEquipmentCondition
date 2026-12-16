@@ -1,12 +1,14 @@
 #include "UI/Inventory/ItemCard/Cards.h"
 
 #include "Condition/Condition.h"
-#include "Core/CallPatch/CallPatch.h"
 #include "Core/ItemCards.h"
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
 #include "UI/Inventory/ItemCard/ItemCard.h"
 #include "UI/Inventory/Pipboy.h"
+
+#include "hxef/Events.h"
+#include "hxef/Patch/Patch.h"
 
 #include <atomic>
 #include <cstdint>
@@ -23,9 +25,9 @@ namespace ItemCard
 {
 	namespace
 	{
-		using CallPatch::AE;
-		using CallPatch::CallSite;
-		using CallPatch::OG;
+		using hxef::Patch::AE;
+		using hxef::Patch::CallSite;
+		using hxef::Patch::OG;
 
 		// -------------------------------------------------------------------
 		// The Pip-Boy's CND entry
@@ -155,7 +157,7 @@ namespace ItemCard
 			WriteChange(*entry, change, rating);
 			if (change != 0.0F) {
 				g_fed.store(true);
-				TraceLog::First("menu", "Pip-Boy entry {:d} CND wears at {:.3f} against {:.3f}, difference {:g}, rating {:d}", a_row.m_id, *rate, *own,
+				Trace::First("menu", "Pip-Boy entry {:d} CND wears at {:.3f} against {:.3f}, difference {:g}, rating {:d}", a_row.m_id, *rate, *own,
 					change, rating);
 			}
 		}
@@ -183,12 +185,12 @@ namespace ItemCard
 		using Reset_t = decltype(&RE::PipboyInventoryData::ResetResistDiffs);
 		using Subtract_t = decltype(&RE::PipboyInventoryData::SubtractResistDiffs);
 
-		CallPatch::Link<Damage_t>   g_damageLink;
-		CallPatch::Link<Reset_t>    g_resetLink;
-		CallPatch::Link<Subtract_t> g_subtractLink;
+		hxef::Patch::Link<Damage_t>   g_damageLink;
+		hxef::Patch::Link<Reset_t>    g_resetLink;
+		hxef::Patch::Link<Subtract_t> g_subtractLink;
 
 		// The 3 calls, which go in together.
-		CallPatch::Held g_compare;
+		hxef::Patch::Held g_compare;
 
 		// The armor row the pass compares on this thread, and how many worn
 		// pieces share a slot with it so far.
@@ -197,7 +199,7 @@ namespace ItemCard
 
 		// Whether NEC feeds the pass now. The rates come from the Pip-Boy
 		// card calls, so they must hold too.
-		bool Feeds(const CallPatch::LinkBase& a_link)
+		bool Feeds(const hxef::Patch::LinkBase& a_link)
 		{
 			return g_compare.Runs(a_link) && PipboyCards();
 		}
@@ -295,17 +297,15 @@ namespace ItemCard
 		if ((g_compare.Intact() && PipboyCards()) || !g_fed.exchange(false)) {
 			return;
 		}
-		if (const auto* tasks = F4SE::GetTaskInterface()) {
-			tasks->AddTask([] {
-				ItemCards::Refresh(RE::ENUM_FORM_ID::kWEAP);
-				ItemCards::Refresh(RE::ENUM_FORM_ID::kARMO);
-			});
-		}
+		hxef::Events::Later([] {
+			ItemCards::Refresh(RE::ENUM_FORM_ID::kWEAP);
+			ItemCards::Refresh(RE::ENUM_FORM_ID::kARMO);
+		});
 	}
 
 	void PatchCompare()
 	{
-		g_compare = CallPatch::PatchTogether({
+		g_compare = hxef::Patch::PatchTogether({
 			{ COMPARE_SITES[0], RE::ID::PipboyInventoryData::UpdateDamageDiffs, reinterpret_cast<std::uintptr_t>(&DamageDiffsHk), &g_damageLink },
 			{ COMPARE_SITES[1], RE::ID::PipboyInventoryData::ResetResistDiffs, reinterpret_cast<std::uintptr_t>(&ResetResistsHk), &g_resetLink },
 			{ COMPARE_SITES[2], RE::ID::PipboyInventoryData::SubtractResistDiffs, reinterpret_cast<std::uintptr_t>(&SubtractResistsHk), &g_subtractLink },

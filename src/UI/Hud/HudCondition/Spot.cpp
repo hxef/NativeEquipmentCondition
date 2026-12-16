@@ -17,7 +17,7 @@ namespace HudCondition
 {
 	namespace
 	{
-		using Flash::Point;
+		using hxef::Flash::Point;
 		using Roles::Box;
 		using Roles::Hud::Part;
 
@@ -239,27 +239,32 @@ namespace HudCondition
 			bool  lineOff = false;
 		};
 
+		// The first a_most of a_items said by a_say, each after ", ", then
+		// ", and 3 more" for the rest.
+		template <class T, class Say>
+		[[nodiscard]] std::string Cut(std::span<const T> a_items, std::size_t a_most, Say&& a_say)
+		{
+			std::string said;
+			for (std::size_t i = 0; i < std::min(a_items.size(), a_most); i++) {
+				said += (i > 0 ? ", " : "") + a_say(a_items[i]);
+			}
+			if (a_items.size() > a_most) {
+				said += std::format(", and {:d} more", a_items.size() - a_most);
+			}
+			return said;
+		}
+
 		// The trace's list of tries turned down, MOST_TRIES_SAID at most.
 		[[nodiscard]] std::string Tried(std::span<const Refused> a_refused)
 		{
 			if (a_refused.empty()) {
 				return "bar tried no spot before this one";
 			}
-			auto said = std::format("bar tried {:d} spot{:s} before this one: ", a_refused.size(), a_refused.size() == 1 ? "" : "s");
-			for (std::size_t i = 0; i < std::min(a_refused.size(), MOST_TRIES_SAID); i++) {
-				const auto& refused = a_refused[i];
-				const auto  why = refused.lineOff ? std::string{ "run its word off screen" } : refused.block.Said();
-				said += std::format("{:s}{:s} at {:.1f},{:.1f} would {:s}", i > 0 ? ", " : "", refused.at.side, refused.at.x, refused.at.y, why);
-			}
-			if (a_refused.size() > MOST_TRIES_SAID) {
-				said += std::format(", and {:d} more", a_refused.size() - MOST_TRIES_SAID);
-			}
-			return said;
-		}
-
-		[[nodiscard]] std::string BoxSaid(const Box& a_box)
-		{
-			return std::format("{:.1f},{:.1f} to {:.1f},{:.1f}", a_box.left, a_box.top, a_box.right, a_box.bottom);
+			return std::format("bar tried {:d} spot{:s} before this one: ", a_refused.size(), a_refused.size() == 1 ? "" : "s") +
+			       Cut(a_refused, MOST_TRIES_SAID, [](const Refused& a_refused) {
+					   const auto why = a_refused.lineOff ? std::string{ "run its word off screen" } : a_refused.block.Said();
+					   return std::format("{:s} at {:.1f},{:.1f} would {:s}", a_refused.at.side, a_refused.at.x, a_refused.at.y, why);
+				   });
 		}
 
 		// Parts with their boxes, a_shown adding shown or hidden to each,
@@ -269,22 +274,16 @@ namespace HudCondition
 			if (a_parts.empty()) {
 				return std::string{ a_none };
 			}
-			std::string said;
-			for (std::size_t i = 0; i < std::min(a_parts.size(), MOST_PARTS_SAID); i++) {
-				const auto& part = a_parts[i];
-				said += std::format("{:s}{:s} {:s}{:s}", i > 0 ? ", " : "", part.name, BoxSaid(part.box), a_shown ? (part.shown ? " shown" : " hidden") : "");
-			}
-			if (a_parts.size() > MOST_PARTS_SAID) {
-				said += std::format(", and {:d} more", a_parts.size() - MOST_PARTS_SAID);
-			}
-			return said;
+			return Cut(a_parts, MOST_PARTS_SAID, [a_shown](const Part& a_part) {
+				return std::format("{:s} {:s}{:s}", a_part.name, Roles::BoxSaid(a_part.box), a_shown ? (a_part.shown ? " shown" : " hidden") : "");
+			});
 		}
 
 		// The trace's line of what a fresh pick was made from.
 		[[nodiscard]] std::string From(const Around& a_around, const Box& a_drawn)
 		{
 			return std::format("bar chose by the divider's box {:s} and what the counter draws {:s}, the screen {:s}: {:s}, inside {:s}, beside {:s}",
-				BoxSaid(a_around.divider.box), BoxSaid(a_drawn), a_around.frame ? BoxSaid(*a_around.frame) : std::string{ "unknown" },
+				Roles::BoxSaid(a_around.divider.box), Roles::BoxSaid(a_drawn), a_around.frame ? Roles::BoxSaid(*a_around.frame) : std::string{ "unknown" },
 				PartsSaid(a_around.numbers, true, "no numbers"sv), PartsSaid(a_around.inside, false, "none"sv), PartsSaid(a_around.beside, false, "none"sv));
 		}
 
@@ -419,7 +418,7 @@ namespace HudCondition
 		return turned;
 	}
 
-	HudParts::Readout::LabelPlace Label(Roles::Value& a_readout, bool a_first, const Flash::Point& a_moved)
+	HudParts::Readout::LabelPlace Label(Roles::Value& a_readout, bool a_first, const hxef::Flash::Point& a_moved)
 	{
 		if (a_first) {
 			HudParts::Readout::SetLabel(a_readout, { .size = TEXT_SIZE, .gap = HudParts::Readout::LABEL_GAP * TEXT_SIZE, .drop = HudParts::Readout::LABEL_DROP * TEXT_SIZE });
@@ -430,8 +429,8 @@ namespace HudCondition
 		const auto& field = label.field;
 		const auto& letters = label.letters;
 		if (a_first || label.measured) {
-			TraceLog::Line("menu", "HUD CND word's letters fill {:.1f},{:.1f} to {:.1f},{:.1f} from the bar's end, its field {:.1f},{:.1f} to {:.1f},{:.1f}{:s}",
-				letters.left, letters.top, letters.right, letters.bottom, field.left, field.top, field.right, field.bottom, label.measured ? "" : ", not measured yet");
+			Trace::Line("menu", "HUD CND word's letters fill {:s} from the bar's end, its field {:s}{:s}", Roles::BoxSaid(letters), Roles::BoxSaid(field),
+				label.measured ? "" : ", not measured yet");
 		}
 		return label;
 	}

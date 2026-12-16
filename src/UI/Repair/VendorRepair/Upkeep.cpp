@@ -1,11 +1,14 @@
 #include "UI/Repair/VendorRepair/Upkeep.h"
 
 #include "Condition/Repair.h"
-#include "Core/CallPatch/CallPatch.h"
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
 #include "Gameplay/SpawnCondition/SpawnCondition.h"
 #include "UI/Repair/VendorRepair/Stock.h"
+
+#include "hxef/Forms.h"
+#include "hxef/Items.h"
+#include "hxef/Patch/Patch.h"
 
 #include <algorithm>
 #include <array>
@@ -25,10 +28,10 @@ namespace VendorRepair
 		// trader's side of the barter screen as it opens and again after a
 		// trade and after an investment. Each restocks the trader's chests
 		// first, where a restock is due.
-		constexpr CallPatch::CallSite BUILD_SITES[] = {
-			{ CallPatch::AE{ 2222703, 0x343 }, CallPatch::OG{ 1520739, 0x33A }, "barter screen opens" },
-			{ CallPatch::AE{ RE::ID::BarterMenu::CompleteTrade.ae(), 0x245 }, CallPatch::OG{ RE::ID::BarterMenu::CompleteTrade.og(), 0x2FF }, "barter trade" },
-			{ CallPatch::AE{ 2222702, 0x137 }, CallPatch::OG{ 497671, 0x13A }, "barter investment" },
+		constexpr hxef::Patch::CallSite BUILD_SITES[] = {
+			{ hxef::Patch::AE{ 2222703, 0x343 }, hxef::Patch::OG{ 1520739, 0x33A }, "barter screen opens" },
+			{ hxef::Patch::AE{ RE::ID::BarterMenu::CompleteTrade.ae(), 0x245 }, hxef::Patch::OG{ RE::ID::BarterMenu::CompleteTrade.og(), 0x2FF }, "barter trade" },
+			{ hxef::Patch::AE{ 2222702, 0x137 }, hxef::Patch::OG{ 497671, 0x13A }, "barter investment" },
 		};
 
 		// The barter trade's call runs once the trade has bought every stack,
@@ -43,13 +46,13 @@ namespace VendorRepair
 		// and it runs only when a restock is due. The second, in
 		// BuildBarterContainer, is each chest linked to the trader, and it
 		// runs only when the first said a restock was due.
-		constexpr CallPatch::CallSite RESTOCK_SITES[] = {
-			{ CallPatch::AE{ 2207175, 0x06D }, CallPatch::OG{ 707394, 0x06D }, "merchant container restock" },
-			{ CallPatch::AE{ RE::ID::TESDataHandler::BuildBarterContainer.ae(), 0x1F5 }, CallPatch::OG{ RE::ID::TESDataHandler::BuildBarterContainer.og(), 0x1E7 }, "linked chest restock" },
+		constexpr hxef::Patch::CallSite RESTOCK_SITES[] = {
+			{ hxef::Patch::AE{ 2207175, 0x06D }, hxef::Patch::OG{ 707394, 0x06D }, "merchant container restock" },
+			{ hxef::Patch::AE{ RE::ID::TESDataHandler::BuildBarterContainer.ae(), 0x1F5 }, hxef::Patch::OG{ RE::ID::TESDataHandler::BuildBarterContainer.og(), 0x1E7 }, "linked chest restock" },
 		};
 
-		// TESObjectREFR::ResetInventory, see CallPatch::PatchVirtualCall.
-		constexpr CallPatch::Slot RESET_INVENTORY_SLOT{ 0xB1, 0xB1 };
+		// TESObjectREFR::ResetInventory, see hxef::Patch::PatchVirtualCall.
+		constexpr hxef::Patch::Slot RESET_INVENTORY_SLOT{ 0xB1, 0xB1 };
 
 		// The band a trader's stock rolls in rises with how far they repair its
 		// kind, from 30% to 50% at the bottom of the scale, or for a kind they
@@ -84,8 +87,8 @@ namespace VendorRepair
 		thread_local Making* t_making = nullptr;
 
 		using Build_t = RE::ObjectRefHandle* (*)(RE::TESDataHandler*, RE::ObjectRefHandle*, RE::TESObjectREFR*);
-		std::array<CallPatch::Link<Build_t>, std::size(BUILD_SITES)>              g_buildLinks;
-		std::array<CallPatch::Link<void(RE::TESObjectREFR*, bool)>, std::size(RESTOCK_SITES)> g_restockLinks;
+		std::array<hxef::Patch::Link<Build_t>, std::size(BUILD_SITES)>              g_buildLinks;
+		std::array<hxef::Patch::Link<void(RE::TESObjectREFR*, bool)>, std::size(RESTOCK_SITES)> g_restockLinks;
 
 		template <std::size_t I>
 		RE::ObjectRefHandle* BuildHk(RE::TESDataHandler* a_this, RE::ObjectRefHandle* a_out, RE::TESObjectREFR* a_vendor)
@@ -100,7 +103,7 @@ namespace VendorRepair
 			return out;
 		}
 
-		// Restocks a_chest as site I did, see CallPatch::PatchVirtualCall.
+		// Restocks a_chest as site I did, see hxef::Patch::PatchVirtualCall.
 		template <std::size_t I>
 		void ResetChest(RE::TESObjectREFR* a_chest, bool a_leveledOnly)
 		{
@@ -129,8 +132,8 @@ namespace VendorRepair
 			const auto* base = a_chest->GetObjectReference();
 			if (!Settings::bVendorRepair.GetValue()) {
 				const SpawnCondition::Restock restock{ a_chest->GetHandle(), Trader(&trader), {} };
-				TraceLog::Begin("RESTOCK", "{:s} restocks chest {:08X} of {:08X}, with trader repairs off", restock.trader,
-					a_chest->formID, base ? base->formID : 0);
+				Trace::Begin("RESTOCK", "{:s} restocks chest {:08X} of {:08X}, with trader repairs off", restock.trader,
+					a_chest->formID, hxef::Forms::IdOf(base));
 				const SpawnCondition::ScopedRestock marked{ restock };
 				ResetChest<I>(a_chest, a_leveledOnly);
 				return;
@@ -139,10 +142,7 @@ namespace VendorRepair
 			if (!making->ceilings) {
 				// The chest the screen names, see Restock.h. A faction with no
 				// merchant container is covered by the linked chests instead.
-				trader.UpdateVendorFaction();
-				const auto* faction = trader.vendorFaction;
-				making->ceilings = CeilingsOf(faction ? faction->vendorData.merchantContainer : nullptr, trader,
-					", worked out for a restock");
+				making->ceilings = CeilingsOf(hxef::Items::MerchantChest(trader), trader, ", worked out for a restock");
 			}
 
 			const auto ceilings = *making->ceilings;
@@ -152,8 +152,8 @@ namespace VendorRepair
 				[ceilings](const RE::TESBoundObject& a_item) { return BandFor(ceilings.Of(TradeOf(a_item))); },
 			};
 
-			TraceLog::Begin("RESTOCK", "{:s} restocks chest {:08X} of {:08X}, and repairs {:s}", restock.trader,
-				a_chest->formID, base ? base->formID : 0, Repairs(ceilings));
+			Trace::Begin("RESTOCK", "{:s} restocks chest {:08X} of {:08X}, and repairs {:s}", restock.trader,
+				a_chest->formID, hxef::Forms::IdOf(base), Repairs(ceilings));
 
 			const SpawnCondition::ScopedRestock marked{ restock };
 			ResetChest<I>(a_chest, a_leveledOnly);
@@ -164,14 +164,14 @@ namespace VendorRepair
 	{
 		// Without the trader, the restocks roll like any other loot. Without
 		// the restocks, the trader is noted and nothing more.
-		const auto buildHooks = CallPatch::PerSite<std::size(BUILD_SITES)>([]<std::size_t I>() { return &BuildHk<I>; });
-		const auto built = CallPatch::PatchAll(BUILD_SITES, RE::ID::TESDataHandler::BuildBarterContainer, buildHooks, g_buildLinks,
+		const auto buildHooks = hxef::Patch::PerSite<std::size(BUILD_SITES)>([]<std::size_t I>() { return &BuildHk<I>; });
+		const auto built = hxef::Patch::PatchAll(BUILD_SITES, RE::ID::TESDataHandler::BuildBarterContainer, buildHooks, g_buildLinks,
 			"The trader's half of the barter screen names the trader to their restock", Part::kStock);
 
-		const auto  restockHooks = CallPatch::PerSite<std::size(RESTOCK_SITES)>([]<std::size_t I>() { return &RestockHk<I>; });
+		const auto  restockHooks = hxef::Patch::PerSite<std::size(RESTOCK_SITES)>([]<std::size_t I>() { return &RestockHk<I>; });
 		std::size_t restocked = 0;
 		for (std::size_t i = 0; i < std::size(RESTOCK_SITES); i++) {
-			if (CallPatch::PatchVirtualCall(RESTOCK_SITES[i], RESET_INVENTORY_SLOT, restockHooks[i], g_restockLinks[i], Part::kStock)) {
+			if (hxef::Patch::PatchVirtualCall(RESTOCK_SITES[i], RESET_INVENTORY_SLOT, restockHooks[i], g_restockLinks[i], Part::kStock)) {
 				restocked++;
 			}
 		}

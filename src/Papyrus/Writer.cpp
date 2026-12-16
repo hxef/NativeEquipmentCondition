@@ -158,7 +158,7 @@ namespace Papyrus
 			Done done{ .ok = true, .holder = a_found.holder, .base = a_found.base };
 			if (!written.list) {
 				done.before = done.after = PercentOf(Condition::HealthOf(a_found.extra));
-				TraceLog::Papyrus::Line("write", "none, it is at {:.4f} already", done.after);
+				Trace::Papyrus::Line("write", "none, it is at {:.4f} already", done.after);
 				return done;
 			}
 			done.written = true;
@@ -168,11 +168,11 @@ namespace Papyrus
 			done.healthAfter = written.after;
 			done.list = written.held;
 			done.equipped = written.equipped;
-			TraceLog::Papyrus::Line("write", "split={:s} written=1 remainder={:d} remainder_uid={:s} before={:s} after={:s}",
+			Trace::Papyrus::Line("write", "split={:s} written=1 remainder={:d} remainder_uid={:s} before={:s} after={:s}",
 				written.split ? "yes" : "no", written.split ? written.count - 1 : 0, written.cleared ? "cleared" : "none",
 				ShownHealth(written.before), ShownHealth(written.after));
-			if (TraceLog::IsOpen() && holder.inventoryList) {
-				TraceLog::Papyrus::Line("rows", "{:s}", RowsOf(*holder.inventoryList, *a_found.base));
+			if (Trace::IsOpen() && holder.inventoryList) {
+				Trace::Papyrus::Line("rows", "{:s}", RowsOf(*holder.inventoryList, *a_found.base));
 			}
 			return done;
 		}
@@ -186,7 +186,7 @@ namespace Papyrus
 			done.base = a_found.base;
 			auto* extra = a_found.extra;
 			if (!extra) {
-				TraceLog::Papyrus::Line("refused", "the reference has no extra data list");
+				Trace::Papyrus::Line("refused", "the reference has no extra data list");
 				return done;
 			}
 			const auto had = Condition::HealthOf(extra);
@@ -196,11 +196,11 @@ namespace Papyrus
 			if (target == health) {
 				done.ok = true;
 				done.after = done.before;
-				TraceLog::Papyrus::Line("write", "none, it is at {:.4f} already", done.after);
+				Trace::Papyrus::Line("write", "none, it is at {:.4f} already", done.after);
 				return done;
 			}
 			if (!a_found.world->AddChange(RE::CHANGE_TYPES::kObjectExtraItemData)) {
-				TraceLog::Papyrus::Line("refused", "the game records no change right now");
+				Trace::Papyrus::Line("refused", "the game records no change right now");
 				return done;
 			}
 			extra->SetHealthPerc(target);
@@ -209,7 +209,7 @@ namespace Papyrus
 			done.healthBefore = had;
 			done.healthAfter = target;
 			done.world = a_found.world->GetHandle();
-			TraceLog::Papyrus::Line("write", "world before={:s} after={:s}", ShownHealth(health), ShownHealth(target));
+			Trace::Papyrus::Line("write", "world before={:s} after={:s}", ShownHealth(health), ShownHealth(target));
 			return done;
 		}
 
@@ -259,7 +259,7 @@ namespace Papyrus
 			add(work.cards, "cards");
 			add(work.armor, "armor");
 			add(work.putAway, "putaway");
-			TraceLog::Papyrus::Line("after", "work={:s} notes={:s}", what.empty() ? "none" : what, notes);
+			Trace::Papyrus::Line("after", "work={:s} notes={:s}", what.empty() ? "none" : what, notes);
 
 			// The task also hands on the events, so it runs for a write with
 			// no work too.
@@ -273,19 +273,19 @@ namespace Papyrus
 		bool Write(std::string_view a_name, const Item& a_item, const Ask& a_ask)
 		{
 			Log::Calling(a_name);
-			TraceLog::Papyrus::Begin("CALL", "NEC.{:s} item={:s} value={:.4f}", a_name, Shown(a_item), a_ask.value);
+			Trace::Papyrus::Begin("CALL", "NEC.{:s} item={:s} value={:.4f}", a_name, Shown(a_item), a_ask.value);
 			const auto game = ScriptEvents::Game();
 			if (!std::isfinite(a_ask.value) || (a_ask.mode != Mode::kSet && a_ask.value < 0.0F)) {
-				TraceLog::Papyrus::Line("refused", "the value is not a number, or below 0");
+				Trace::Papyrus::Line("refused", "the value is not a number, or below 0");
 				Log::Warn(Log::Warning::kRefused, std::format("{:.4f}", a_ask.value));
 				return Answer(false);
 			}
 			if (!Settings::NecOn()) {
-				TraceLog::Papyrus::Line("refused", "all of NEC is off");
+				Trace::Papyrus::Line("refused", "all of NEC is off");
 				return Answer(false);
 			}
 			if (a_ask.mode == Mode::kSet && (a_ask.value < 0.0F || a_ask.value > 100.0F)) {
-				TraceLog::Papyrus::Line("clamped", "{:.4f} is kept between 0 and 100", a_ask.value);
+				Trace::Papyrus::Line("clamped", "{:.4f} is kept between 0 and 100", a_ask.value);
 				Log::Warn(Log::Warning::kClamped, std::format("{:.4f}, so it used {:d}", a_ask.value, a_ask.value < 0.0F ? 0 : 100));
 			}
 
@@ -332,9 +332,9 @@ namespace Papyrus
 	bool RollCondition(std::monostate, Item a_item)
 	{
 		Log::Calling("RollCondition");
-		TraceLog::Papyrus::Begin("CALL", "NEC.RollCondition item={:s}", Shown(a_item));
+		Trace::Papyrus::Begin("CALL", "NEC.RollCondition item={:s}", Shown(a_item));
 		if (!Settings::NecOn()) {
-			TraceLog::Papyrus::Line("refused", "all of NEC is off");
+			Trace::Papyrus::Line("refused", "all of NEC is off");
 			return Answer(false);
 		}
 		RE::NiPointer<RE::TESObjectREFR> world;
@@ -346,14 +346,14 @@ namespace Papyrus
 				return Answer(false);
 			}
 			if (found->holder) {
-				TraceLog::Papyrus::Line("refused", "only an item lying in the world rolls");
+				Trace::Papyrus::Line("refused", "only an item lying in the world rolls");
 				return Answer(false);
 			}
 			if (!held.Writable()) {
 				return Answer(false);
 			}
 			if (!Condition::IsUnrolled(Condition::HealthOf(found->extra))) {
-				TraceLog::Papyrus::Line("refused", "it rolled already");
+				Trace::Papyrus::Line("refused", "it rolled already");
 				return Answer(false);
 			}
 			world = found->world;
@@ -369,10 +369,10 @@ namespace Papyrus
 			done.healthAfter = Condition::HealthOf(world->extraList.get());
 			done.world = world->GetHandle();
 			done.base = base;
-			TraceLog::Papyrus::Line("after", "work=none notes={:s}", Note(done));
+			Trace::Papyrus::Line("after", "work=none notes={:s}", Note(done));
 			ScriptEvents::Kick();
 		} else {
-			TraceLog::Papyrus::Line("refused", "Worn loot is off, it waits for its taker, or the game records no change right now");
+			Trace::Papyrus::Line("refused", "Worn loot is off, it waits for its taker, or the game records no change right now");
 		}
 		return Answer(rolled);
 	}

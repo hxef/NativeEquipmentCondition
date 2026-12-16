@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 // Setting the condition of what the player has equipped from the console, so a
 // test needs no workbench. The game has no command that writes a condition, but
@@ -28,6 +28,6 @@ namespace ConsoleRepair
 	// Puts back the help and parameters NEC found once a recheck cut srm's
 	// place, so the console no longer shows NEC's help or expects NEC's
 	// number, armor and wearinfo words for the mod that has srm now. Called after every
-	// CallPatch::Recheck.
+	// hxef::Patch::Recheck.
 	void Settle();
 }

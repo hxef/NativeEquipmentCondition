@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 #include <cstdint>
 #include <string>

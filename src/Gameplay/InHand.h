@@ -1,7 +1,8 @@
 #pragma once
 
 #include "Condition/Condition.h"
-#include "Core/Plugin.h"
+
+#include "hxef/Plugin.h"
 
 // The health of the weapon in the player's hands, for hooks that run every
 // frame from wherever the game updates: the animation's fire speed, the

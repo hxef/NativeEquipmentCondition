@@ -1,6 +1,6 @@
 #include "Condition/WeaponWear/DamageKinds.h"
 
-#include "Core/Snapshot.h"
+#include "hxef/Snapshot.h"
 
 #include <algorithm>
 #include <format>
@@ -14,7 +14,7 @@ namespace WeaponWear
 	{
 		// Read by wear on other threads, measured again with the ballistic
 		// weapon. Numbers and form IDs only, so nothing to unload.
-		Snapshot<DamageKinds> g_kinds;
+		hxef::Snapshot<DamageKinds> g_kinds;
 
 		const DamageKind* Find(const DamageKinds& a_kinds, std::uint32_t a_type)
 		{

@@ -3,12 +3,14 @@
 #include "Condition/Condition.h"
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
-#include "UI/Flash.h"
 #include "UI/Hud/HudParts/HudParts.h"
 #include "UI/Hud/PowerArmorCondition/Dash.h"
 #include "UI/Hud/PowerArmorCondition/Layout.h"
 #include "UI/Hud/PowerArmorCondition/Lines.h"
-#include "UI/MenuMovies.h"
+
+#include "hxef/Events.h"
+#include "hxef/Flash.h"
+#include "hxef/Movies.h"
 
 #include <algorithm>
 #include <array>
@@ -60,7 +62,7 @@ namespace PowerArmorCondition
 					if (auto* menu = HudParts::MenuFor(*a_params.movie)) {
 						HudParts::AddColorTarget(*menu, readout);
 						colored = true;
-						TraceLog::Line("menu", "Power armor CND is a HUD part of its own, in the gameplay HUD colour");
+						Trace::Line("menu", "Power armor CND is a HUD part of its own, in the gameplay HUD colour");
 					}
 				}
 
@@ -124,19 +126,19 @@ namespace PowerArmorCondition
 					bar = Layout(readout, box, size, flipped);
 					laidOutFor = box;
 					if (size != laidOutSize) {
-						TraceLog::Line("menu", "Power armor CND bar sized to {:g} times its length and {:g} times its thickness", size.length, size.thickness);
+						Trace::Line("menu", "Power armor CND bar sized to {:g} times its length and {:g} times its thickness", size.length, size.thickness);
 					}
 					laidOutSize = size;
 					laidOutFlipped = flipped;
 					shownPercent = NOT_DRAWN;
 					shownMark = HudParts::Readout::Mark{};
 					if (!asNumber) {
-						TraceLog::Line("menu", "Power armor CND bar is {:.0f} across and {:.1f} deep, its word at size {:.1f} and ending {:.1f} {:s} it of the {:.1f} the box leaves, a row of the dash being {:.1f}, turned {:.2f} degrees from level",
+						Trace::Line("menu", "Power armor CND bar is {:.0f} across and {:.1f} deep, its word at size {:.1f} and ending {:.1f} {:s} it of the {:.1f} the box leaves, a row of the dash being {:.1f}, turned {:.2f} degrees from level",
 							bar.width, bar.deep, bar.size, bar.reach, flipped ? "before" : "past", flipped ? box.roomBefore : box.room, box.row, box.turn * DEGREES);
 					}
 					if (asNumber && lines.Lay(*a_params.movie, readout, box)) {
 						lines.Show(readout, true);
-						TraceLog::Line("menu", "Power armor CND laid out as a percent right of the dash's ammo box, at size {:.1f}", lines.Size());
+						Trace::Line("menu", "Power armor CND laid out as a percent right of the dash's ammo box, at size {:.1f}", lines.Size());
 					}
 				}
 
@@ -167,7 +169,7 @@ namespace PowerArmorCondition
 					const auto worded = Settings::bPowerArmorBarShowsWord.GetValue();
 					const auto drawn = measured && tenths ? lines.Write(*a_params.movie, readout, *tenths, worded) : std::nullopt;
 					if (drawn) {
-						TraceLog::Line("menu", "Power armor CND drawn as {:s}", *drawn);
+						Trace::Line("menu", "Power armor CND drawn as {:s}", *drawn);
 					}
 					fits = measured && lines.Place(readout, frame, origin, box.turn, moved(anchor.upper), moved(anchor.lower), worded);
 				}
@@ -182,12 +184,12 @@ namespace PowerArmorCondition
 					// that scales every clip on the root would size it twice. A
 					// movie can scale it every frame, so the line is said once
 					// per HUD load.
-					if (Flash::Number(readout, "scaleX"sv) != 1.0 || Flash::Number(readout, "scaleY"sv) != 1.0) {
+					if (hxef::Flash::Number(readout, "scaleX"sv) != 1.0 || hxef::Flash::Number(readout, "scaleY"sv) != 1.0) {
 						readout.SetMember("scaleX"sv, Value(1.0));
 						readout.SetMember("scaleY"sv, Value(1.0));
 						if (!saidScaled) {
 							saidScaled = true;
-							TraceLog::Line("menu", "Power armor CND bar was scaled by the HUD movie, put back at scale 1");
+							Trace::Line("menu", "Power armor CND bar was scaled by the HUD movie, put back at scale 1");
 						}
 					}
 				}
@@ -196,7 +198,7 @@ namespace PowerArmorCondition
 				// no dash in game, so it is logged once.
 				if (!fits && measured && !saidOffScreen) {
 					saidOffScreen = true;
-					TraceLog::Line("menu", "Power armor CND would fall outside the HUD, {:.0f} across and {:.0f} deep at {:.0f},{:.0f} in a movie {:.0f} by {:.0f} at {:.0f},{:.0f}",
+					Trace::Line("menu", "Power armor CND would fall outside the HUD, {:.0f} across and {:.0f} deep at {:.0f},{:.0f} in a movie {:.0f} by {:.0f} at {:.0f},{:.0f}",
 						to - from, half * 2.0, box.x, box.y, frame.width, frame.height, frame.left, frame.top);
 				}
 
@@ -218,16 +220,16 @@ namespace PowerArmorCondition
 					HudParts::Readout::SetPercent(readout, bar.width, bar.deep, percent, still, mark);
 					HudParts::Readout::TellFlipped(laidOutFlipped, saidFlipped, "Power armor CND bar"sv);
 					if (percent != shownPercent) {
-						TraceLog::Line("menu", "Power armor CND bar drawn at {:d}%", percent);
+						Trace::Line("menu", "Power armor CND bar drawn at {:d}%", percent);
 					}
 					shownPercent = percent;
 					shownMark = mark;
 					if (mark != saidMark) {
 						saidMark = mark;
 						if (mark.at != 0) {
-							TraceLog::Line("menu", "Power armor CND bar marks weapon penalties from {:d}% {:s} {:.2f} wide", mark.at, mark.line ? "with a line" : "with notches", mark.wide);
+							Trace::Line("menu", "Power armor CND bar marks weapon penalties from {:d}% {:s} {:.2f} wide", mark.at, mark.line ? "with a line" : "with notches", mark.wide);
 						} else {
-							TraceLog::Line("menu", "Power armor CND bar marks no penalty start");
+							Trace::Line("menu", "Power armor CND bar marks no penalty start");
 						}
 					}
 				}
@@ -238,7 +240,7 @@ namespace PowerArmorCondition
 
 				if (fade != shownOpacity) {
 					if ((fade > 0.0) != (shownOpacity > 0.0)) {
-						TraceLog::Line("menu", "Power armor CND {:s}, percent {}", fade > 0.0 ? (asNumber ? "shows right of the dash's ammo box" : "shows between the dash's ammo digits") : "hides",
+						Trace::Line("menu", "Power armor CND {:s}, percent {}", fade > 0.0 ? (asNumber ? "shows right of the dash's ammo box" : "shows between the dash's ammo digits") : "hides",
 							percent);
 					}
 					readout.SetMember("alpha"sv, Value(fade));
@@ -302,7 +304,7 @@ namespace PowerArmorCondition
 			Lines                        lines;
 		};
 
-		// Lives as long as the plugin, see Flash.h.
+		// Lives as long as the plugin, see hxef/Flash.h.
 		FrameListener g_frameListener;
 
 		// -------------------------------------------------------------------
@@ -320,7 +322,7 @@ namespace PowerArmorCondition
 		private:
 			RE::BSEventNotifyControl ProcessEvent(const RE::ExitPowerArmor::Event&, RE::BSTEventSource<RE::ExitPowerArmor::Event>*) override
 			{
-				TraceLog::Line("menu", "Power armor step out, the game lets go of the dash");
+				Trace::Line("menu", "Power armor step out, the game lets go of the dash");
 				return RE::BSEventNotifyControl::kContinue;
 			}
 		};
@@ -356,16 +358,14 @@ namespace PowerArmorCondition
 			// A new HUD movie starts with nothing drawn.
 			g_frameListener.Reset();
 
-			Value listener;
-			a_movie.CreateFunction(&listener, &g_frameListener);
-			if (!readout.Invoke("addEventListener", std::array{ Value("enterFrame"), listener })) {
+			if (!HudParts::HearFrames(a_movie, readout, g_frameListener)) {
 				REX::WARN("The HUD refused the frame listener, so power armor never shows CND.");
 				return;
 			}
 
 			HudParts::Weapon::Queue();
 			QueueAnchor(Settings::bPowerArmorBarFlipped.GetValue());
-			TraceLog::Line("menu", "HUDMenu.swf loaded, power armor CND will follow the dash's ammo box");
+			Trace::Line("menu", "HUDMenu.swf loaded, power armor CND will follow the dash's ammo box");
 		}
 
 		HudParts::Waiter g_waiter{ &Settings::iPowerArmorCnd, &Build };
@@ -373,19 +373,12 @@ namespace PowerArmorCondition
 
 	void Load()
 	{
-		// Once, since the event source lasts as long as the game and a second
-		// sink would write every trace line twice.
-		static bool registered = false;
-		if (registered) {
-			return;
-		}
-		RE::ExitPowerArmor::GetEventSource()->RegisterSink(new StepOutSink());
-		registered = true;
+		hxef::Events::WatchOnce<StepOutSink>(RE::ExitPowerArmor::GetEventSource());
 	}
 
 	void OnMovieLoaded(Scaleform::GFx::Movie& a_movie, std::string_view a_file)
 	{
-		if (MenuMovies::IsMovie(a_file, "HUDMenu.swf"sv)) {
+		if (hxef::Movies::IsMovie(a_file, "HUDMenu.swf"sv)) {
 			g_waiter.Watch(a_movie, "the power armor CND bar");
 		}
 	}

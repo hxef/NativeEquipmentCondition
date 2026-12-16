@@ -1,7 +1,8 @@
 #pragma once
 
-#include "Core/Plugin.h"
 #include "Core/ScriptEvents.h"
+
+#include "hxef/Plugin.h"
 
 #include <cstdint>
 

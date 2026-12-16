@@ -5,6 +5,8 @@
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
 
+#include "hxef/Events.h"
+
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -70,21 +72,12 @@ namespace PaperDoll
 
 	void Queue()
 	{
-		if (g_queued.exchange(true)) {
-			return;
-		}
-
-		const auto* tasks = F4SE::GetTaskInterface();
-		if (!tasks) {
-			g_queued = false;
-			return;
-		}
-
-		tasks->AddTask([] {
+		// The flag stays taken until the task ends, so 1 check runs at a time.
+		hxef::Events::LaterOnce(g_queued, [] {
 			auto*      player = RE::PlayerCharacter::GetSingleton();
 			const auto pieces = Equipped::TryArmorPieces(player);
 			if (!pieces) {
-				TraceLog::Once("menu", "Pip-Boy doll CND kept its last reading, another thread had the player's inventory");
+				Trace::Once("menu", "Pip-Boy doll CND kept its last reading, another thread had the player's inventory");
 			} else {
 				// The lowest condition over each region, since the piece
 				// nearest to breaking is the one the player wants to see.
@@ -108,8 +101,7 @@ namespace PaperDoll
 					g_tenths[region] = lowestTenths[region];
 				}
 			}
-			g_queued = false;
-		});
+		}, hxef::Events::Next::kAsItEnds);
 	}
 
 	std::int32_t LowestPercent(std::size_t a_region)

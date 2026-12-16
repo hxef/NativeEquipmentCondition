@@ -1,11 +1,15 @@
 #include "Gameplay/FoodSpoil/Food.h"
 
+#include "Core/OtherSide.h"
 #include "Core/ScriptEvents.h"
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
 #include "Gameplay/FoodSpoil/FoodSpoil.h"
 #include "Gameplay/FoodSpoil/Kinds.h"
 #include "Gameplay/FoodSpoil/Stamp.h"
+#include "hxef/Events.h"
+#include "hxef/Forms.h"
+#include "hxef/Hash.h"
 
 #include <algorithm>
 #include <array>
@@ -118,8 +122,8 @@ namespace FoodSpoil
 					written.push_back(object);
 				}
 				ScriptEvents::Spoiled(&a_ref, *object, spoil.pieces);
-				TraceLog::Line("food", "{:s} [{:08X}] x{:d} spoiled in the inventory of [{:08X}]",
-					RE::TESFullName::GetFullName(*object), object->formID, spoil.pieces, a_ref.formID);
+				Trace::Line("food", "{:s} x{:d} spoiled in the inventory of [{:08X}]",
+					Trace::Form{ object }, spoil.pieces, a_ref.formID);
 			}
 		}
 		return written;
@@ -178,12 +182,6 @@ namespace FoodSpoil
 		std::mutex                                     g_tracedLock;
 		std::unordered_map<RE::TESFormID, std::size_t> g_traced;
 
-		// The form ID of a_form, 0 for none.
-		RE::TESFormID IdOf(const RE::TESForm* a_form)
-		{
-			return a_form ? a_form->formID : 0;
-		}
-
 		// The types on a_extra in chain order, its health if it has one, and
 		// its display name data if it has some. BaseExtraList keeps its
 		// first entry private as its 1st member, so it is read through the
@@ -206,7 +204,7 @@ namespace FoodSpoil
 					// The same fields on OG and AE, as vanilla's name getter
 					// reads them on both.
 					const auto* text = static_cast<const RE::ExtraTextDisplayData*>(entry);
-					a_stack.name = NamePicture{ std::string{ text->displayName.c_str() }, IdOf(text->displayNameText), IdOf(text->ownerQuest),
+					a_stack.name = NamePicture{ std::string{ text->displayName.c_str() }, hxef::Forms::IdOf(text->displayNameText), hxef::Forms::IdOf(text->ownerQuest),
 						text->ownerInstance.underlying() };
 				}
 			}
@@ -251,12 +249,9 @@ namespace FoodSpoil
 
 		std::size_t HashOf(const FoodPicture& a_picture)
 		{
-			// FNV-1a over the plain values.
-			std::uint64_t hash = 14695981039346656037ULL;
-			const auto    mix = [&hash](std::uint64_t a_value) {
-				hash ^= a_value;
-				hash *= 1099511628211ULL;
-			};
+			// FNV-1a over the plain values, each mixed in whole.
+			std::uint64_t hash = hxef::Hash::FNV_START;
+			const auto    mix = [&hash](std::uint64_t a_value) { hash = hxef::Hash::Mix(a_value, hash); };
 			mix(a_picture.chain);
 			for (const auto& stack : a_picture.stacks) {
 				mix(stack.index);
@@ -322,8 +317,7 @@ namespace FoodSpoil
 					it->second = hash;
 				}
 			}
-			TraceLog::Line("food", "{:s} [{:08X}] has {:d} fresh stamped stacks, {:d} stacks in all", RE::TESFullName::GetFullName(food),
-				food.formID, a_picture.stacks.size(), a_picture.chain);
+			Trace::Line("food", "{:s} has {:d} fresh stamped stacks, {:d} stacks in all", Trace::Form{ &food }, a_picture.stacks.size(), a_picture.chain);
 			const auto& first = a_picture.stacks.front();
 			for (const auto& stack : a_picture.stacks) {
 				std::string extras;
@@ -345,7 +339,7 @@ namespace FoodSpoil
 					apart = std::format(", menu types apart from stack {0:d}: {1:s}, vanilla's menu test finds it {2:s} stack {0:d}", first.index,
 						MenuTypesApart(stack, first), stack.joinsFirst.value_or(false) ? "the same as" : "different from");
 				}
-				TraceLog::Line("food", "  stack {:d} x{:d} day {:.3f} health {:s} flags 0x{:04X} extra {:s}{:s}", stack.index, stack.count,
+				Trace::Line("food", "  stack {:d} x{:d} day {:.3f} health {:s} flags 0x{:04X} extra {:s}{:s}", stack.index, stack.count,
 					stack.day, health, stack.flags, extras, apart);
 			}
 		}
@@ -378,7 +372,7 @@ namespace FoodSpoil
 			}
 			for (const auto& [id, left] : fewer) {
 				const auto* food = RE::TESForm::GetFormByID(id);
-				TraceLog::Line("food", "{:s} [{:08X}] now has {:d} fresh stamped {:s}", food ? RE::TESFullName::GetFullName(*food) : "?"sv, id, left,
+				Trace::Line("food", "{:s} [{:08X}] now has {:d} fresh stamped {:s}", food ? RE::TESFullName::GetFullName(*food) : "?"sv, id, left,
 					left == 1 ? "stack" : "stacks");
 			}
 		}
@@ -391,7 +385,7 @@ namespace FoodSpoil
 		{
 			std::vector<RE::TESBoundObject*> stamped;
 			std::vector<FoodPicture>         pictures;
-			const auto                       tracing = TraceLog::IsOpen();
+			const auto                       tracing = Trace::IsOpen();
 			if (auto* inv = a_player.inventoryList) {
 				const RE::BSAutoReadLock l(inv->rwLock);
 				for (auto& item : inv->data) {
@@ -435,19 +429,13 @@ namespace FoodSpoil
 		};
 
 		// The inventory a_screen lists beside the player's, if any.
-		RE::NiPointer<RE::TESObjectREFR> OtherSide(Screen a_screen)
+		RE::NiPointer<RE::TESObjectREFR> OtherSideOf(Screen a_screen)
 		{
-			const auto* ui = RE::UI::GetSingleton();
-			if (!ui) {
-				return {};
-			}
 			if (a_screen == Screen::kContainer) {
-				const auto menu = ui->GetMenu<RE::ContainerMenu>();
-				return menu ? menu->containerRef.get() : RE::NiPointer<RE::TESObjectREFR>{};
+				return OtherSide::Container();
 			}
 			if (a_screen == Screen::kBarter) {
-				const auto menu = ui->GetMenu<RE::BarterMenu>();
-				return menu ? menu->vendorChestRef.get() : RE::NiPointer<RE::TESObjectREFR>{};
+				return OtherSide::TraderChest();
 			}
 			return {};
 		}
@@ -478,25 +466,23 @@ namespace FoodSpoil
 				} else {
 					return RE::BSEventNotifyControl::kContinue;
 				}
-				if (const auto* tasks = F4SE::GetTaskInterface()) {
-					tasks->AddTask([screen] {
-						const auto today = Today();
-						auto*      player = RE::PlayerCharacter::GetSingleton();
-						if (!today || !player || !Settings::NecOn() || !Settings::bFoodSpoils.GetValue()) {
-							return;
-						}
-						TidyStacks(*player);
-						const auto written = SweepRanOut(*player, *today);
-						if (screen == Screen::kPipboy) {
-							Refresh(*player, written);
-						}
-						if (const auto other = OtherSide(screen)) {
-							TidyStacks(*other);
-							SweepRanOut(*other, *today);
-						}
-						ScriptEvents::KickIfWaiting();
-					});
-				}
+				hxef::Events::Later([screen] {
+					const auto today = Today();
+					auto*      player = RE::PlayerCharacter::GetSingleton();
+					if (!today || !player || !Settings::NecOn() || !Settings::bFoodSpoils.GetValue()) {
+						return;
+					}
+					TidyStacks(*player);
+					const auto written = SweepRanOut(*player, *today);
+					if (screen == Screen::kPipboy) {
+						Refresh(*player, written);
+					}
+					if (const auto other = OtherSideOf(screen)) {
+						TidyStacks(*other);
+						SweepRanOut(*other, *today);
+					}
+					ScriptEvents::KickIfWaiting();
+				});
 				return RE::BSEventNotifyControl::kContinue;
 			}
 		};
@@ -510,12 +496,6 @@ namespace FoodSpoil
 
 	void WatchMenus()
 	{
-		static bool registered = false;
-		auto*       ui = RE::UI::GetSingleton();
-		if (registered || !ui) {
-			return;
-		}
-		ui->RegisterSink<RE::MenuOpenCloseEvent>(new MenuSink());
-		registered = true;
+		hxef::Events::WatchOnce<MenuSink>(RE::UI::GetSingleton());
 	}
 }

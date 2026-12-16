@@ -4,9 +4,12 @@
 #include "Condition/Condition.h"
 #include "Condition/Excluded.h"
 #include "Condition/WearList/Table.h"
-#include "Core/IniText.h"
-#include "Core/ListFiles.h"
-#include "Core/Snapshot.h"
+
+#include "hxef/Forms.h"
+#include "hxef/Ini.h"
+#include "hxef/ListFiles.h"
+#include "hxef/Snapshot.h"
+#include "hxef/Text.h"
 
 #include <algorithm>
 #include <atomic>
@@ -30,7 +33,7 @@ namespace WearList
 		// The lines
 		// -------------------------------------------------------------------
 
-		constexpr ListFiles::List LIST{ .folder = "Wear", .unread = "uses no wear list", .word = "wear, damage or protection" };
+		constexpr hxef::ListFiles::List LIST{ .folder = "Wear", .unread = "uses no wear list", .word = "wear, damage or protection" };
 
 		// What a line names, as the logs say it.
 		enum class Kind
@@ -91,8 +94,7 @@ namespace WearList
 		// name.
 		std::string NameOf(const RE::TESForm& a_form)
 		{
-			const std::string_view name = RE::TESFullName::GetFullName(a_form);
-			return name.empty() ? std::format("[{:08X}]", a_form.formID) : std::format("{:s} [{:08X}]", name, a_form.formID);
+			return hxef::Forms::Named(&a_form, hxef::Forms::Nameless::kBare, hxef::Forms::RefName::kOwn);
 		}
 
 		// "the keyword WeaponTypeMelee1H [0004A0A4]", as the debug and set
@@ -114,7 +116,7 @@ namespace WearList
 		// it. Empty at the end.
 		std::string_view NextWord(std::string_view& a_text)
 		{
-			a_text = IniText::Trimmed(a_text);
+			a_text = hxef::IniText::Trimmed(a_text);
 			const auto gap = a_text.find_first_of(" \t");
 			const auto word = a_text.substr(0, gap);
 			a_text = gap == std::string_view::npos ? std::string_view{} : a_text.substr(gap);
@@ -124,13 +126,13 @@ namespace WearList
 		// The word a_key names, if a_fits takes it.
 		const Word* WordOf(std::string_view a_key, Fits a_fits)
 		{
-			if (IniText::SameName(a_key, WEAR.name)) {
+			if (hxef::IniText::SameName(a_key, WEAR.name)) {
 				return &WEAR;
 			}
-			if (a_fits != Fits::kArmor && IniText::SameName(a_key, DAMAGE.name)) {
+			if (a_fits != Fits::kArmor && hxef::IniText::SameName(a_key, DAMAGE.name)) {
 				return &DAMAGE;
 			}
-			if (a_fits != Fits::kWeapon && IniText::SameName(a_key, PROTECTION.name)) {
+			if (a_fits != Fits::kWeapon && hxef::IniText::SameName(a_key, PROTECTION.name)) {
 				return &PROTECTION;
 			}
 			return nullptr;
@@ -139,7 +141,7 @@ namespace WearList
 		// The numbers of "wear 1.5 damage 0.3", or nothing once a_faults says
 		// what is wrong with them. A number is written with a point, and 1
 		// fault skips the whole line.
-		std::optional<Numbers> Parse(const ListFiles::Line& a_line, Fits a_fits, ListFiles::Faults& a_faults)
+		std::optional<Numbers> Parse(const hxef::ListFiles::Line& a_line, Fits a_fits, hxef::ListFiles::Faults& a_faults)
 		{
 			const auto skip = [&](const std::string& a_why) {
 				a_faults.Add(std::format("{:s} line {:d}{:s}, so NEC skips it.", a_line.file, a_line.number, a_why));
@@ -188,8 +190,8 @@ namespace WearList
 		// 1 line's numbers into a_reading, said in NEC.log. A number set
 		// before on the same form keeps its first line, and the line's other
 		// number still counts.
-		void Keep(Reading& a_reading, Kind a_kind, const RE::TESForm& a_form, const Numbers& a_numbers, const ListFiles::Line& a_line,
-			ListFiles::Faults& a_faults)
+		void Keep(Reading& a_reading, Kind a_kind, const RE::TESForm& a_form, const Numbers& a_numbers, const hxef::ListFiles::Line& a_line,
+			hxef::ListFiles::Faults& a_faults)
 		{
 			auto& files = a_reading.table.files;
 			if (files.empty() || files.back() != a_line.file) {
@@ -227,11 +229,7 @@ namespace WearList
 			}
 
 			// "wears x1.50 and keeps 0.50 of its damage at 0 condition"
-			std::string said;
-			for (std::size_t i = 0; i < sets.size(); i++) {
-				said += (i == 0 ? "" : i + 1 == sets.size() ? " and " : ", ") + sets[i];
-			}
-			REX::DEBUG("{:s} line {:d}: {:s} {:s}.", a_line.file, a_line.number, who, said);
+			REX::DEBUG("{:s} line {:d}: {:s} {:s}.", a_line.file, a_line.number, who, hxef::Text::List(sets, hxef::Text::Out::kLog));
 			auto& mine = a_reading.mine[std::to_underlying(a_kind)];
 			if (std::ranges::find(mine, a_form.formID) == mine.end()) {
 				mine.push_back(a_form.formID);
@@ -256,7 +254,7 @@ namespace WearList
 		}
 
 		// A line whose form is loaded, by what the form is.
-		void Take(Reading& a_reading, const ListFiles::Line& a_line, ListFiles::Faults& a_faults)
+		void Take(Reading& a_reading, const hxef::ListFiles::Line& a_line, hxef::ListFiles::Faults& a_faults)
 		{
 			const auto&         form = a_line.form;
 			std::optional<Kind> kind;
@@ -290,15 +288,12 @@ namespace WearList
 		// by weapon, 2 by mod and 2 by keyword."
 		void Report(std::string_view a_file, const std::array<std::vector<RE::TESFormID>, KINDS>& a_mine)
 		{
-			std::vector<std::string> parts;
-			std::size_t              total = 0;
+			std::array<std::size_t, KINDS> counts{};
 			for (std::size_t i = 0; i < KINDS; i++) {
-				if (const auto count = a_mine[i].size(); count > 0) {
-					parts.push_back(std::format("{:d} by {:s}", count, KIND_NAMES[i]));
-					total += count;
-				}
+				counts[i] = a_mine[i].size();
 			}
-			REX::INFO("{:s} sets {:s} for {:d} {:s}{:s}.", a_file, LIST.word, total, total == 1 ? "form" : "forms", ListFiles::Joined(parts));
+			const auto counted = [](std::size_t a_kind, std::size_t a_count) { return std::format("{:d} by {:s}", a_count, KIND_NAMES[a_kind]); };
+			REX::INFO("{:s} sets {:s} for {:s}.", a_file, LIST.word, hxef::ListFiles::Summary(counts, counted, "form", "forms"));
 		}
 
 		// -------------------------------------------------------------------
@@ -308,17 +303,17 @@ namespace WearList
 		// Read from any thread that asks Of, and never changed once
 		// published. g_any lets a call with no file skip the lock. g_reads
 		// counts the reads for Table::load, and only Load touches it.
-		Snapshot<Table>   g_table;
-		std::atomic<bool> g_any{ false };
-		std::uint32_t     g_reads = 0;
+		hxef::Snapshot<Table> g_table;
+		std::atomic<bool>     g_any{ false };
+		std::uint32_t         g_reads = 0;
 	}
 
 	void Load()
 	{
 		Reading reading;
 		reading.table.load = ++g_reads;
-		ListFiles::Read(
-			LIST, [&reading](const ListFiles::Line& a_line, ListFiles::Faults& a_faults) { Take(reading, a_line, a_faults); },
+		hxef::ListFiles::Read(
+			LIST, [&reading](const hxef::ListFiles::Line& a_line, hxef::ListFiles::Faults& a_faults) { Take(reading, a_line, a_faults); },
 			[&reading](std::string_view a_file) {
 				Report(a_file, reading.mine);
 				reading.mine = {};

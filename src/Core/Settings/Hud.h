@@ -20,9 +20,10 @@ namespace Settings
 	// How far up from its own spot the Weapon CND bar sits, below 0 down.
 	inline Live<float> fHudBarY{ "HUD", "fHudBarY", 0.0F };
 
-	// How long and how thick the Weapon CND bar is drawn.
-	inline Live<float> fHudBarLength{ "HUD", "fHudBarLength", 1.0F };
-	inline Live<float> fHudBarThickness{ "HUD", "fHudBarThickness", 1.0F };
+	// How long and how thick the Weapon CND bar is drawn. Each counts as 0.5
+	// to 3, NaN as 1.
+	inline Live<float> fHudBarLength{ "HUD", "fHudBarLength", 1.0F, { .low = 0.5F, .high = 3.0F, .nan = 1.0F } };
+	inline Live<float> fHudBarThickness{ "HUD", "fHudBarThickness", 1.0F, { .low = 0.5F, .high = 3.0F, .nan = 1.0F } };
 
 	// Whether the Weapon CND bar hides with the ammo counter while the counter
 	// has rounds to count, see HudCondition.h.
@@ -55,9 +56,10 @@ namespace Settings
 	// How far up from the dash's ammo digits it sits, below 0 down.
 	inline Live<float> fPowerArmorBarY{ "HUD", "fPowerArmorBarY", 0.0F };
 
-	// How long and how thick the Power armor CND bar is drawn.
-	inline Live<float> fPowerArmorBarLength{ "HUD", "fPowerArmorBarLength", 1.0F };
-	inline Live<float> fPowerArmorBarThickness{ "HUD", "fPowerArmorBarThickness", 1.0F };
+	// How long and how thick the Power armor CND bar is drawn. Each counts as
+	// 0.5 to 3, NaN as 1.
+	inline Live<float> fPowerArmorBarLength{ "HUD", "fPowerArmorBarLength", 1.0F, { .low = 0.5F, .high = 3.0F, .nan = 1.0F } };
+	inline Live<float> fPowerArmorBarThickness{ "HUD", "fPowerArmorBarThickness", 1.0F, { .low = 0.5F, .high = 3.0F, .nan = 1.0F } };
 
 	// Whether the CND word shows beside the Power armor CND bar or over its
 	// percent. When off, only the bar shows, at the same place, or the number
@@ -79,9 +81,10 @@ namespace Settings
 	// How far up from its own place it sits, below 0 down.
 	inline Live<float> fPickupBarY{ "HUD", "fPickupBarY", 0.0F };
 
-	// How long and how thick the Pickup CND bar is drawn.
-	inline Live<float> fPickupBarLength{ "HUD", "fPickupBarLength", 1.0F };
-	inline Live<float> fPickupBarThickness{ "HUD", "fPickupBarThickness", 1.0F };
+	// How long and how thick the Pickup CND bar is drawn. Each counts as 0.5
+	// to 3, NaN as 1.
+	inline Live<float> fPickupBarLength{ "HUD", "fPickupBarLength", 1.0F, { .low = 0.5F, .high = 3.0F, .nan = 1.0F } };
+	inline Live<float> fPickupBarThickness{ "HUD", "fPickupBarThickness", 1.0F, { .low = 0.5F, .high = 3.0F, .nan = 1.0F } };
 
 	// Whether the CND word shows beside the Pickup CND bar or before its
 	// percent. When off, only the bar shows, at the same place, or the number
@@ -108,8 +111,8 @@ namespace Settings
 	inline Live<bool> bQuickContainerShowsWord{ "HUD", "bQuickContainerShowsWord", true };
 
 	// How thick the CND meter on item cards is drawn, 1 for 65% of its row's
-	// text height.
-	inline Live<float> fItemCardBarThickness{ "HUD", "fItemCardBarThickness", 1.0F };
+	// text height. Counts as 0.7 to 1.5, NaN as 1.
+	inline Live<float> fItemCardBarThickness{ "HUD", "fItemCardBarThickness", 1.0F, { .low = 0.7F, .high = 1.5F, .nan = 1.0F } };
 
 	// Mirrors the bar of an item card's CND row, so it fills from the right.
 	inline Live<bool> bItemCardBarFlipped{ "HUD", "bItemCardBarFlipped", false };
@@ -118,8 +121,11 @@ namespace Settings
 	// see Cnd and PaperDoll.h.
 	inline CndStep iApparelFigureCnd{ "HUD", "iApparelFigureCnd", Cnd::kBar };
 
-	// How thick the CND bars on the Pip-Boy apparel figure are drawn.
-	inline Live<float> fPipboyBarThickness{ "HUD", "fPipboyBarThickness", 1.0F };
+	// How thick the CND bars on the Pip-Boy apparel figure are drawn. Counts
+	// as 0.5 to 2, NaN as 1. At 3 the bars turn into square blocks, and at 2
+	// each leg bar stays at least 13.8 clear of the figure's hands, which no
+	// named clip covers. PaperDoll/Room.cpp holds a bar to the 0.5 end.
+	inline Live<float> fPipboyBarThickness{ "HUD", "fPipboyBarThickness", 1.0F, { .low = 0.5F, .high = 2.0F, .nan = 1.0F } };
 
 	// Mirrors the CND bars on the Pip-Boy apparel figure, so each fills from
 	// the right.
@@ -131,8 +137,8 @@ namespace Settings
 	inline Live<bool> bApparelFigureShowsWord{ "HUD", "bApparelFigureShowsWord", true };
 
 	// How wide the mark where penalties start is on CND bars, 1 for its normal
-	// width.
-	inline Live<float> fPenaltyMarkWidth{ "HUD", "fPenaltyMarkWidth", 1.0F };
+	// width. Counts as 0.5 to 2, NaN as 1.
+	inline Live<float> fPenaltyMarkWidth{ "HUD", "fPenaltyMarkWidth", 1.0F, { .low = 0.5F, .high = 2.0F, .nan = 1.0F } };
 
 	// Draws that mark as a plain line instead of 2 notches.
 	inline Live<bool> bPenaltyMarkAsLine{ "HUD", "bPenaltyMarkAsLine", false };

@@ -9,6 +9,10 @@
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
 
+#include "hxef/Events.h"
+#include "hxef/Hud.h"
+#include "hxef/Vanilla.h"
+
 #include <cstdint>
 #include <string_view>
 #include <utility>
@@ -33,15 +37,14 @@ namespace WeaponWear
 
 	void Load()
 	{
-		if (!g_dataHandler) {
+		if (!hxef::g_dataHandler) {
 			return;
 		}
 
 		MeasureReference(false);
 
 		// Whatever this load order says, see g_breakMessage.
-		auto* settings = RE::GameSettingCollection::GetSingleton();
-		g_breakMessage = settings ? settings->GetSetting("sWeaponBreak"sv) : nullptr;
+		g_breakMessage = hxef::Vanilla::GameSetting("sWeaponBreak"sv, RE::Setting::SETTING_TYPE::kString);
 
 		const auto message = BreakMessage();
 		if (message.empty()) {
@@ -89,7 +92,7 @@ namespace WeaponWear
 
 	void MeasureAgain()
 	{
-		if (g_dataHandler) {
+		if (hxef::g_dataHandler) {
 			MeasureReference(true);
 		}
 	}
@@ -155,8 +158,8 @@ namespace WeaponWear
 				// An essential NPC's own weapon never wears, the rule
 				// ArmorEvents.h gives their own armor.
 				if (keeper && Equipped::Issued(*keeper, *weapon, a_stack.extra.get())) {
-					TraceLog::Npc::Line("wear", "{:s} [{:08X}] is their own and they are essential, so no wear",
-						RE::TESFullName::GetFullName(*weapon), weapon->formID);
+					Trace::Npc::Line("wear", "{:s} is their own and they are essential, so no wear",
+						Trace::Form{ weapon });
 					return false;
 				}
 
@@ -190,9 +193,8 @@ namespace WeaponWear
 		// queue, on a worker thread during play.
 		void PutAway(RE::TESObjectREFR& a_owner, RE::TESObjectWEAP& a_weapon)
 		{
-			auto*       actor = a_owner.As<RE::Actor>();
-			const auto* tasks = actor ? F4SE::GetTaskInterface() : nullptr;
-			if (!tasks) {
+			auto* actor = a_owner.As<RE::Actor>();
+			if (!actor) {
 				return;
 			}
 
@@ -201,7 +203,7 @@ namespace WeaponWear
 			// player to answer a prompt, so the weapon pointer is still valid.
 			const auto handle = actor->GetHandle();
 			auto*      weapon = &a_weapon;
-			tasks->AddTask([handle, weapon]() {
+			hxef::Events::Later([handle, weapon]() {
 				const auto owner = handle.get();
 				if (auto* holder = owner ? owner->As<RE::Actor>() : nullptr) {
 					PutAwayNow(*holder, *weapon);
@@ -243,15 +245,14 @@ namespace WeaponWear
 		equipment->UnequipObject(&a_owner, &instance, 1, nullptr, Equipped::ANY_STACK,
 			false, false, true, false, nullptr);
 
-		// The message is for the player. The setting's text ends in a 0 byte,
-		// so data() is safe to pass on.
+		// The message is for the player.
 		const auto message = BreakMessage();
 		if (&a_owner == RE::PlayerCharacter::GetSingleton() && !message.empty()) {
-			RE::SendHUDMessage::ShowHUDMessage(message.data(), nullptr, true, false);
+			hxef::Hud::Line(message, { .warning = false });
 		}
 
-		TraceLog::Line("wear", "{:s} [{:08X}] is worn out and has been put away",
-			RE::TESFullName::GetFullName(a_weapon), a_weapon.formID);
+		Trace::Line("wear", "{:s} is worn out and has been put away",
+			Trace::Form{ &a_weapon });
 	}
 
 	Worn WearCopy(RE::TESObjectREFR& a_owner, RE::TESObjectWEAP& a_weapon, const char* a_source, float a_scale, bool a_theirs,
@@ -265,7 +266,7 @@ namespace WeaponWear
 		// A split that leaves the health unchanged merges straight back, so
 		// only a change is worth reporting.
 		if (wear.moved && count > 1) {
-			TraceLog::For(a_theirs).Line("wear", "worn copy split off a stack of {:d}", count);
+			Trace::For(a_theirs).Line("wear", "worn copy split off a stack of {:d}", count);
 		}
 		return { count, wear.moved, wear.broke, std::move(written) };
 	}

@@ -16,8 +16,12 @@
 #include "UI/Hud/HudParts/HudParts.h"
 #include "UI/Repair/Columns/Columns.h"
 
+#include "hxef/Events.h"
+#include "hxef/Log.h"
+
 #include <atomic>
 #include <chrono>
+#include <cstdint>
 
 namespace Session
 {
@@ -33,14 +37,15 @@ namespace Session
 		// own loading screen opens before the main menu, so it closes at 1.
 		std::atomic<int> g_unmeasured{ 0 };
 
-		// The main menu opening drops the last session's readings too, since a coc
-		// from there starts a game with no load or new game message. A loading
-		// screen that opened after the main menu measures the load order again
-		// when it closes, unless a save load or new game came first. Every
-		// loading screen reads the scrap lists again as it closes, so wear
-		// follows an item a quest script added during play before the next bench
-		// visit, see Materials::ReadScrapLists. Queued, since the game sends this
-		// while it works on its menus.
+		// A loading screen that opened after the main menu measures the load
+		// order again when it closes, unless a save load or new game came
+		// first, since a coc from there starts a game with no load or new game
+		// message. Hxef Core says the main menu opened and drops the last
+		// session's readings through hxef::OnMainMenu, in 1 task queued after
+		// this sink's work. Every loading screen reads the scrap lists again as
+		// it closes, so wear follows an item a quest script added during play
+		// before the next bench visit, see Materials::ReadScrapLists. Queued,
+		// since the game sends this while it works on its menus.
 		class MainMenuSink : public RE::BSTEventSink<RE::MenuOpenCloseEvent>
 		{
 		public:
@@ -57,32 +62,21 @@ namespace Session
 					// Here, before any task runs, so a write's work queued in the
 					// game before is dropped.
 					ScriptEvents::Bump();
-					if (const auto* tasks = F4SE::GetTaskInterface()) {
-						tasks->AddTask([] {
-							REX::INFO("The main menu has opened.");
-							TraceLog::Mark("MAINMENU", "the main menu has opened");
-							ForgetPlay();
-						});
-					}
 				} else if (a_event.opening && a_event.menuName == RE::LoadingMenu::MENU_NAME) {
 					int menuOpened = 1;
 					g_unmeasured.compare_exchange_strong(menuOpened, 2);
 				} else if (int loadingOpened = 2; a_event.menuName == RE::LoadingMenu::MENU_NAME && g_unmeasured.compare_exchange_strong(loadingOpened, 0)) {
 					// Long after every data ready handler returned. A save load
 					// closes it after kPreLoadGame cleared the flag.
-					if (const auto* tasks = F4SE::GetTaskInterface()) {
-						tasks->AddTask([] {
-							REX::INFO("A loading screen closed with no save load or new game since the main menu opened, as after a coc from there, so NEC measures the load order again.");
-							TraceLog::Mark("COC", "a loading screen closed with no save load or new game since the main menu opened");
-							ArmorWear::MeasureModsAgain();
-							MeasureAgain();
-							WeaponWear::MeasureAgain();
-						});
-					}
+					hxef::Events::Later([] {
+						REX::INFO("A loading screen closed with no save load or new game since the main menu opened, as after a coc from there, so NEC measures the load order again.");
+						Trace::Mark("COC", "a loading screen closed with no save load or new game since the main menu opened");
+						ArmorWear::MeasureModsAgain();
+						MeasureAgain();
+						WeaponWear::MeasureAgain();
+					});
 				} else if (!a_event.opening && a_event.menuName == RE::LoadingMenu::MENU_NAME) {
-					if (const auto* tasks = F4SE::GetTaskInterface()) {
-						tasks->AddTask([] { Materials::ReadScrapLists(); });
-					}
+					hxef::Events::Later([] { Materials::ReadScrapLists(); });
 				}
 				return RE::BSEventNotifyControl::kContinue;
 			}
@@ -130,8 +124,7 @@ namespace Session
 		if (!moved.empty()) {
 			REX::INFO("Since NEC last measured the load order, another mod changed {:s}.", Text::List(moved, Text::Out::kLog));
 		}
-		const auto took = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start);
-		REX::DEBUG("Measured the recipes, crafting perks, leveled lists and characters again in {:d} ms.", took.count());
+		REX::DEBUG("Measured the recipes, crafting perks, leveled lists and characters again in {:d} ms.", static_cast<std::int64_t>(hxef::Log::MsSince(start)));
 	}
 
 	// -------------------------------------------------------------------
@@ -149,13 +142,9 @@ namespace Session
 	// from that menu needs the measure the sink runs.
 	void WatchMenus()
 	{
-		static bool registered = false;
-		if (auto* ui = RE::UI::GetSingleton(); ui && !registered) {
-			ui->RegisterSink<RE::MenuOpenCloseEvent>(new MainMenuSink());
-			registered = true;
-			if (ui->GetMenuOpen<RE::MainMenu>()) {
-				g_unmeasured = 1;
-			}
+		auto* ui = RE::UI::GetSingleton();
+		if (hxef::Events::WatchOnce<MainMenuSink>(ui) == hxef::Events::Watched::kNow && ui->GetMenuOpen<RE::MainMenu>()) {
+			g_unmeasured = 1;
 		}
 	}
 }

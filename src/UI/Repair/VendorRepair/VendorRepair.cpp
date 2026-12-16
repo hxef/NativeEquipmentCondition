@@ -1,7 +1,6 @@
 #include "UI/Repair/VendorRepair/VendorRepair.h"
 
 #include "Condition/Repair.h"
-#include "Core/CallPatch/CallPatch.h"
 #include "Core/ItemCards.h"
 #include "Core/Settings/Settings.h"
 #include "Core/Text/Text.h"
@@ -14,6 +13,9 @@
 #include "UI/Repair/VendorRepair/SignBack.h"
 #include "UI/Repair/VendorRepair/Stock.h"
 #include "UI/Repair/VendorRepair/Upkeep.h"
+
+#include "hxef/Events.h"
+#include "hxef/Patch/Patch.h"
 
 #include <cstdint>
 #include <format>
@@ -36,18 +38,18 @@ namespace VendorRepair
 		REL::Relocation<void (*)(RE::BarterMenu*, bool)>                             _UpdateList;
 		REL::Relocation<bool (*)(RE::BSInputEventUser*, const RE::InputEvent*)>      _ShouldHandleEvent;
 
-		// Whether each of the 4 places still runs, see CallPatch::PatchSlot,
+		// Whether each of the 4 places still runs, see hxef::Patch::PatchSlot,
 		// and the input place, which trader repairs work without. The messages
 		// and list hooks ask Runs, as those 2 places can wait for the screen's
 		// next open.
-		CallPatch::LinkBase g_messagesLink;
-		CallPatch::LinkBase g_keyLink;
-		CallPatch::LinkBase g_highlightLink;
-		CallPatch::LinkBase g_listLink;
-		CallPatch::LinkBase g_inputLink;
+		hxef::Patch::LinkBase g_messagesLink;
+		hxef::Patch::LinkBase g_keyLink;
+		hxef::Patch::LinkBase g_highlightLink;
+		hxef::Patch::LinkBase g_listLink;
+		hxef::Patch::LinkBase g_inputLink;
 
 		// Whether NEC saw this screen open. Not while barter messages or barter
-		// list waits for the screen's next open, see Core/CallPatch/MenuWait.h,
+		// list waits for the screen's next open, see WAIT_PLACES in Core/Places.cpp,
 		// since the screen may still hold the last one's state, so the other
 		// hooks give the vanilla result until then.
 		bool Seen()
@@ -165,7 +167,7 @@ namespace VendorRepair
 		{
 			if (g_keyLink.Live() && Seen() && a_event == HINT_EVENT && Offered(a_menu)) {
 				if (std::exchange(g_releaseJoined, false)) {
-					TraceLog::Line("menu", "REPAIR's key came up at {:s} after another button or a stick went down while it was held, so REPAIR opens nothing and the key goes on to the game",
+					Trace::Line("menu", "REPAIR's key came up at {:s} after another button or a stick went down while it was held, so REPAIR opens nothing and the key goes on to the game",
 						Trader(a_menu));
 				} else if (Press()) {
 					return true;
@@ -217,11 +219,8 @@ namespace VendorRepair
 			if (*a_message.type == RE::UI_MESSAGE_TYPE::kHide) {
 				Sign::Forget(a_menu);
 				Text::ForgetCurrency();
-				const auto* tasks = F4SE::GetTaskInterface();
 				for (const auto owed : TakeCardsOwed()) {
-					if (tasks) {
-						tasks->AddTask([owed] { ItemCards::Refresh(owed); });
-					}
+					hxef::Events::Later([owed] { ItemCards::Refresh(owed); });
 				}
 			}
 			return result;
@@ -248,15 +247,14 @@ namespace VendorRepair
 		private:
 			RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent& a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
 			{
-				const auto* tasks = F4SE::GetTaskInterface();
-				if (tasks && a_event.menuName == RE::MessageBoxMenu::MENU_NAME) {
-					tasks->AddTask([] {
+				if (a_event.menuName == RE::MessageBoxMenu::MENU_NAME) {
+					hxef::Events::Later([] {
 						if (auto* menu = OpenBarter(); menu && HighlightLive()) {
 							Refresh(menu);
 						}
 					});
-				} else if (tasks && !a_event.opening && a_event.menuName == RE::BarterMenu::MENU_NAME) {
-					tasks->AddTask([] { SignBack::ForgetOld(); });
+				} else if (!a_event.opening && a_event.menuName == RE::BarterMenu::MENU_NAME) {
+					hxef::Events::Later([] { SignBack::ForgetOld(); });
 				}
 				return RE::BSEventNotifyControl::kContinue;
 			}
@@ -272,11 +270,11 @@ namespace VendorRepair
 		const auto& menu = RE::BarterMenu::VTABLE[0];
 		const auto& input = RE::BarterMenu::VTABLE[1];
 
-		const auto messages = CallPatch::PatchSlot(menu, { 0x03, 0x03 }, ProcessMessageHk, "barter messages", Part::kNone, true, &g_messagesLink);
-		const auto key = CallPatch::PatchSlot(menu, { 0x0F, 0x0F }, OnButtonEventReleaseHk, "barter key", Part::kNone, true, &g_keyLink);
-		const auto highlight = CallPatch::PatchSlot(menu, { 0x1F, 0x1F }, UpdateItemPickpocketInfoHk, "barter highlight", Part::kNone, true,
+		const auto messages = hxef::Patch::PatchSlot(menu, { 0x03, 0x03 }, ProcessMessageHk, "barter messages", NO_PART, true, &g_messagesLink);
+		const auto key = hxef::Patch::PatchSlot(menu, { 0x0F, 0x0F }, OnButtonEventReleaseHk, "barter key", NO_PART, true, &g_keyLink);
+		const auto highlight = hxef::Patch::PatchSlot(menu, { 0x1F, 0x1F }, UpdateItemPickpocketInfoHk, "barter highlight", NO_PART, true,
 			&g_highlightLink);
-		const auto list = CallPatch::PatchSlot(menu, { 0x20, 0x20 }, UpdateListHk, "barter list", Part::kNone, true, &g_listLink);
+		const auto list = hxef::Patch::PatchSlot(menu, { 0x20, 0x20 }, UpdateListHk, "barter list", NO_PART, true, &g_listLink);
 		if (!messages || !key || !highlight || !list) {
 			return;
 		}
@@ -288,7 +286,7 @@ namespace VendorRepair
 
 		// Noted only when the 4 can go in. Trader repairs work without it, so
 		// another mod there turns nothing off, see Part::kTraderKeys.
-		_ShouldHandleEvent = CallPatch::PatchSlot(input, { 0x01, 0x01 }, ShouldHandleEventHk, "barter input", Part::kTraderKeys, true, &g_inputLink).value_or(0);
+		_ShouldHandleEvent = hxef::Patch::PatchSlot(input, { 0x01, 0x01 }, ShouldHandleEventHk, "barter input", Part::kTraderKeys, true, &g_inputLink).value_or(0);
 
 		// The same for the delete, which only the sign's panel and the sign
 		// the player moves need.
@@ -322,14 +320,9 @@ namespace VendorRepair
 
 	void Load()
 	{
-		// Once, since UI lasts as long as the game.
-		static bool registered = false;
-		auto*       ui = RE::UI::GetSingleton();
-		if (registered || !g_installed || !ui) {
-			return;
+		if (g_installed) {
+			hxef::Events::WatchOnce<BoxSink>(RE::UI::GetSingleton());
 		}
-		ui->RegisterSink<RE::MenuOpenCloseEvent>(new BoxSink());
-		registered = true;
 	}
 
 	bool HighlightLive()

@@ -1,11 +1,13 @@
 #include "UI/Hud/PickupBar/Look.h"
 
 #include "Condition/Condition.h"
-#include "Core/CallPatch/CallPatch.h"
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
 #include "Gameplay/FoodSpoil/FoodSpoil.h"
 #include "Gameplay/SpawnCondition/SpawnCondition.h"
+
+#include "hxef/Events.h"
+#include "hxef/Patch/Patch.h"
 
 #include <array>
 #include <cmath>
@@ -18,9 +20,9 @@ namespace PickupBar
 {
 	namespace
 	{
-		using CallPatch::AE;
-		using CallPatch::CallSite;
-		using CallPatch::OG;
+		using hxef::Patch::AE;
+		using hxef::Patch::CallSite;
+		using hxef::Patch::OG;
 
 		// -------------------------------------------------------------------
 		// Where the game builds the prompt
@@ -35,7 +37,7 @@ namespace PickupBar
 			{ AE{ 2222046, 0x370 }, OG{ 90433, 0x380 }, "pickup prompt state" },
 		};
 
-		std::array<CallPatch::Link<void(RE::HUDRolloverModel*)>, 1> g_lookLink;
+		std::array<hxef::Patch::Link<void(RE::HUDRolloverModel*)>, 1> g_lookLink;
 
 		// -------------------------------------------------------------------
 		// What the prompt's item reads
@@ -93,7 +95,7 @@ namespace PickupBar
 		void Keep(std::optional<Looked> a_looked)
 		{
 			if (a_looked) {
-				TraceLog::Line("cnd", "Pickup prompt shows {:s} at {:d}%", a_looked->name, a_looked->percent);
+				Trace::Line("cnd", "Pickup prompt shows {:s} at {:d}%", a_looked->name, a_looked->percent);
 			}
 			const std::scoped_lock l{ g_keptLock };
 			g_kept = std::move(a_looked);
@@ -105,11 +107,7 @@ namespace PickupBar
 		// percent from here while the prompt still shows it.
 		void QueueRoll(RE::ObjectRefHandle a_item)
 		{
-			const auto* tasks = F4SE::GetTaskInterface();
-			if (!tasks) {
-				return;
-			}
-			tasks->AddTask([a_item]() {
+			hxef::Events::Later([a_item]() {
 				const auto ref = a_item.get();
 				if (!ref || !SpawnCondition::RollOnLook(*ref)) {
 					return;
@@ -122,7 +120,7 @@ namespace PickupBar
 				if (g_kept && g_kept->item == a_item) {
 					g_kept->percent = reading->percent;
 					g_kept->tenths = reading->tenths;
-					TraceLog::Line("cnd", "Pickup prompt's {:s} rolled on the first look, now {:d}%", g_kept->name, reading->percent);
+					Trace::Line("cnd", "Pickup prompt's {:s} rolled on the first look, now {:d}%", g_kept->name, reading->percent);
 				}
 			});
 		}
@@ -159,8 +157,8 @@ namespace PickupBar
 
 	bool PatchLook()
 	{
-		const auto hooks = CallPatch::PerSite<std::size(LOOK_SITES)>([]<std::size_t I>() { return &LookHk; });
-		return CallPatch::PatchAll(LOOK_SITES, RE::ID::HUDRolloverModel::Update, hooks, g_lookLink,
+		const auto hooks = hxef::Patch::PerSite<std::size(LOOK_SITES)>([]<std::size_t I>() { return &LookHk; });
+		return hxef::Patch::PatchAll(LOOK_SITES, RE::ID::HUDRolloverModel::Update, hooks, g_lookLink,
 			       "The pickup prompt notes the condition of the item it shows") > 0;
 	}
 

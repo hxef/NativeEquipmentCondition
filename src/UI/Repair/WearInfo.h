@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 // srm wearinfo: the wear rate the item card shows, with each factor it is
 // made of, so a player can see why a weapon or a piece wears as it does. The

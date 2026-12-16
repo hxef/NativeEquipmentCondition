@@ -1,10 +1,11 @@
 #include "UI/Roles/Columns.h"
 
-#include "Core/IniText.h"
 #include "Core/TraceLog/TraceLog.h"
-#include "UI/Flash.h"
-#include "UI/MenuMovies.h"
 #include "UI/Roles/Conventions.h"
+
+#include "hxef/Flash.h"
+#include "hxef/Ini.h"
+#include "hxef/Movies.h"
 
 #include <array>
 #include <cmath>
@@ -44,7 +45,7 @@ namespace Roles
 		// throws for a name it lacks.
 		[[nodiscard]] std::optional<Value> ClassOf(Scaleform::GFx::Movie& a_movie, const char* a_name)
 		{
-			auto        domain = Flash::Domain(a_movie);
+			auto        domain = hxef::Flash::Domain(a_movie);
 			const Value name{ a_name };
 			Value       has;
 			if (!domain.IsObject() || !domain.Invoke("hasDefinition", &has, &name, 1) || !has.IsBoolean() || !has.GetBoolean()) {
@@ -67,9 +68,9 @@ namespace Roles
 				if (!settings) {
 					continue;
 				}
-				const auto config = Flash::Member(*settings, convention.list[0]);
-				const auto holder = Flash::Member(config, convention.list[1]);
-				if (!holder.IsObject() || !Flash::Member(holder, convention.list[2]).IsString()) {
+				const auto config = hxef::Flash::Member(*settings, convention.list[0]);
+				const auto holder = hxef::Flash::Member(config, convention.list[1]);
+				if (!holder.IsObject() || !hxef::Flash::Member(holder, convention.list[2]).IsString()) {
 					return Keys{ .shape = Shape::kOther, .settings = {}, .holder = {}, .convention = nullptr };
 				}
 				return Keys{ .shape = Shape::kFound, .settings = *settings, .holder = holder, .convention = &convention };
@@ -98,12 +99,10 @@ namespace Roles
 			return g_row;
 		}
 
-		// The movie's file name for a line, or a stand in when the game gives
-		// none.
+		// The movie's file name for a line, see Roles::MovieName.
 		[[nodiscard]] std::string_view NameOf(const Scaleform::GFx::Movie& a_movie)
 		{
-			const auto file = MenuMovies::FileOf(a_movie);
-			return file.empty() ? "a menu movie"sv : file;
+			return MovieName(hxef::Movies::FileOf(a_movie));
 		}
 
 		// -------------------------------------------------------------------
@@ -116,7 +115,7 @@ namespace Roles
 		{
 			while (true) {
 				const auto comma = a_list.find(',');
-				if (IniText::SameName(IniText::Trimmed(a_list.substr(0, comma)), a_row)) {
+				if (hxef::IniText::SameName(hxef::IniText::Trimmed(a_list.substr(0, comma)), a_row)) {
 					return true;
 				}
 				if (comma == std::string_view::npos) {
@@ -141,10 +140,10 @@ namespace Roles
 		{
 			constexpr double FALLBACK = 40.0;
 			const auto&      own = a_keys.convention->own;
-			const auto       fonts = Flash::Member(Flash::Member(a_keys.settings, a_keys.convention->list[0]), own.fonts[0]);
-			const auto       place = Flash::Member(a_keys.settings, own.place[0]);
-			const auto       pipboy = Flash::IsAnyNumber(place) && Flash::AsNumber(place) == Flash::Number(a_keys.settings, own.place[1], -1.0);
-			const auto       size = Flash::Number(fonts, pipboy ? own.fonts[1] : own.fonts[2]);
+			const auto       fonts = hxef::Flash::Member(hxef::Flash::Member(a_keys.settings, a_keys.convention->list[0]), own.fonts[0]);
+			const auto       place = hxef::Flash::Member(a_keys.settings, own.place[0]);
+			const auto       pipboy = hxef::Flash::IsAnyNumber(place) && hxef::Flash::AsNumber(place) == hxef::Flash::Number(a_keys.settings, own.place[1], -1.0);
+			const auto       size = hxef::Flash::Number(fonts, pipboy ? own.fonts[1] : own.fonts[2]);
 			return size > 0.0 && std::isfinite(size) ? std::round(40.0 / 21.0 * size * 0.75) : FALLBACK;
 		}
 
@@ -157,7 +156,7 @@ namespace Roles
 			{
 				const auto* convention = static_cast<const Conventions::Columns*>(a_params.userData);
 				if (a_params.retVal && convention) {
-					*a_params.retVal = Value(a_params.argCount > 0 && Flash::String(a_params.args[0], convention->own.key) == HeldRow());
+					*a_params.retVal = Value(a_params.argCount > 0 && hxef::Flash::String(a_params.args[0], convention->own.key) == HeldRow());
 				}
 			}
 		};
@@ -189,12 +188,12 @@ namespace Roles
 			// True when the stack has the cell and the copy is written.
 			static bool Copy(Value& a_cells, const std::string& a_from, const std::string& a_to)
 			{
-				const auto cell = Flash::Member(a_cells, a_from);
-				return !cell.IsUndefined() && Flash::Set(a_cells, a_to, cell);
+				const auto cell = hxef::Flash::Member(a_cells, a_from);
+				return !cell.IsUndefined() && hxef::Flash::Set(a_cells, a_to, cell);
 			}
 		};
 
-		// Each lives as long as the plugin, see Flash.h.
+		// Each lives as long as the plugin, see hxef/Flash.h.
 		SameKey g_sameKey;
 		Cells   g_cells;
 
@@ -220,8 +219,8 @@ namespace Roles
 			if (!core) {
 				return Own::kNone;
 			}
-			auto shared = Flash::Member(*core, own.instance);
-			auto columns = Flash::Member(shared, own.columns);
+			auto shared = hxef::Flash::Member(*core, own.instance);
+			auto columns = hxef::Flash::Member(shared, own.columns);
 			if (!shared.IsObject() || !columns.IsObject()) {
 				return Own::kRefused;
 			}
@@ -233,7 +232,7 @@ namespace Roles
 			Value test;
 			Value same;
 			a_movie.CreateFunction(&test, &g_sameKey, convention);
-			const auto held = columns.Invoke("filter", &same, &test, 1) ? Flash::Number(same, "length"sv, -1.0) : -1.0;
+			const auto held = columns.Invoke("filter", &same, &test, 1) ? hxef::Flash::Number(same, "length"sv, -1.0) : -1.0;
 			if (held != 0.0) {
 				return held > 0.0 ? Own::kHeld : Own::kRefused;
 			}
@@ -241,7 +240,7 @@ namespace Roles
 			const std::array args{ Value(a_row.c_str()), Value(a_row.c_str()), Value(Width(a_keys)) };
 			Value            column;
 			a_movie.CreateObject(&column, own.column, args.data(), static_cast<std::uint32_t>(args.size()));
-			if (!column.IsObject() || Flash::String(column, own.key) != a_row) {
+			if (!column.IsObject() || hxef::Flash::String(column, own.key) != a_row) {
 				return Own::kRefused;
 			}
 
@@ -268,7 +267,7 @@ namespace Roles
 		{
 			switch (a_own) {
 			case Own::kAdded:
-				TraceLog::Line("menu", "{:s}: list columns give {:s} a column of its own, beside the 3 they pick", NameOf(a_movie), a_row);
+				Trace::Line("menu", "{:s}: list columns give {:s} a column of its own, beside the 3 they pick", NameOf(a_movie), a_row);
 				break;
 			case Own::kNone:
 				Noted(a_movie, "list columns of their own"sv, "CND only joins the 3 columns its lists pick"sv);
@@ -300,16 +299,16 @@ namespace Roles
 					return;
 				}
 				const auto row = HeldRow();
-				const auto list = Flash::String(keys.holder, keys.convention->list[2]);
+				const auto list = hxef::Flash::String(keys.holder, keys.convention->list[2]);
 				const auto name = NameOf(*a_params.movie);
 				if (Names(list, row)) {
-					TraceLog::Line("menu", "{:s}: list columns already take {:s}", name, row);
+					Trace::Line("menu", "{:s}: list columns already take {:s}", name, row);
 				} else {
-					const auto joined = IniText::Trimmed(list).empty() ? row : list + "," + row;
-					if (!Flash::Set(keys.holder, keys.convention->list[2], Value(joined.c_str()))) {
+					const auto joined = hxef::IniText::Trimmed(list).empty() ? row : list + "," + row;
+					if (!hxef::Flash::Set(keys.holder, keys.convention->list[2], Value(joined.c_str()))) {
 						return;
 					}
-					TraceLog::Line("menu", "{:s}: list columns take {:s}", name, row);
+					Trace::Line("menu", "{:s}: list columns take {:s}", name, row);
 				}
 				Report(*a_params.movie, GiveOwn(*a_params.movie, keys, row), row);
 			}
@@ -330,18 +329,18 @@ namespace Roles
 				}
 				// Before the settings load, Loaded gives the first column.
 				auto keys = Find(*a_params.movie);
-				if (keys.shape != Shape::kFound || !Flash::Bool(keys.settings, keys.convention->own.ready)) {
+				if (keys.shape != Shape::kFound || !hxef::Flash::Bool(keys.settings, keys.convention->own.ready)) {
 					return;
 				}
 				const auto row = HeldRow();
-				if (!Names(Flash::String(keys.holder, keys.convention->list[2]), row)) {
+				if (!Names(hxef::Flash::String(keys.holder, keys.convention->list[2]), row)) {
 					return;
 				}
 				Report(*a_params.movie, GiveOwn(*a_params.movie, keys, row), row);
 			}
 		};
 
-		// Each lives as long as the plugin, see Flash.h.
+		// Each lives as long as the plugin, see hxef/Flash.h.
 		Loaded  g_loaded;
 		Changed g_changed;
 
@@ -353,14 +352,9 @@ namespace Roles
 			if (!ClassOf(a_movie, own.core)) {
 				return;
 			}
-			Value listener;
-			a_movie.CreateFunction(&listener, &g_changed);
-
 			// The page hears the event at the default priority 0 and the
 			// movie's own listener at -1, so 1 runs before both.
-			const std::array<Value, 4> args{ Value(own.remade), listener, Value(false), Value(std::int32_t{ 1 }) };
-			Value                      stage;
-			if (!a_movie.GetVariable(&stage, "_root.stage") || !stage.IsObject() || !stage.Invoke("addEventListener", args)) {
+			if (hxef::Flash::Listen(a_movie, g_changed, own.remade, nullptr, nullptr, 1) != hxef::Flash::Heard::kListening) {
 				Noted(a_movie, "stage to hear a new page on"sv, "a page loaded anew may leave CND to the 3 columns its lists pick"sv);
 			}
 		}
@@ -389,7 +383,7 @@ namespace Roles
 		Hold(a_row);
 		Value fn;
 		a_movie.CreateFunction(&fn, &g_loaded);
-		if (!Flash::Call(keys.settings, keys.convention->loaded, std::span{ &fn, std::size_t{ 1 } })) {
+		if (!hxef::Flash::Call(keys.settings, keys.convention->loaded, std::span{ &fn, std::size_t{ 1 } })) {
 			Noted(a_movie, "way to add a list column"sv, "its lists get no CND column"sv);
 			return false;
 		}

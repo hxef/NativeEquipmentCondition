@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 // A worn item is worth less, everywhere the game shows a price. The engine
 // reads the condition when it prices an item and raises anything below full

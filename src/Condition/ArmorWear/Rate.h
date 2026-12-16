@@ -1,7 +1,8 @@
 #pragma once
 
 #include "Condition/ArmorWear/ArmorWear.h"
-#include "Core/Plugin.h"
+
+#include "hxef/Plugin.h"
 
 // How fast a piece of armor wears, against the ordinary weapon of the load
 // order. Private to this folder.

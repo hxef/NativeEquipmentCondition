@@ -3,11 +3,12 @@
 #include "Condition/Condition.h"
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
-#include "UI/Flash.h"
 #include "UI/FridgeIcon.h"
 #include "UI/Hud/HudParts/Readout.h"
 #include "UI/Inventory/ItemCard/WearRateForms.h"
 #include "UI/Roles/Card.h"
+
+#include "hxef/Flash.h"
 
 #include <algorithm>
 #include <array>
@@ -78,18 +79,18 @@ namespace ItemCard
 			const auto labelLine = label.IsDisplayObject() ? FridgeIcon::LineOf(label) : std::nullopt;
 			const auto font = FontSize(a_field);
 			const auto own = Roles::BoundsIn(a_row, a_row);
-			auto       stage = Flash::StageBounds(a_row);
+			auto       stage = hxef::Flash::StageBounds(a_row);
 			if (!labelLine || !font || !own || !stage) {
 				return std::nullopt;
 			}
 
 			const auto nan = std::numeric_limits<double>::quiet_NaN();
-			const auto x = Flash::Number(a_field, "x"sv, nan);
-			const auto width = Flash::Number(a_field, "width"sv, nan);
-			const auto height = Flash::Number(a_field, "height"sv, nan);
-			const auto across = Flash::Number(a_field, "scaleX"sv, 1.0);
-			const auto down = Flash::Number(a_field, "scaleY"sv, 1.0);
-			const auto margin = Flash::FIELD_MARGIN;
+			const auto x = hxef::Flash::Number(a_field, "x"sv, nan);
+			const auto width = hxef::Flash::Number(a_field, "width"sv, nan);
+			const auto height = hxef::Flash::Number(a_field, "height"sv, nan);
+			const auto across = hxef::Flash::Number(a_field, "scaleX"sv, 1.0);
+			const auto down = hxef::Flash::Number(a_field, "scaleY"sv, 1.0);
+			const auto margin = hxef::Flash::FIELD_MARGIN;
 
 			Room room;
 			room.size = *font * down;
@@ -119,7 +120,7 @@ namespace ItemCard
 			room.height = std::min(a_line.height, height - 2.0 * margin * down);
 
 			// 1 pixel of the stage, the least any part of the meter is.
-			const auto pixels = Flash::Number(*stage, "width"sv, nan) / (own->right - own->left);
+			const auto pixels = hxef::Flash::Number(*stage, "width"sv, nan) / (own->right - own->left);
 			room.pixel = 1.0 / pixels;
 
 			const std::array numbers{ room.left, room.right, room.middle, room.height, room.pixel, room.size };
@@ -144,10 +145,6 @@ namespace ItemCard
 		// The meter's height at thickness 1, as a share of the number's line.
 		constexpr double METER_SHARE = 0.65;
 
-		// fItemCardBarThickness is held to these, as the MCM slider allows.
-		constexpr double LEAST_THICKNESS = 0.7;
-		constexpr double MOST_THICKNESS = 1.5;
-
 		// The meter is 14 parts high: frame 2, gap 1, fill 8, gap 1, frame 2.
 		constexpr double METER_PARTS = 14.0;
 		constexpr double FRAME_PARTS = 2.0;
@@ -163,15 +160,15 @@ namespace ItemCard
 		// object when the movie will not make one.
 		Value BarOf(Scaleform::GFx::Movie& a_movie, Value& a_row)
 		{
-			if (auto bar = Flash::Child(a_row, CONDITION_BAR_NAME); bar.IsDisplayObject()) {
+			if (auto bar = hxef::Flash::Child(a_row, CONDITION_BAR_NAME); bar.IsDisplayObject()) {
 				return bar;
 			}
 			Value bar;
 			a_movie.CreateObject(&bar, "flash.display.Sprite");
-			if (!bar.IsDisplayObject() || !Flash::Set(bar, "name"sv, Value(CONDITION_BAR_NAME)) || !a_row.Invoke("addChild", std::array{ bar })) {
+			if (!bar.IsDisplayObject() || !hxef::Flash::Set(bar, "name"sv, Value(CONDITION_BAR_NAME)) || !a_row.Invoke("addChild", std::array{ bar })) {
 				return {};
 			}
-			return Flash::Child(a_row, CONDITION_BAR_NAME);
+			return hxef::Flash::Child(a_row, CONDITION_BAR_NAME);
 		}
 
 		// Where the meter stands across its row's line, and its frame and gap.
@@ -187,7 +184,7 @@ namespace ItemCard
 		// The meter for a_room at the thickness the slider asks for now.
 		Meter Shape(const Room& a_room)
 		{
-			const auto thickness = HudParts::Readout::Held(Settings::fItemCardBarThickness, LEAST_THICKNESS, MOST_THICKNESS);
+			const auto thickness = Settings::fItemCardBarThickness.Held();
 			const auto high = std::min(std::max(METER_SHARE * a_room.height * thickness, LEAST_PIXELS * a_room.pixel), a_room.height);
 			const auto part = high / METER_PARTS;
 			const auto top = a_room.middle - high / 2.0;
@@ -274,7 +271,7 @@ namespace ItemCard
 	{
 		const auto movie = MovieName(a_movieFile);
 		auto       field = Roles::Card::NumberField(a_row);
-		const auto shown = Flash::Member(field, "text"sv);
+		const auto shown = hxef::Flash::Member(field, "text"sv);
 		const auto line = field.IsDisplayObject() && shown.IsString() ? FridgeIcon::LineOf(field) : std::nullopt;
 		const auto text = line ? std::string{ shown.GetString() } : std::string{};
 		auto       room = line ? Measure(a_movie, a_row, field, text, *line) : std::nullopt;
@@ -283,7 +280,7 @@ namespace ItemCard
 		}
 		const auto length = room ? room->right - room->left : std::numeric_limits<double>::quiet_NaN();
 		if (!room || !(length >= LEAST_LENGTH_PER_SIZE * room->size)) {
-			TraceLog::First("menu", "{:s} CND row has no room for a bar, {:.1f} across, and shows its number", movie, length);
+			Trace::First("menu", "{:s} CND row has no room for a bar, {:.1f} across, and shows its number", movie, length);
 			return false;
 		}
 
@@ -291,7 +288,7 @@ namespace ItemCard
 		// letters' colour. The number goes with its space, and the rate
 		// stays where it was, or the field empties where the rate has a
 		// cell of its own.
-		const auto tint = Flash::LetterTint(field);
+		const auto tint = hxef::Flash::LetterTint(field);
 		const auto still = HudParts::Readout::StillEnd(HudParts::Readout::Still::kLeftEnd, Settings::bItemCardBarFlipped.GetValue());
 		const auto fromRight = still == HudParts::Readout::Still::kRightEnd;
 		const auto meter = Shape(*room);
@@ -300,16 +297,16 @@ namespace ItemCard
 		auto       bar = BarOf(a_movie, a_row);
 		if (!bar.IsDisplayObject() || !Draw(bar, *room, meter, a_reading.tenths, mark, fromRight) || !WriteKeepingLook(field, rest)) {
 			if (bar.IsDisplayObject()) {
-				Flash::Set(bar, "visible"sv, Value(false));
+				hxef::Flash::Set(bar, "visible"sv, Value(false));
 			}
 			Roles::Noted(a_movie, "CND row's bar"sv, "CND shows its number"sv);
 			return false;
 		}
-		Flash::SetTint(bar, tint);
-		Flash::Set(bar, "visible"sv, Value(true));
+		hxef::Flash::SetTint(bar, tint);
+		hxef::Flash::Set(bar, "visible"sv, Value(true));
 
 		const auto percent = a_reading.tenths / Condition::TENTHS_PER_PERCENT;
-		TraceLog::First("menu", "{:s} CND row drawn as a bar {:.1f} across at {:d}%{:s}, {:.1f} high with a frame of {:.1f}, filled from the {:s}{:s}", movie,
+		Trace::First("menu", "{:s} CND row drawn as a bar {:.1f} across at {:d}%{:s}, {:.1f} high with a frame of {:.1f}, filled from the {:s}{:s}", movie,
 			length, percent, room->besideRate ? " beside the rate"sv : ""sv, meter.bottom - meter.top, meter.frame, fromRight ? "right"sv : "left"sv,
 			mark.at != 0 ? std::format(", marked at {:d}%", mark.at) : std::string{});
 		return true;

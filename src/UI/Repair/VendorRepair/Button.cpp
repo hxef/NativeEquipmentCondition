@@ -12,6 +12,9 @@
 #include "UI/Roles/Bars.h"
 #include "UI/Roles/Boxes.h"
 
+#include "hxef/Events.h"
+#include "hxef/Hud.h"
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -52,7 +55,7 @@ namespace VendorRepair
 		bool g_refused = false;
 
 		// The native function the button calls when clicked, which lives as
-		// long as the plugin, see Flash.h.
+		// long as the plugin, see hxef/Flash.h.
 		class Pressed final : public Scaleform::GFx::FunctionHandler
 		{
 		public:
@@ -60,10 +63,7 @@ namespace VendorRepair
 			{
 				// A click is handled inside the movie, where it is not safe to
 				// open another menu.
-				const auto* tasks = F4SE::GetTaskInterface();
-				if (tasks) {
-					tasks->AddTask([] { Press(); });
-				}
+				hxef::Events::Later([] { Press(); });
 			}
 		};
 
@@ -126,17 +126,17 @@ namespace VendorRepair
 		// sound.
 		void Refuse(const std::string& a_said)
 		{
-			RE::SendHUDMessage::ShowHUDMessage(a_said.c_str(), nullptr, true, true);
+			hxef::Hud::Line(a_said);
 			RE::UIUtils::PlayMenuSound(RepairPrompt::REFUSED_SOUND);
 		}
 
 		// Tells the trace log what the button does for a worn item under the
-		// highlight, once for each thing said, see TraceLog::First, so a row
+		// highlight, once for each thing said, see Trace::First, so a row
 		// passed over again and again is not written again. Silent while a box
 		// is up, where REPAIR is off whatever the trader repairs.
 		void Tell(RE::BarterMenu* a_menu, const Selection& a_selection, std::uint32_t a_ceiling, Stand a_stand)
 		{
-			if (!a_selection.Worn() || g_asking || !TraceLog::IsOpen() || BoxOpen()) {
+			if (!a_selection.Worn() || g_asking || !Trace::IsOpen() || BoxOpen()) {
 				return;
 			}
 
@@ -145,23 +145,23 @@ namespace VendorRepair
 			const auto trade = Named(a_selection.trade);
 			switch (a_stand) {
 			case Stand::kOff:
-				TraceLog::First("menu", "{:s} repairs no {:s}, so REPAIR stays off {:s} at {:s}%",
+				Trace::First("menu", "{:s} repairs no {:s}, so REPAIR stays off {:s} at {:s}%",
 					trader, trade, name, Condition::CardText(a_selection.tenths));
 				break;
 			case Stand::kPastCeiling:
-				TraceLog::First("menu", "{:s} greys REPAIR on {:s} at {:s}%, since they take {:s} no further than {:d}%",
+				Trace::First("menu", "{:s} greys REPAIR on {:s} at {:s}%, since they take {:s} no further than {:d}%",
 					trader, name, Condition::CardText(a_selection.tenths), trade, a_ceiling);
 				break;
 			case Stand::kTradePending:
-				TraceLog::First("menu", "{:s} greys REPAIR on {:s} at {:s}%, as {:s}, since a trade is pending",
+				Trace::First("menu", "{:s} greys REPAIR on {:s} at {:s}%, as {:s}, since a trade is pending",
 					trader, name, Condition::CardText(a_selection.tenths), trade);
 				break;
 			case Stand::kUnaffordable:
-				TraceLog::First("menu", "{:s} greys REPAIR on {:s} at {:s}%, as {:s}, since the player cannot pay the smallest step",
+				Trace::First("menu", "{:s} greys REPAIR on {:s} at {:s}%, as {:s}, since the player cannot pay the smallest step",
 					trader, name, Condition::CardText(a_selection.tenths), trade);
 				break;
 			case Stand::kLive:
-				TraceLog::First("menu", "{:s} shows REPAIR on {:s} at {:s}%, as {:s}, up to {:d}%",
+				Trace::First("menu", "{:s} shows REPAIR on {:s} at {:s}%, as {:s}, up to {:d}%",
 					trader, name, Condition::CardText(a_selection.tenths), trade, a_ceiling);
 				break;
 			}
@@ -232,7 +232,7 @@ namespace VendorRepair
 				return Wired::kOn;
 			}
 			if (Roles::Bars::Add(*bar, hint)) {
-				TraceLog::Line("menu", "{:s} offers REPAIR on the bar, keyed to {:s}",
+				Trace::Line("menu", "{:s} offers REPAIR on the bar, keyed to {:s}",
 					Trader(a_menu), HINT_EVENT);
 				return Wired::kOn;
 			}
@@ -328,14 +328,14 @@ namespace VendorRepair
 		}
 		if (Roles::Boxes::QuantityOpen(*menu)) {
 			RE::UIUtils::PlayMenuSound(RepairPrompt::REFUSED_SOUND);
-			TraceLog::Line("menu", "{:s} keeps REPAIR shut while the quantity box is open", Trader(menu));
+			Trace::Line("menu", "{:s} keeps REPAIR shut while the quantity box is open", Trader(menu));
 			return true;
 		}
 
 		if (stand == Stand::kPastCeiling) {
 			const auto said = Text::RepairCeiling(ceiling, selection.trade);
 			Refuse(said);
-			TraceLog::Line("menu", "{:s} can take {:s} no further than {:d}%, and it is at {:s}%, saying \"{:s}\"",
+			Trace::Line("menu", "{:s} can take {:s} no further than {:d}%, and it is at {:s}%, saying \"{:s}\"",
 				Trader(menu), selection.Name(), ceiling, Condition::CardText(selection.tenths), said);
 			return true;
 		}
@@ -343,18 +343,18 @@ namespace VendorRepair
 		if (stand == Stand::kTradePending) {
 			const auto said = Text::RepairTradePending();
 			Refuse(said);
-			TraceLog::Line("menu", "{:s} waits for the pending trade before repairing {:s} at {:s}%, saying \"{:s}\"",
+			Trace::Line("menu", "{:s} waits for the pending trade before repairing {:s} at {:s}%, saying \"{:s}\"",
 				Trader(menu), selection.Name(), Condition::CardText(selection.tenths), said);
 			return true;
 		}
 
-		TraceLog::Line("menu", "{:s} was asked to repair {:s} at {:s}%, as {:s}, and will go to {:d}%",
+		Trace::Line("menu", "{:s} was asked to repair {:s} at {:s}%, as {:s}, and will go to {:d}%",
 			Trader(menu), selection.Name(), Condition::CardText(selection.tenths), Named(selection.trade), ceiling);
 
 		if (stand == Stand::kUnaffordable) {
 			const auto said = Text::RepairUnaffordable();
 			Refuse(said);
-			TraceLog::Line("menu", "{:s} asked for more than the player has for {:s} at {:s}%, saying \"{:s}\"",
+			Trace::Line("menu", "{:s} asked for more than the player has for {:s} at {:s}%, saying \"{:s}\"",
 				Trader(menu), selection.Name(), Condition::CardText(selection.tenths), said);
 			return true;
 		}
@@ -370,18 +370,18 @@ namespace VendorRepair
 		// the buttons stop at the limit. Left out while the sign shows it, and
 		// said where the sign is switched off or has no room.
 		const auto over = Sign::Shown(menu) ? std::string{} : Text::RepairUpTo(ceiling, selection.trade);
-		TraceLog::Line("menu", "{:s} asks how far to repair {:s} at {:s}%, a stack of {:d}, worth {:d}, under \"{:s}\", offering {:s}",
+		Trace::Line("menu", "{:s} asks how far to repair {:s} at {:s}%, a stack of {:d}, worth {:d}, under \"{:s}\", offering {:s}",
 			Trader(menu), selection.Name(), Condition::CardText(selection.tenths), selection.count, selection.worth, over, spelled);
 
 		Hold(menu, true);
 		RepairPrompt::Ask(over, selection.Name(), selection.tenths, std::move(buttons),
 			[quotes, handle = selection.handle, stack = selection.stack](std::size_t a_index) {
 				const auto& quote = quotes[a_index];
-				TraceLog::Line("menu", "The repair was set to {:d}% for {:d} caps", quote.level, quote.price);
+				Trace::Line("menu", "The repair was set to {:d}% for {:d} caps", quote.level, quote.price);
 				Pay(quote, handle, stack);
 			},
 			[] {
-				TraceLog::Line("menu", "The repair was called off");
+				Trace::Line("menu", "The repair was called off");
 				Release();
 			});
 		return true;

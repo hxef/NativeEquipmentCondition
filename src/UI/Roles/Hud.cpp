@@ -1,7 +1,8 @@
 #include "UI/Roles/Hud.h"
 
-#include "UI/Flash.h"
 #include "UI/Roles/QuickRow.h"
+
+#include "hxef/Flash.h"
 
 #include <algorithm>
 #include <cmath>
@@ -21,8 +22,7 @@ namespace Roles::Hud
 		constexpr const char* METERS_NAME = "RightMeters_mc";
 		constexpr const char* COUNTER_NAME = "AmmoCount_mc";
 
-		// The "---" the counter draws between its 2 numbers, a child of the
-		// counter.
+		// The "---" the counter draws between its 2 numbers, a child of it.
 		constexpr const char* DIVIDER_NAME = "AmmoLineInstance";
 
 		// The field a quick container row draws its name in.
@@ -75,18 +75,18 @@ namespace Roles::Hud
 		{
 			const auto box = BoundsIn(a_field, a_space);
 			const auto own = box && !a_turned ? BoundsIn(a_field, a_field) : std::nullopt;
-			const auto line = own ? Flash::FirstLine(a_field) : std::nullopt;
+			const auto line = own ? hxef::Flash::FirstLine(a_field) : std::nullopt;
 			if (!line) {
 				return box;
 			}
 			const auto across = (box->right - box->left) / (own->right - own->left);
 			const auto down = (box->bottom - box->top) / (own->bottom - own->top);
-			const auto lines = Flash::Number(a_field, "numLines"sv) > 1.0;
-			const auto height = Flash::Number(a_field, "textHeight"sv);
-			const auto fills = (height + (2.0 * Flash::FIELD_MARGIN)) * down >= box->bottom - box->top - FILL_LEEWAY;
-			const auto inset = Flash::FIELD_MARGIN * across;
-			const auto lowest = fills ? box->top + ((lines ? Flash::FIELD_MARGIN + height : line->baseline) * down) :
-			                            box->bottom - ((Flash::FIELD_MARGIN + (lines ? 0.0 : line->descent)) * down);
+			const auto lines = hxef::Flash::Number(a_field, "numLines"sv) > 1.0;
+			const auto height = hxef::Flash::Number(a_field, "textHeight"sv);
+			const auto fills = (height + (2.0 * hxef::Flash::FIELD_MARGIN)) * down >= box->bottom - box->top - FILL_LEEWAY;
+			const auto inset = hxef::Flash::FIELD_MARGIN * across;
+			const auto lowest = fills ? box->top + ((lines ? hxef::Flash::FIELD_MARGIN + height : line->baseline) * down) :
+			                            box->bottom - ((hxef::Flash::FIELD_MARGIN + (lines ? 0.0 : line->descent)) * down);
 			const Box  text{ box->left + inset, box->top + (line->top * down), box->right - inset, lowest };
 			const auto fits = text.left <= text.right && text.top < text.bottom && text.bottom <= box->bottom;
 			return fits ? text : box;
@@ -101,22 +101,22 @@ namespace Roles::Hud
 		// counts as a clip.
 		[[nodiscard]] std::optional<Box> Drawn(Value& a_clip, Value& a_counter, const std::optional<Box>& a_frame, bool a_turned, int a_depth = WALK_DEPTH)
 		{
-			if (!(Flash::Opacity(a_clip) > 0.0)) {
+			if (!(hxef::Flash::Opacity(a_clip) > 0.0)) {
 				return std::nullopt;
 			}
-			const auto turned = a_turned || Flash::Number(a_clip, "rotation"sv) != 0.0;
-			const auto text = IsText(a_clip) && !Flash::IsAnyNumber(Flash::Member(a_clip, "numChildren"sv));
-			if (!text && a_depth > 0 && Flash::Number(a_clip, "numChildren"sv) > 0.0) {
+			const auto turned = a_turned || hxef::Flash::Number(a_clip, "rotation"sv) != 0.0;
+			const auto text = IsText(a_clip) && !hxef::Flash::IsAnyNumber(hxef::Flash::Member(a_clip, "numChildren"sv));
+			if (!text && a_depth > 0 && hxef::Flash::Number(a_clip, "numChildren"sv) > 0.0) {
 				std::optional<Box> pieces;
-				for (auto& child : Flash::Children(a_clip)) {
+				for (auto& child : hxef::Flash::Children(a_clip)) {
 					if (const auto own = Drawn(child, a_counter, a_frame, turned, a_depth - 1)) {
 						pieces = pieces ? pieces->With(*own) : *own;
 					}
 				}
 				return pieces;
 			}
-			const auto empty = text && Flash::String(a_clip, "text"sv).empty();
-			const auto box = !text || (empty && (Flash::Bool(a_clip, "background"sv) || Flash::Bool(a_clip, "border"sv))) ? BoundsIn(a_clip, a_counter) :
+			const auto empty = text && hxef::Flash::String(a_clip, "text"sv).empty();
+			const auto box = !text || (empty && (hxef::Flash::Bool(a_clip, "background"sv) || hxef::Flash::Bool(a_clip, "border"sv))) ? BoundsIn(a_clip, a_counter) :
 			                 (empty ? std::nullopt : TextBox(a_clip, a_counter, turned));
 			return box && (!a_frame || a_frame->Meets(*box)) ? box : std::nullopt;
 		}
@@ -129,8 +129,8 @@ namespace Roles::Hud
 	std::optional<Value> AmmoCounter(Scaleform::GFx::Movie& a_movie, const Value& a_inHud)
 	{
 		// A counter taken off the HUD keeps its path but has no parent.
-		const auto meters = Flash::Member(Flash::Member(a_inHud, "root"sv), METERS_NAME);
-		auto       counter = Flash::Member(meters, COUNTER_NAME);
+		const auto meters = hxef::Flash::Member(hxef::Flash::Member(a_inHud, "root"sv), METERS_NAME);
+		auto       counter = hxef::Flash::Member(meters, COUNTER_NAME);
 		Value      parent;
 		if (!counter.IsDisplayObject() || !counter.GetMember("parent"sv, &parent) || !parent.IsDisplayObject()) {
 			return std::nullopt;
@@ -153,7 +153,7 @@ namespace Roles::Hud
 		// NEC writes true only to give back the movie's own, so a true is the
 		// movie's own.
 		const auto shown = VisibleOf(divider).value_or(true) || a_ownVisible.value_or(false);
-		const auto alpha = Flash::Number(divider, "alpha"sv);
+		const auto alpha = hxef::Flash::Number(divider, "alpha"sv);
 		if (!shown || !(alpha > 0.0) || !InFrame(a_movie, divider)) {
 			return std::nullopt;
 		}
@@ -161,16 +161,16 @@ namespace Roles::Hud
 		// x, y and width are in the counter's units, width the bounds the
 		// divider takes there. Its bounds in its own units are its size
 		// before its scale and turn.
-		const Line place{ Flash::Number(divider, "x"sv), Flash::Number(divider, "y"sv), Flash::Number(divider, "width"sv) };
+		const Line place{ hxef::Flash::Number(divider, "x"sv), hxef::Flash::Number(divider, "y"sv), hxef::Flash::Number(divider, "width"sv) };
 		const auto box = BoundsIn(divider, a_counter);
 		const auto own = BoundsIn(divider, divider);
 		if (!std::isfinite(place.x) || !std::isfinite(place.y) || !std::isfinite(place.width) || place.width <= 0.0 || !box || !own) {
 			return std::nullopt;
 		}
 		constexpr double TWIPS_PER_PIXEL = 20.0;
-		const auto length = (own->right - own->left) * std::abs(Flash::Number(divider, "scaleX"sv));
-		const auto thick = std::round((own->bottom - own->top) * std::abs(Flash::Number(divider, "scaleY"sv)) * TWIPS_PER_PIXEL) / TWIPS_PER_PIXEL;
-		const auto turn = Flash::Number(divider, "rotation"sv);
+		const auto length = (own->right - own->left) * std::abs(hxef::Flash::Number(divider, "scaleX"sv));
+		const auto thick = std::round((own->bottom - own->top) * std::abs(hxef::Flash::Number(divider, "scaleY"sv)) * TWIPS_PER_PIXEL) / TWIPS_PER_PIXEL;
+		const auto turn = hxef::Flash::Number(divider, "rotation"sv);
 		if (!(length > 0.0) || !(thick > 0.0) || !std::isfinite(length) || !std::isfinite(thick) || !std::isfinite(turn)) {
 			return std::nullopt;
 		}
@@ -194,13 +194,13 @@ namespace Roles::Hud
 				a_ownVisible = *shown;
 			}
 			if (*shown) {
-				Flash::Set(divider, "visible"sv, Value(false));
+				hxef::Flash::Set(divider, "visible"sv, Value(false));
 			}
 			return;
 		}
 		if (a_ownVisible) {
 			if (*shown != *a_ownVisible) {
-				Flash::Set(divider, "visible"sv, Value(*a_ownVisible));
+				hxef::Flash::Set(divider, "visible"sv, Value(*a_ownVisible));
 			}
 			a_ownVisible.reset();
 		}
@@ -213,10 +213,10 @@ namespace Roles::Hud
 	std::vector<Part> Numbers(Value& a_counter)
 	{
 		std::vector<Part> numbers;
-		for (auto& child : Flash::Children(a_counter)) {
-			const auto box = IsText(child) ? TextBox(child, a_counter, Flash::Number(child, "rotation"sv) != 0.0) : std::nullopt;
+		for (auto& child : hxef::Flash::Children(a_counter)) {
+			const auto box = IsText(child) ? TextBox(child, a_counter, hxef::Flash::Number(child, "rotation"sv) != 0.0) : std::nullopt;
 			if (box) {
-				numbers.push_back(Part{ Flash::String(child, "name"sv), *box, Flash::Opacity(child) > 0.0 });
+				numbers.push_back(Part{ hxef::Flash::String(child, "name"sv), *box, hxef::Flash::Opacity(child) > 0.0 });
 			}
 		}
 		return numbers;
@@ -233,11 +233,11 @@ namespace Roles::Hud
 		// The counter and NEC's own readout are left out by name, as
 		// TextStart tells clips apart. A part beside a turned counter is
 		// turned against it.
-		const auto counter = Flash::String(a_counter, "name"sv);
-		const auto ours = Flash::String(a_ours, "name"sv);
-		const auto turned = Flash::Number(a_counter, "rotation"sv) != 0.0;
-		for (auto& child : Flash::Children(parent)) {
-			auto name = Flash::String(child, "name"sv);
+		const auto counter = hxef::Flash::String(a_counter, "name"sv);
+		const auto ours = hxef::Flash::String(a_ours, "name"sv);
+		const auto turned = hxef::Flash::Number(a_counter, "rotation"sv) != 0.0;
+		for (auto& child : hxef::Flash::Children(parent)) {
+			auto name = hxef::Flash::String(child, "name"sv);
 			if (name == counter || name == ours) {
 				continue;
 			}
@@ -251,8 +251,8 @@ namespace Roles::Hud
 	std::vector<Part> Inside(Value& a_counter, const std::optional<Box>& a_frame)
 	{
 		std::vector<Part> parts;
-		for (auto& child : Flash::Children(a_counter)) {
-			auto name = Flash::String(child, "name"sv);
+		for (auto& child : hxef::Flash::Children(a_counter)) {
+			auto name = hxef::Flash::String(child, "name"sv);
 			if (name == DIVIDER_NAME || IsText(child)) {
 				continue;
 			}
@@ -263,13 +263,13 @@ namespace Roles::Hud
 		return parts;
 	}
 
-	std::optional<Flash::Tint> DividerTint(Value& a_counter)
+	std::optional<hxef::Flash::Tint> DividerTint(Value& a_counter)
 	{
-		const auto counter = Flash::TintOf(a_counter);
+		const auto counter = hxef::Flash::TintOf(a_counter);
 		if (!counter) {
 			return std::nullopt;
 		}
-		const auto divider = Flash::TintOf(DividerOf(a_counter));
+		const auto divider = hxef::Flash::TintOf(DividerOf(a_counter));
 		return divider ? counter->Over(*divider) : *counter;
 	}
 
@@ -286,7 +286,7 @@ namespace Roles::Hud
 		// Where a text field's first line starts and ends, in its parent's
 		// units and without the margin, as TextEnd in Hud.h says. Nothing for
 		// a clip that is no text field, or that shows no text unless a_empty.
-		// It reads the line itself, since Flash::FirstLine adds the margin and
+		// It reads the line itself, since hxef::Flash::FirstLine adds the margin and
 		// drops a line with no height, which an empty name may have.
 		struct Span
 		{
@@ -303,8 +303,8 @@ namespace Roles::Hud
 				!a_field.Invoke("getLineMetrics", &metrics, &line, 1) || !metrics.IsObject()) {
 				return std::nullopt;
 			}
-			const auto start = Flash::Number(a_field, "x"sv) + Flash::Number(metrics, "x"sv);
-			const auto end = start + Flash::Number(metrics, "width"sv);
+			const auto start = hxef::Flash::Number(a_field, "x"sv) + hxef::Flash::Number(metrics, "x"sv);
+			const auto end = start + hxef::Flash::Number(metrics, "width"sv);
 			if (!std::isfinite(start) || !std::isfinite(end)) {
 				return std::nullopt;
 			}
@@ -313,16 +313,16 @@ namespace Roles::Hud
 
 		[[nodiscard]] bool Shows(const Value& a_clip)
 		{
-			return a_clip.IsDisplayObject() && Flash::Opacity(a_clip) > 0.0;
+			return a_clip.IsDisplayObject() && hxef::Flash::Opacity(a_clip) > 0.0;
 		}
 
 		// A clip's right edge in a_space's units. One that holds others goes by
 		// its shown children, since it may keep hidden ones of other widths.
 		[[nodiscard]] std::optional<double> RightEdge(Value& a_clip, Value& a_space)
 		{
-			if (Flash::Number(a_clip, "numChildren"sv) > 0.0) {
+			if (hxef::Flash::Number(a_clip, "numChildren"sv) > 0.0) {
 				std::optional<double> right;
-				for (auto& child : Flash::Children(a_clip)) {
+				for (auto& child : hxef::Flash::Children(a_clip)) {
 					const auto edge = Shows(child) ? RightEdge(child, a_space) : std::nullopt;
 					if (edge) {
 						right = std::max(right.value_or(*edge), *edge);
@@ -334,7 +334,7 @@ namespace Roles::Hud
 			if (!a_clip.IsDisplayObject() || !a_clip.Invoke("getBounds", &bounds, &a_space, 1) || !bounds.IsObject()) {
 				return std::nullopt;
 			}
-			const auto right = Flash::Number(bounds, "x"sv) + Flash::Number(bounds, "width"sv);
+			const auto right = hxef::Flash::Number(bounds, "x"sv) + hxef::Flash::Number(bounds, "width"sv);
 			return std::isfinite(right) ? std::optional{ right } : std::nullopt;
 		}
 	}
@@ -343,18 +343,18 @@ namespace Roles::Hud
 	{
 		std::optional<double> end;
 		auto                  others = false;
-		for (auto& child : Flash::Children(a_row)) {
+		for (auto& child : hxef::Flash::Children(a_row)) {
 			const auto span = QuickRow::OfName(a_row, child) ? SpanOf(child) : std::nullopt;
 			if (span && OnScreen(a_movie, child)) {
 				end = std::max(end.value_or(span->end), span->end);
-				others = others || Flash::String(child, "name"sv) != NAME_FIELD;
+				others = others || hxef::Flash::String(child, "name"sv) != NAME_FIELD;
 			}
 		}
 
 		// An item with an empty name still ends where vanilla's name field
 		// puts its empty line.
 		if (!end) {
-			auto       field = Flash::Child(a_row, NAME_FIELD);
+			auto       field = hxef::Flash::Child(a_row, NAME_FIELD);
 			const auto span = SpanOf(field, true);
 			if (span && OnScreen(a_movie, field)) {
 				end = span->end;
@@ -379,11 +379,11 @@ namespace Roles::Hud
 
 		// Children are told apart by name, since a Value cannot say whether
 		// it holds the same clip as another.
-		const auto name = Flash::String(a_name, "name"sv);
-		const auto ours = Flash::String(a_ours, "name"sv);
+		const auto name = hxef::Flash::String(a_name, "name"sv);
+		const auto ours = hxef::Flash::String(a_ours, "name"sv);
 		Start      start{ span->start, {} };
-		for (auto& child : Flash::Children(a_row)) {
-			const auto own = Flash::String(child, "name"sv);
+		for (auto& child : hxef::Flash::Children(a_row)) {
+			const auto own = hxef::Flash::String(child, "name"sv);
 			if (!Shows(child) || own == name || own == ours) {
 				continue;
 			}

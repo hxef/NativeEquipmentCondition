@@ -8,6 +8,8 @@
 #include "Papyrus/Papyrus.h"
 #include "Papyrus/Waiting.h"
 
+#include "hxef/Scripts.h"
+
 #include <array>
 #include <atomic>
 #include <chrono>
@@ -200,17 +202,16 @@ namespace Papyrus
 		void Dispatch(const Note& a_note, const Raise& a_raise, bool a_late, const std::vector<Registration>& a_to)
 		{
 			const auto event = NAMES[static_cast<std::size_t>(a_note.kind)];
-			TraceLog::Papyrus::Begin("EVENT", "{:s}", Header(a_note, a_raise));
+			Trace::Papyrus::Begin("EVENT", "{:s}", Header(a_note, a_raise));
 			if (a_late) {
-				TraceLog::Papyrus::Line("busy", "{:08X} stayed busy for {:d} tries, so the item goes as None", a_note.holder, a_note.tries);
+				Trace::Papyrus::Line("busy", "{:08X} stayed busy for {:d} tries, so the item goes as None", a_note.holder, a_note.tries);
 				Log::WarnFor(event, Log::Warning::kEventBusy, std::format("{:08X}", a_note.holder));
 			} else if (a_raise.item == "none" && a_note.kind != Kind::kFoodSpoiled) {
-				TraceLog::Papyrus::Line("gone", "item=none");
+				Trace::Papyrus::Line("gone", "item=none");
 			}
-			const auto* game = RE::GameVM::GetSingleton();
-			const auto  vm = game ? game->GetVM() : nullptr;
+			const auto vm = hxef::Scripts::Vm();
 			if (!vm) {
-				TraceLog::Papyrus::Line("drop", "no script VM");
+				Trace::Papyrus::Line("drop", "no script VM");
 				return;
 			}
 			std::string reached;
@@ -230,7 +231,7 @@ namespace Papyrus
 					queued = vm->DispatchMethodCall(object, to.callback.c_str(), arguments.get(),
 						RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor>{});
 				}
-				TraceLog::Papyrus::Line("reach", "{:s}.{:s} handle=0x{:016X} queued={:s}{:s}", to.script, to.callback, to.handle,
+				Trace::Papyrus::Line("reach", "{:s}.{:s} handle=0x{:016X} queued={:s}{:s}", to.script, to.callback, to.handle,
 					queued ? "true" : "false", object ? "" : ", the script is not bound to its handle");
 				if (queued) {
 					std::format_to(std::back_inserter(reached), "{:s}{:s}.{:s}", reached.empty() ? "" : ", ", to.script, to.callback);
@@ -265,7 +266,7 @@ namespace Papyrus
 			if (notes.empty() && a_works == 0) {
 				return;
 			}
-			TraceLog::Papyrus::Begin("DRAIN", "notes={:d} works={:d} from={:s}", notes.size(), a_works,
+			Trace::Papyrus::Begin("DRAIN", "notes={:d} works={:d} from={:s}", notes.size(), a_works,
 				a_from == From::kSave ? "presave" : "task");
 
 			const auto          game = ScriptEvents::Game();
@@ -277,8 +278,8 @@ namespace Papyrus
 				// A load or a new game began while this ran: the rest belong
 				// to the game before.
 				if (note.game != game || ScriptEvents::Game() != game) {
-					TraceLog::Papyrus::Begin("EVENT", "{:s}", Head(note));
-					TraceLog::Papyrus::Line("old", "from the last game");
+					Trace::Papyrus::Begin("EVENT", "{:s}", Head(note));
+					Trace::Papyrus::Line("old", "from the last game");
 					continue;
 				}
 				// A change too small to show in a percent is no change.
@@ -287,8 +288,8 @@ namespace Papyrus
 				}
 				const auto& to = listeners.Of(note.kind);
 				if (to.empty()) {
-					TraceLog::Papyrus::Begin("EVENT", "{:s}", Head(note));
-					TraceLog::Papyrus::Line("drop", "no registration");
+					Trace::Papyrus::Begin("EVENT", "{:s}", Head(note));
+					Trace::Papyrus::Line("drop", "no registration");
 					continue;
 				}
 				// Events of 1 holder keep their order, so once its inventory
@@ -303,8 +304,8 @@ namespace Papyrus
 						note.dropAt = now + MOST_WAIT;
 					}
 					busy.insert(note.holder);
-					TraceLog::Papyrus::Begin("EVENT", "{:s}", Head(note));
-					TraceLog::Papyrus::Line("busy", "tries={:d}", note.tries);
+					Trace::Papyrus::Begin("EVENT", "{:s}", Head(note));
+					Trace::Papyrus::Line("busy", "tries={:d}", note.tries);
 					back.push_back(std::move(note));
 					continue;
 				}

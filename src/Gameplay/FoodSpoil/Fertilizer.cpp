@@ -1,10 +1,14 @@
 #include "Gameplay/FoodSpoil/Food.h"
 
-#include "Core/CallPatch/CallPatch.h"
 #include "Core/Settings/Settings.h"
 #include "Core/Text/Text.h"
 #include "Core/TraceLog/TraceLog.h"
 #include "Gameplay/FoodSpoil/Stamp.h"
+
+#include "hxef/Forms.h"
+#include "hxef/Hud.h"
+#include "hxef/Patch/Patch.h"
+#include "hxef/Vanilla.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -23,19 +27,16 @@ namespace FoodSpoil
 		using Params = Scaleform::GFx::FunctionHandler::Params;
 		using Call = RE::ExamineMenu::CodeObjectFunction;
 
-		// The most spoiled food 1 Fertilizer may cost, see iSpoiledPerFertilizer.
-		constexpr std::int32_t MOST_NEEDED = 20;
-
 		// c_Fertilizer in Fallout4.esm, the component recipes ask for. A
 		// component keeps no editor ID in memory, so it goes by its ID. Its
 		// scrap item is 1 loose Fertilizer, the one settlement brahmin make.
 		constexpr RE::TESFormID FERTILIZER = 0x05A0C7;
 
-		CallPatch::Held                                                g_fertilizer;
-		CallPatch::Link<void (*)(RE::ExamineMenu*, const Params&)>     g_registerLink;
-		CallPatch::Link<void (*)(RE::ExamineMenu*)>                    g_choicesLink;
-		CallPatch::Link<bool (*)(RE::ExamineMenu*)>                    g_tryLink;
-		CallPatch::Link<void (*)(RE::ExamineMenu*, bool)>              g_buildLink;
+		hxef::Patch::Held                                            g_fertilizer;
+		hxef::Patch::Link<void (*)(RE::ExamineMenu*, const Params&)> g_registerLink;
+		hxef::Patch::Link<void (*)(RE::ExamineMenu*)>                g_choicesLink;
+		hxef::Patch::Link<bool (*)(RE::ExamineMenu*)>                g_tryLink;
+		hxef::Patch::Link<void (*)(RE::ExamineMenu*, bool)>          g_buildLink;
 		REL::Relocation<void (*)(RE::ExamineMenu*, const Params&)>     _RegisterMenuComponents;
 		REL::Relocation<void (*)(RE::ExamineMenu*)>                    _UpdateModChoiceList;
 		REL::Relocation<bool (*)(RE::ExamineMenu*)>                    _TryCreate;
@@ -75,17 +76,17 @@ namespace FoodSpoil
 			return *recipe;
 		}
 
-		// iSpoiledPerFertilizer kept from 0 to MOST_NEEDED.
+		// iSpoiledPerFertilizer kept to its ends.
 		std::uint32_t Needed()
 		{
-			return static_cast<std::uint32_t>(std::clamp(Settings::iSpoiledPerFertilizer.GetValue(), 0, MOST_NEEDED));
+			return static_cast<std::uint32_t>(Settings::iSpoiledPerFertilizer.Held());
 		}
 
 		// The loose Fertilizer the row makes, read each time so a mod that
 		// gives c_Fertilizer another scrap item is followed.
 		RE::TESObjectMISC* FertilizerItem()
 		{
-			const auto* component = g_dataHandler ? g_dataHandler->LookupForm<RE::BGSComponent>(FERTILIZER, "Fallout4.esm") : nullptr;
+			const auto* component = hxef::FormIn<RE::BGSComponent>(FERTILIZER, hxef::Vanilla::MASTER);
 			return component ? component->scrapItem : nullptr;
 		}
 
@@ -124,7 +125,7 @@ namespace FoodSpoil
 
 		// NecRow, for the hook of the set handing on through a_link. It asks
 		// the set first, so a set that waits sees the hook run.
-		bool OnRow(RE::ExamineMenu* a_menu, const CallPatch::LinkBase& a_link)
+		bool OnRow(RE::ExamineMenu* a_menu, const hxef::Patch::LinkBase& a_link)
 		{
 			static_cast<void>(g_fertilizer.Runs(a_link));
 			return NecRow(a_menu);
@@ -196,12 +197,10 @@ namespace FoodSpoil
 		void Refuse(std::uint32_t a_have)
 		{
 			RE::UIUtils::PlayMenuSound("UIMenuCancel");
-			auto*       settings = RE::GameSettingCollection::GetSingleton();
-			const auto* message = settings ? settings->GetSetting("sCannotBuildMessage"sv) : nullptr;
-			if (message) {
-				RE::SendHUDMessage::ShowHUDMessage(message->GetString().data(), nullptr, true, true);
+			if (const auto* message = hxef::Vanilla::GameSetting("sCannotBuildMessage"sv, RE::Setting::SETTING_TYPE::kString)) {
+				hxef::Hud::Line(message->GetString());
 			}
-			TraceLog::Line("food", "Fertilizer refused with {:d} spoiled food in reach of {:d}", a_have, Needed());
+			Trace::Line("food", "Fertilizer refused with {:d} spoiled food in reach of {:d}", a_have, Needed());
 		}
 
 		// Takes the spoiled pieces 1 Fertilizer costs from what the bench
@@ -233,7 +232,7 @@ namespace FoodSpoil
 				if (std::ranges::find(taken, stack.food) == taken.end()) {
 					taken.push_back(stack.food);
 				}
-				if (TraceLog::IsOpen()) {
+				if (Trace::IsOpen()) {
 					said += std::format("{:s}{:d} {:s}", said.empty() ? "" : ", ", count, RE::TESFullName::GetFullName(*stack.food));
 				}
 			}
@@ -244,8 +243,7 @@ namespace FoodSpoil
 			for (auto* food : taken) {
 				a_menu.QueueCraftingComponent(food);
 			}
-			auto* store = RE::TESForm::GetFormByEditorID<RE::BGSDefaultObject>("CraftingLoopSound_Chemlab_DO");
-			if (auto* loop = store ? store->GetForm<RE::BGSSoundDescriptorForm>() : nullptr) {
+			if (auto* loop = hxef::Forms::DefaultForm<RE::BGSSoundDescriptorForm>("CraftingLoopSound_Chemlab_DO")) {
 				a_menu.PlayCraftSound(loop);
 			}
 
@@ -256,7 +254,7 @@ namespace FoodSpoil
 			_UpdateModChoiceList(&a_menu);
 			Grey(a_menu);
 			ShowNeed(a_menu);
-			TraceLog::Line("food", "Fertilizer [{:08X}] made from {:s}, {:d} spoiled food left in reach", fertilizer->GetFormID(),
+			Trace::Line("food", "Fertilizer [{:08X}] made from {:s}, {:d} spoiled food left in reach", fertilizer->GetFormID(),
 				said.empty() ? "nothing"sv : std::string_view{ said }, have - (Needed() - owed));
 		}
 
@@ -274,14 +272,14 @@ namespace FoodSpoil
 				return;
 			}
 			if (Needed() == 0) {
-				TraceLog::Line("food", "No Fertilizer row: iSpoiledPerFertilizer is 0");
+				Trace::Line("food", "No Fertilizer row: iSpoiledPerFertilizer is 0");
 				return;
 			}
 			auto&      menu = static_cast<RE::CookingMenu&>(*a_menu);
 			auto*      fertilizer = FertilizerItem();
 			const auto category = UtilityIndex(menu);
 			if (!fertilizer || !category) {
-				TraceLog::Line("food", "No Fertilizer row: {:s}", fertilizer ? "no recipe here is in Utility" : "Fallout4.esm has no c_Fertilizer");
+				Trace::Line("food", "No Fertilizer row: {:s}", fertilizer ? "no recipe here is in Utility" : "Fallout4.esm has no c_Fertilizer");
 				return;
 			}
 			auto& recipe = Recipe();
@@ -361,16 +359,16 @@ namespace FoodSpoil
 		{
 			// All or none: a row the game builds itself would pay experience and
 			// hand out Fertilizer for nothing.
-			const CallPatch::Together fertilizer{ a_group };
-			_RegisterMenuComponents = CallPatch::PatchSlot(menu, { 0x39, 0x39 }, RegisterHk, "fertilizer row", Part::kNone, true,
+			const hxef::Patch::Together fertilizer{ a_group };
+			_RegisterMenuComponents = hxef::Patch::PatchSlot(menu, { 0x39, 0x39 }, RegisterHk, "fertilizer row", NO_PART, true,
 				&g_registerLink)
 			                              .value_or(0);
-			_UpdateModChoiceList = CallPatch::PatchSlot(menu, { 0x3F, 0x3F }, UpdateChoicesHk, "fertilizer grey", Part::kNone, true,
+			_UpdateModChoiceList = hxef::Patch::PatchSlot(menu, { 0x3F, 0x3F }, UpdateChoicesHk, "fertilizer grey", NO_PART, true,
 				&g_choicesLink)
 			                           .value_or(0);
-			_TryCreate = CallPatch::PatchSlot(menu, { 0x1B, 0x1B }, TryCreateHk, "fertilizer refusal", Part::kNone, true, &g_tryLink)
+			_TryCreate = hxef::Patch::PatchSlot(menu, { 0x1B, 0x1B }, TryCreateHk, "fertilizer refusal", NO_PART, true, &g_tryLink)
 			                 .value_or(0);
-			_BuildConfirmed = CallPatch::PatchSlot(menu, { 0x17, 0x17 }, BuildHk, "fertilizer build", Part::kNone, true, &g_buildLink)
+			_BuildConfirmed = hxef::Patch::PatchSlot(menu, { 0x17, 0x17 }, BuildHk, "fertilizer build", NO_PART, true, &g_buildLink)
 			                      .value_or(0);
 			g_fertilizer = fertilizer.Set();
 		}
@@ -379,7 +377,7 @@ namespace FoodSpoil
 		// Part::kFertilizerNeeds. A call that skips NEC lights BUILD on NEC's
 		// row and leaves its needs blank, but the refusal still stops a build
 		// with too little spoiled food.
-		_Call = CallPatch::PatchSlot(menu, { 0x01, 0x01 }, CallHk, "fertilizer calls", Part::kFertilizerNeeds).value_or(0);
+		_Call = hxef::Patch::PatchSlot(menu, { 0x01, 0x01 }, CallHk, "fertilizer calls", Part::kFertilizerNeeds).value_or(0);
 	}
 
 	std::string FertilizerSentence()

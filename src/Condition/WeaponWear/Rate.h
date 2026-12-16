@@ -1,7 +1,8 @@
 #pragma once
 
 #include "Condition/WeaponWear/WeaponWear.h"
-#include "Core/Plugin.h"
+
+#include "hxef/Plugin.h"
 
 // How fast a weapon wears, against the ordinary weapon of its damage type in
 // the load order.

@@ -3,12 +3,14 @@
 #include "Condition/Condition.h"
 #include "Condition/Equipped.h"
 #include "Condition/WeaponWear/WeaponWear.h"
-#include "Core/CallPatch/CallPatch.h"
 #include "Core/TraceLog/TraceLog.h"
 #include "Gameplay/Aim/Aim.h"
 #include "Gameplay/FireRate/FireRate.h"
 #include "Gameplay/Jam.h"
 #include "Gameplay/WeaponEvents/Hits.h"
+
+#include "hxef/Events.h"
+#include "hxef/Patch/Patch.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -20,9 +22,9 @@ namespace WeaponEvents
 	{
 		// The one call to TESObjectWEAP::Fire inside WeaponFireHandler::Handle,
 		// the function the weaponFire animation event runs. See FireHk.
-		constexpr CallPatch::CallSite FIRE_SITE{ CallPatch::AE{ 2235360, 0x11D }, CallPatch::OG{ 1240981, 0x111 }, "fire" };
+		constexpr hxef::Patch::CallSite FIRE_SITE{ hxef::Patch::AE{ 2235360, 0x11D }, hxef::Patch::OG{ 1240981, 0x111 }, "fire" };
 
-		CallPatch::Link<void(const RE::BGSObjectInstanceT<RE::TESObjectWEAP>*, RE::TESObjectREFR*, std::uint32_t, RE::TESAmmo*, RE::AlchemyItem*)> g_fire;
+		hxef::Patch::Link<void(const RE::BGSObjectInstanceT<RE::TESObjectWEAP>*, RE::TESObjectREFR*, std::uint32_t, RE::TESAmmo*, RE::AlchemyItem*)> g_fire;
 
 		// A shot that wears while Fire sends it on its way. Power is what its
 		// rounds carry between them, see ShotSink.
@@ -75,7 +77,7 @@ namespace WeaponEvents
 		{
 			const auto power = a_shot.sent ? a_shot.power : 1.0F;
 			if (power <= 0.0F) {
-				TraceLog::For(a_theirs).Line("wear", "the shot left with no power, so no wear");
+				Trace::For(a_theirs).Line("wear", "the shot left with no power, so no wear");
 				return;
 			}
 			if (a_theirs) {
@@ -121,12 +123,12 @@ namespace WeaponEvents
 
 				// Every shot opens a block in the trace log, so its wear, its
 				// damage and its hits read as one event.
-				const auto name = RE::TESFullName::GetFullName(weapon);
-				const auto tag = weapon.IsThrownWeapon() ? "THROW"sv : "SHOT"sv;
+				const Trace::Form name{ &weapon };
+				const auto        tag = weapon.IsThrownWeapon() ? "THROW"sv : "SHOT"sv;
 				if (why) {
-					TraceLog::Begin(tag, "{:s} [{:08X}], no wear, {:s}", name, weapon.formID, why);
+					Trace::Begin(tag, "{:s}, no wear, {:s}", name, why);
 				} else {
-					TraceLog::Begin(tag, "{:s} [{:08X}]", name, weapon.formID);
+					Trace::Begin(tag, "{:s}", name);
 
 					// 1 reading serves the jam and the spread. A jammed shot
 					// never reaches the engine, so it costs no wear.
@@ -144,8 +146,8 @@ namespace WeaponEvents
 				// it opens a block in the NPC log. A weapon with no condition
 				// is passed over.
 				auto& weapon = static_cast<RE::TESObjectWEAP&>(*object);
-				TraceLog::Npc::Begin("SHOT"sv, "{:s} with {:s} [{:08X}]", TraceLog::Who{ a_source },
-					RE::TESFullName::GetFullName(weapon), weapon.formID);
+				Trace::Npc::Begin("SHOT"sv, "{:s} with {:s}", Trace::Who{ a_source },
+					Trace::Form{ &weapon });
 
 				// It fires at that condition too, so 1 reading here, ahead of
 				// Fire, serves the pace and its sound, see FireRate.h, and the
@@ -190,20 +192,15 @@ namespace WeaponEvents
 		// game, and a second sink would count every round twice.
 		void RegisterShotSink()
 		{
-			static bool registered = false;
-			if (registered) {
-				return;
+			if (hxef::Events::WatchOnce<ShotSink>(RE::WeaponFiredEvent::GetEventSource()) == hxef::Events::Watched::kNow) {
+				REX::INFO("A gun wears by the power each shot leaves with, so a tap of a Gauss rifle costs less than a full charge.");
 			}
-
-			RE::WeaponFiredEvent::GetEventSource()->RegisterSink(new ShotSink());
-			registered = true;
-			REX::INFO("A gun wears by the power each shot leaves with, so a tap of a Gauss rifle costs less than a full charge.");
 		}
 	}
 
 	void Install()
 	{
-		if (CallPatch::PatchCall(FIRE_SITE, RE::ID::TESObjectWEAP::Fire, reinterpret_cast<std::uintptr_t>(&FireHk), g_fire)) {
+		if (hxef::Patch::PatchCall(FIRE_SITE, RE::ID::TESObjectWEAP::Fire, reinterpret_cast<std::uintptr_t>(&FireHk), g_fire)) {
 			REX::INFO("Guns wear down with every shot the game fires.");
 		} else {
 			REX::WARN("Guns will not wear down when fired.");

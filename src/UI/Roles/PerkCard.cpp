@@ -1,7 +1,8 @@
 #include "UI/Roles/PerkCard.h"
 
-#include "UI/Flash.h"
 #include "UI/Roles/Conventions.h"
+
+#include "hxef/Flash.h"
 
 #include <array>
 #include <cmath>
@@ -50,7 +51,7 @@ namespace Roles::PerkCard
 	{
 		Value field;
 		if (!a_movie.GetVariable(&field, DESCRIPTION_PATH) || !field.IsDisplayObject() ||
-			!Flash::Member(field, "text"sv).IsString() || !Flash::Member(field, "autoSize"sv).IsString()) {
+			!hxef::Flash::Member(field, "text"sv).IsString() || !hxef::Flash::Member(field, "autoSize"sv).IsString()) {
 			Noted(a_movie, "perk card description"sv, "the menu's own field decides how a long perk description shows"sv);
 			return std::nullopt;
 		}
@@ -71,13 +72,13 @@ namespace Roles::PerkCard
 	std::vector<ListRow> ListRows(Scaleform::GFx::Movie& a_movie, const Value& a_event)
 	{
 		std::vector<ListRow> rows;
-		const auto           type = Flash::String(a_event, "type"sv);
-		const auto           list = Flash::Member(a_event, "target"sv);
+		const auto           type = hxef::Flash::String(a_event, "type"sv);
+		const auto           list = hxef::Flash::Member(a_event, "target"sv);
 		for (const auto& convention : Conventions::PERK_LISTS) {
 			if (type != convention.moved) {
 				continue;
 			}
-			const auto entries = Flash::Member(list, convention.rows);
+			const auto entries = hxef::Flash::Member(list, convention.rows);
 			const auto size = entries.IsArray() ? entries.GetArraySize() : 0;
 			for (std::uint32_t i = 0; i < size; i++) {
 				Value row;
@@ -86,10 +87,10 @@ namespace Roles::PerkCard
 				}
 				// Only a perk rank, since a list of skills names actor
 				// values, which carry words of their own too.
-				const auto  form = FormOf(Flash::Member(row, convention.form));
+				const auto  form = FormOf(hxef::Flash::Member(row, convention.form));
 				const auto* named = form ? RE::TESForm::GetFormByID(*form) : nullptr;
 				const auto* rank = named ? named->As<RE::BGSPerk>() : nullptr;
-				const auto  words = Flash::Member(row, convention.description);
+				const auto  words = hxef::Flash::Member(row, convention.description);
 				const auto* text = words.IsString() ? words.GetString() : nullptr;
 				if (rank && text) {
 					rows.push_back(ListRow{ row, rank, text, convention.description });
@@ -105,7 +106,7 @@ namespace Roles::PerkCard
 
 	bool SetWords(ListRow& a_row, const std::string& a_words)
 	{
-		if (!a_row.key || !Flash::Set(a_row.row, a_row.key, Value(a_words.c_str()))) {
+		if (!a_row.key || !hxef::Flash::Set(a_row.row, a_row.key, Value(a_words.c_str()))) {
 			return false;
 		}
 		a_row.words = a_words;

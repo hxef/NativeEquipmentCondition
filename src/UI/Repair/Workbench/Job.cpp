@@ -7,7 +7,6 @@
 #include "Core/Settings/Settings.h"
 #include "Core/Text/Text.h"
 #include "Core/TraceLog/TraceLog.h"
-#include "UI/Flash.h"
 #include "UI/Repair/Columns/Columns.h"
 #include "UI/Repair/Gains.h"
 #include "UI/Repair/RepairPrompt.h"
@@ -20,6 +19,10 @@
 #include "UI/Repair/Workbench/SpareBox.h"
 #include "UI/Repair/Workbench/Supplies.h"
 #include "UI/Repair/Workbench/Workbench.h"
+
+#include "hxef/Flash.h"
+#include "hxef/Hud.h"
+#include "hxef/Vanilla.h"
 
 #include <algorithm>
 #include <cmath>
@@ -68,15 +71,14 @@ namespace Workbench
 		// worth 100 would pay 4 rather than 5.
 		[[nodiscard]] float CraftExperience(std::uint32_t a_worth)
 		{
-			auto*       settings = RE::GameSettingCollection::GetSingleton();
-			const auto* mult = settings ? settings->GetSetting("fWorkbenchExperienceMult"sv) : nullptr;
-			const auto* base = settings ? settings->GetSetting("fWorkbenchExperienceBase"sv) : nullptr;
-			const auto* cap = settings ? settings->GetSetting("fWorkbenchExperienceMax"sv) : nullptr;
+			const auto mult = hxef::Vanilla::GameFloat("fWorkbenchExperienceMult"sv);
+			const auto base = hxef::Vanilla::GameFloat("fWorkbenchExperienceBase"sv);
+			const auto cap = hxef::Vanilla::GameFloat("fWorkbenchExperienceMax"sv);
 			if (a_worth == 0 || !mult || !base || !cap) {
 				return 0.0F;
 			}
-			const auto xp = std::floor(static_cast<float>(a_worth) * mult->GetFloat() + base->GetFloat());
-			return std::min(cap->GetFloat(), std::max(1.0F, xp));
+			const auto xp = std::floor(static_cast<float>(a_worth) * *mult + *base);
+			return std::min(*cap, std::max(1.0F, xp));
 		}
 
 		// An item no mod fits stays greyed once a repair lifts it to the mod
@@ -89,8 +91,8 @@ namespace Workbench
 				return;
 			}
 			const auto said = Text::CannotModify();
-			RE::SendHUDMessage::ShowHUDMessage(said.c_str(), nullptr, true, true);
-			TraceLog::Line("menu", "Workbench said {:s} can't be modified, sound and still greyed", a_name);
+			hxef::Hud::Line(said);
+			Trace::Line("menu", "Workbench said {:s} can't be modified, sound and still greyed", a_name);
 		}
 
 		// -------------------------------------------------------------------
@@ -144,7 +146,7 @@ namespace Workbench
 		                      Text::RepairDiscount(standing.Name(), standing.rank, off) :
 		                      std::string{};
 		if (standing.perk && off > 0 && onlySupplies) {
-			TraceLog::Line("menu", "Workbench left the perk line off for {:s}, at {:s}% its repair takes only supplies",
+			Trace::Line("menu", "Workbench left the perk line off for {:s}, at {:s}% its repair takes only supplies",
 				a_selection.Name(), Condition::CardText(a_selection.tenths));
 		}
 
@@ -155,7 +157,7 @@ namespace Workbench
 		for (std::size_t i = 0; i < a_offered.size(); i++) {
 			Gains::AddRow(table, { Repair::NameOf(a_offered[i]) }, gains, i);
 			spelled += std::format("{:s}{:d}%", spelled.empty() ? "" : " ", a_offered[i]);
-			TraceLog::Line("menu", "Workbench level {:d}% of {:s}, its card {:s}", a_offered[i], a_selection.Name(), Gains::Spelled(gains, i));
+			Trace::Line("menu", "Workbench level {:d}% of {:s}, its card {:s}", a_offered[i], a_selection.Name(), Gains::Spelled(gains, i));
 		}
 		auto* bench = OpenBench();
 		auto  buttons = Columns::Lay(bench ? bench->uiMovie.get() : nullptr, table, "Workbench repair box");
@@ -163,7 +165,7 @@ namespace Workbench
 		const auto credit = off > 0 ?
 		                        std::format("{:s} {:d} for {:d}% fewer components", standing.Name(), standing.rank, off) :
 		                        std::string{ "nobody" };
-		TraceLog::Line("menu",
+		Trace::Line("menu",
 			"Workbench asks how far to repair {:s} at {:s}%, offering {:s}{:s}, crediting {:s}",
 			a_selection.Name(), Condition::CardText(a_selection.tenths), spelled, a_spare ? " under USE A SPARE" : "", credit);
 
@@ -173,7 +175,7 @@ namespace Workbench
 		if (a_spare) {
 			top = RepairPrompt::Top{ Text::SpareButton(),
 				[object = a_selection.object, extra = a_selection.extra, priced = a_priced] {
-					TraceLog::Line("menu", "Workbench USE A SPARE pressed");
+					Trace::Line("menu", "Workbench USE A SPARE pressed");
 					AskWhichSpare(*object, extra, priced);
 				} };
 		}
@@ -182,53 +184,52 @@ namespace Workbench
 		// player walked away in between.
 		RepairPrompt::Ask(over, a_selection.Name(), a_selection.tenths, std::move(buttons),
 			[offered = a_offered, priced = a_priced](std::size_t a_index) {
-				TraceLog::Line("menu", "Workbench repair set to {:d}%", offered[a_index]);
+				Trace::Line("menu", "Workbench repair set to {:d}%", offered[a_index]);
 				Begin(OpenBench(), offered[a_index], priced);
 			},
-			[] { TraceLog::Line("menu", "Workbench repair called off"); }, std::move(top), BoxStart());
+			[] { Trace::Line("menu", "Workbench repair called off"); }, std::move(top), BoxStart());
 	}
 
 	void Begin(RE::ExamineMenu* a_menu, std::uint32_t a_level, const Priced& a_priced)
 	{
 		// With the menu gone the test stays the bench's.
 		if (a_menu ? !RepairsIn(a_menu) : !Repairs()) {
-			TraceLog::Line("menu", "Workbench dropped the repair, repairs are off");
+			Trace::Line("menu", "Workbench dropped the repair, repairs are off");
 			return;
 		}
 
 		const auto selection = Repairing(a_menu);
 		if (!a_menu || !selection.Worn() || a_level <= selection.percent) {
-			TraceLog::Line("menu", "Workbench dropped the repair, the bench or the item is gone");
+			Trace::Line("menu", "Workbench dropped the repair, the bench or the item is gone");
 			return;
 		}
 
 		const auto bill = BillOf(a_priced, selection, a_level);
 
-		TraceLog::Line("menu", "Workbench reads {:s} as built from {:s}",
+		Trace::Line("menu", "Workbench reads {:s} as built from {:s}",
 			selection.Name(), Spell(a_priced.built));
 
-		// Who is doing the work and what their perk takes off, before the
-		// price.
+		// Who does the work and what their perk takes off, before the price.
 		if (a_priced.standing.perk) {
-			TraceLog::Line("menu",
+			Trace::Line("menu",
 				"Workbench puts {:s} to {:s}{:s}, the player is {:d} of {:d} ranks in, so a wreck costs {:.2f} rather than {:.2f}",
 				selection.Name(), a_priced.standing.Name(),
 				a_priced.standing.fromKind ? " by its kind" : "", a_priced.standing.rank,
 				a_priced.standing.ranks, a_priced.multiple, Scaled(WRECK_MULTIPLE));
 		} else {
-			TraceLog::Line("menu", "Workbench found no crafting perk for {:s}, so a wreck costs the whole {:.2f}",
+			Trace::Line("menu", "Workbench found no crafting perk for {:s}, so a wreck costs the whole {:.2f}",
 				selection.Name(), a_priced.multiple);
 		}
 
 		// How many component units count for each perk, only where the trace
 		// file is taking it, since working it out walks the item again.
-		if (TraceLog::IsOpen()) {
-			TraceLog::Line("menu", "Workbench read that off the parts on {:s}: {:s}",
+		if (Trace::IsOpen()) {
+			Trace::Line("menu", "Workbench read that off the parts on {:s}: {:s}",
 				selection.Name(), Vote(selection));
 		}
 
 		if (Supplies::Count() > 0) {
-			TraceLog::Line("menu", "Workbench adds the supplies {:s} to the repair of {:s}, the supplies alone from {:s}% up, {:s}",
+			Trace::Line("menu", "Workbench adds the supplies {:s} to the repair of {:s}, the supplies alone from {:s}% up, {:s}",
 				Spell(Supplies::Of(selection)), selection.Name(), Condition::PointText(Supplies::FromTenths()), Supplies::HowJoined());
 		}
 
@@ -240,7 +241,7 @@ namespace Workbench
 		job.choice.recipe = &JobRecipe();
 		job.choice.requiredItems = &job.parts;
 
-		TraceLog::Line("menu",
+		Trace::Line("menu",
 			"Workbench priced {:s} from {:s}% to {:d}% at {:s}, {:.2f} of what it is built from",
 			selection.Name(), Condition::CardText(selection.tenths), a_level, Spell(bill),
 			Repair::DebtTenths(selection.tenths, a_priced.multiple) - Debt(a_level, a_priced.multiple));
@@ -271,7 +272,7 @@ namespace Workbench
 		const auto level = InHand().level;
 		auto*      player = RE::PlayerCharacter::GetSingleton();
 		if (!a_menu || !selection.Worn() || !player || level <= selection.percent) {
-			TraceLog::Line("menu", "Workbench had nothing left to repair");
+			Trace::Line("menu", "Workbench had nothing left to repair");
 			Drop();
 			return;
 		}
@@ -303,7 +304,7 @@ namespace Workbench
 			PlayRepairSound(a_menu);
 		}
 
-		TraceLog::Line("menu",
+		Trace::Line("menu",
 			"Workbench repaired {:s} from {:s}% to {:d}%, one of a stack of {:d}, worth {:d} for {:g} experience before Intelligence and perks",
 			name, Condition::CardText(selection.tenths), level, selection.count, paid.worth, paid.experience);
 
@@ -319,7 +320,7 @@ namespace Workbench
 		// no mod fits says why it stays greyed.
 		if (InHand().parts.empty()) {
 			const auto said = Text::Mended(selection.Armor());
-			RE::SendHUDMessage::ShowHUDMessage(said.c_str(), nullptr, true, true);
+			hxef::Hud::Line(said);
 		}
 		SayCannotModify(selection, name, level);
 	}
@@ -360,16 +361,16 @@ namespace Workbench
 		if (a_menu->GetCurrent3D()) {
 			a_menu->UpdateModSlotList();
 		} else {
-			TraceLog::Line("menu", "Workbench left the slot list to the next highlight, the viewer has no model yet");
+			Trace::Line("menu", "Workbench left the slot list to the next highlight, the viewer has no model yet");
 		}
 		const auto after = PipboyInspect(a_menu) ? Inspected(a_menu) : Selected(a_menu);
 		Announce(a_menu, after);
-		Flash::Call(a_menu->menuObj, "UpdateButtons");
+		hxef::Flash::Call(a_menu->menuObj, "UpdateButtons");
 
 		// A repair of one out of a stack of several splits the stack, and the
 		// row the list is left on holds one of the two.
-		if (TraceLog::IsOpen() && after.object) {
-			TraceLog::Line("menu", "Workbench now shows {:s} at {:s}%, a stack of {:d}",
+		if (Trace::IsOpen() && after.object) {
+			Trace::Line("menu", "Workbench now shows {:s} at {:s}%, a stack of {:d}",
 				after.Name(), Condition::CardText(after.tenths), after.count);
 		}
 
@@ -389,9 +390,9 @@ namespace Workbench
 		job.choice.requiredItems = &job.parts;
 
 		if (FreeRepairs()) {
-			TraceLog::Line("menu", "Workbench mended {:s} for nothing, fBenchCostMult is 0", Repairing(a_menu).Name());
+			Trace::Line("menu", "Workbench mended {:s} for nothing, fBenchCostMult is 0", Repairing(a_menu).Name());
 		} else {
-			TraceLog::Line("menu", "Workbench mended {:s} for nothing, from {:s}% up",
+			Trace::Line("menu", "Workbench mended {:s} for nothing, from {:s}% up",
 				Repairing(a_menu).Name(), Condition::PointText(FreeFromTenths()));
 		}
 		Finish(a_menu);

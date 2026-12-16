@@ -2,10 +2,12 @@
 
 #include "Condition/Condition.h"
 #include "Condition/Equipped.h"
-#include "Core/CallPatch/CallPatch.h"
+#include "Core/Parts.h"
 #include "Core/TraceLog/TraceLog.h"
 #include "Gameplay/HealthDamage/Curve.h"
 #include "Gameplay/HealthDamage/Trace.h"
+
+#include "hxef/Patch/Patch.h"
 
 #include <array>
 #include <atomic>
@@ -23,10 +25,10 @@ namespace HealthDamage
 		// -------------------------------------------------------------------
 
 		// Every site below is an Address Library ID and an offset, see
-		// CallPatch.h. InstallCombat names the function each one calls.
-		using CallPatch::AE;
-		using CallPatch::CallSite;
-		using CallPatch::OG;
+		// hxef/Patch/Patch.h. InstallCombat names the function each one calls.
+		using hxef::Patch::AE;
+		using hxef::Patch::CallSite;
+		using hxef::Patch::OG;
 
 		// The calls to CombatFormulas::CalcWeaponDamage. Every point of
 		// physical weapon damage comes out of it, for the player and every NPC,
@@ -147,8 +149,8 @@ namespace HealthDamage
 				return;
 			}
 
-			TraceLog::Npc::Line("damage", "{:s}  {:s}  health {:.6f}  {:.2f} x {:.4f} = {:.2f}  (call {:d}){:s}",
-				CALC_SITES[I].what, TraceLog::Who{ a_source }, a_health, a_base, a_mult, a_base * a_mult, seen, FloorTail{ a_floor });
+			Trace::Npc::Line("damage", "{:s}  {:s}  health {:.6f}  {:.2f} x {:.4f} = {:.2f}  (call {:d}){:s}",
+				CALC_SITES[I].what, Trace::Who{ a_source }, a_health, a_base, a_mult, a_base * a_mult, seen, FloorTail{ a_floor });
 		}
 
 		// Once per attack for every actor in the game. The player's blows go in
@@ -185,7 +187,7 @@ namespace HealthDamage
 				return;
 			}
 
-			TraceLog::Line(card ? "card"sv : "damage"sv, "{:s}  health {:.6f}  {:.2f} x {:.4f} = {:.2f}  (call {:d}){:s}",
+			Trace::Line(card ? "card"sv : "damage"sv, "{:s}  health {:.6f}  {:.2f} x {:.4f} = {:.2f}  (call {:d}){:s}",
 				CALC_SITES[I].what, a_health, a_base, a_mult, a_base * a_mult, seen, FloorTail{ a_floor });
 		}
 
@@ -194,11 +196,11 @@ namespace HealthDamage
 		// -------------------------------------------------------------------
 
 		// Each attack's 2 hooks, see InstallCombat.
-		std::array<CallPatch::Held, std::size(HEALTH_SITES)> g_attacks;
+		std::array<hxef::Patch::Held, std::size(HEALTH_SITES)> g_attacks;
 
-		std::array<CallPatch::Link<CalcWeaponDamage_t>, NUM_CALC_SITES> g_calcLinks;
-		std::array<CallPatch::Link<ApplyDamageTypes_t>, NUM_TYPE_SITES> g_typeLinks;
-		std::array<CallPatch::Link<EquippedHealth_t>, std::size(HEALTH_SITES)> g_healthLinks;
+		std::array<hxef::Patch::Link<CalcWeaponDamage_t>, NUM_CALC_SITES> g_calcLinks;
+		std::array<hxef::Patch::Link<ApplyDamageTypes_t>, NUM_TYPE_SITES> g_typeLinks;
+		std::array<hxef::Patch::Link<EquippedHealth_t>, std::size(HEALTH_SITES)> g_healthLinks;
 
 		// Whether an attack's health hook ran on this blow, one per attack on
 		// this thread. The calc hook scales only a blow its health hook ran,
@@ -252,7 +254,7 @@ namespace HealthDamage
 			float a_condition, float a_rangeMult)
 		{
 			const auto base = g_calcLinks[SHIM_SITE](a_source, a_data, a_ammo, a_condition, a_rangeMult);
-			if (TraceLog::IsOpen()) {
+			if (Trace::IsOpen()) {
 				Trace<SHIM_SITE>(a_source, a_condition, base, 1.0F);
 			}
 			return base;
@@ -283,13 +285,13 @@ namespace HealthDamage
 			if (attacker.get() == RE::PlayerCharacter::GetSingleton()) {
 				static std::atomic<std::uint64_t> lastPlayer{ 0 };
 				if (!Repeats(lastPlayer, { mult })) {
-					TraceLog::Line("types", "{:s}  x {:.4f}{:s}", TYPE_SITES[I].what, mult, FloorTail{ floor });
+					Trace::Line("types", "{:s}  x {:.4f}{:s}", TYPE_SITES[I].what, mult, FloorTail{ floor });
 				}
 			} else if (attacker && mult != 1.0F) {
 				static std::atomic<std::uint64_t> lastNpc{ 0 };
 				if (!Repeats(lastNpc, { mult }, NpcScope(*attacker))) {
-					TraceLog::Npc::Line("types", "{:s}  {:s}  x {:.4f}{:s}", TYPE_SITES[I].what,
-						TraceLog::Who{ attacker.get() }, mult, FloorTail{ floor });
+					Trace::Npc::Line("types", "{:s}  {:s}  x {:.4f}{:s}", TYPE_SITES[I].what,
+						Trace::Who{ attacker.get() }, mult, FloorTail{ floor });
 				}
 			}
 
@@ -345,9 +347,9 @@ namespace HealthDamage
 			t_health[P] = !listed;
 			const auto* from = mine ? "NEC" : listed ? "engine, on a list in NEC/Exclude" : "engine";
 			if (a_actor == RE::PlayerCharacter::GetSingleton()) {
-				TraceLog::Line("health", "equipped {:.6f} from {:s}", result, from);
+				Trace::Line("health", "equipped {:.6f} from {:s}", result, from);
 			} else {
-				TraceLog::Npc::Line("health", "{:s} equipped {:.6f} from {:s}", TraceLog::Who{ a_actor }, result, from);
+				Trace::Npc::Line("health", "{:s} equipped {:.6f} from {:s}", Trace::Who{ a_actor }, result, from);
 			}
 			return result;
 		}
@@ -356,15 +358,15 @@ namespace HealthDamage
 	void InstallCombat()
 	{
 		const auto& calc = RE::ID::CombatFormulas::CalcWeaponDamage;
-		const auto calcHooks = CallPatch::PerSite<NUM_CALC_SITES>([]<std::size_t I>() {
+		const auto calcHooks = hxef::Patch::PerSite<NUM_CALC_SITES>([]<std::size_t I>() {
 			if constexpr (I == SHIM_SITE) {
 				return &ShimHk;
 			} else {
 				return &CalcWeaponDamageHk<I>;
 			}
 		});
-		CallPatch::PatchCall(CALC_SITES[SHIM_SITE], calc, calcHooks[SHIM_SITE], g_calcLinks[SHIM_SITE], Part::kTrace);
-		CallPatch::PatchAll(std::span{ CALC_SITES }.subspan<DISPLAY_SITE, 1>(), RE::ID::CombatFormulas::CalcWeaponDamage,
+		hxef::Patch::PatchCall(CALC_SITES[SHIM_SITE], calc, calcHooks[SHIM_SITE], g_calcLinks[SHIM_SITE], Part::kTrace);
+		hxef::Patch::PatchAll(std::span{ CALC_SITES }.subspan<DISPLAY_SITE, 1>(), RE::ID::CombatFormulas::CalcWeaponDamage,
 			std::span{ calcHooks }.subspan<DISPLAY_SITE, 1>(), std::span{ g_calcLinks }.subspan<DISPLAY_SITE, 1>(),
 			"Weapon damage outside combat scales with condition", Part::kCardDamage);
 
@@ -373,11 +375,11 @@ namespace HealthDamage
 		// which the damage hook would read as broken, so each attack's 2 calls
 		// go in together or not at all.
 		const auto& health = RE::ID::Actor::GetEquippedItemHealth;
-		const auto healthHooks = CallPatch::PerSite<std::size(HEALTH_SITES)>([]<std::size_t P>() { return &EquippedHealthHk<P>; });
+		const auto healthHooks = hxef::Patch::PerSite<std::size(HEALTH_SITES)>([]<std::size_t P>() { return &EquippedHealthHk<P>; });
 		std::size_t attacks = 0;
 		for (std::size_t i = 0; i < std::size(HEALTH_SITES); i++) {
 			const auto site = FIRST_ATTACK_SITE + i;
-			g_attacks[i] = CallPatch::PatchTogether({ { CALC_SITES[site], calc, calcHooks[site], &g_calcLinks[site] },
+			g_attacks[i] = hxef::Patch::PatchTogether({ { CALC_SITES[site], calc, calcHooks[site], &g_calcLinks[site] },
 				{ HEALTH_SITES[i], health, healthHooks[i], &g_healthLinks[i] } });
 			if (g_attacks[i]) {
 				attacks++;
@@ -390,7 +392,7 @@ namespace HealthDamage
 				std::size(HEALTH_SITES));
 		}
 
-		const auto typeHooks = CallPatch::PerSite<NUM_TYPE_SITES>([]<std::size_t I>() { return &ApplyDamageTypesHk<I>; });
-		CallPatch::PatchAll(TYPE_SITES, RE::ID::HitData::ApplyDamageTypes, typeHooks, g_typeLinks, "Damage types scale with condition");
+		const auto typeHooks = hxef::Patch::PerSite<NUM_TYPE_SITES>([]<std::size_t I>() { return &ApplyDamageTypesHk<I>; });
+		hxef::Patch::PatchAll(TYPE_SITES, RE::ID::HitData::ApplyDamageTypes, typeHooks, g_typeLinks, "Damage types scale with condition");
 	}
 }

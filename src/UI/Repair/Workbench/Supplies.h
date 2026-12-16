@@ -1,9 +1,9 @@
 #pragma once
 
-#include "Core/Plugin.h"
-
 #include "Condition/Materials/Materials.h"
 #include "UI/Repair/SelectedItem.h"
+
+#include "hxef/Plugin.h"
 
 #include <cstdint>
 #include <string_view>
@@ -29,10 +29,7 @@
 // that changes them is followed and nothing is kept between loads.
 namespace Workbench::Supplies
 {
-	// The most of each supply a repair takes.
-	inline constexpr std::int32_t MOST = 5;
-
-	// iRepairSupplies kept between 0 and MOST. At 0 a repair takes only the
+	// iRepairSupplies kept between 0 and 5. At 0 a repair takes only the
 	// components the item is built from, as before supplies.
 	[[nodiscard]] std::uint32_t Count();
 

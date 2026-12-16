@@ -1,7 +1,8 @@
 #include "UI/Inventory/PaperDoll/Room.h"
 
-#include "UI/Flash.h"
 #include "UI/Roles/Roles.h"
+
+#include "hxef/Flash.h"
 
 #include <algorithm>
 #include <cmath>
@@ -35,8 +36,8 @@ namespace PaperDoll
 		constexpr double HOLD = 2.0;
 
 		// The thinnest a bar is held to, as thin as the lowest Apparel figure
-		// CND bar thickness draws it, 4.05.
-		constexpr double LEAST_DEEP = BAR_DEEP * HudParts::Readout::LEAST_SIZE;
+		// CND bar thickness, 0.5 in Core/Settings/Hud.h, draws it: 4.05.
+		constexpr double LEAST_DEEP = BAR_DEEP * 0.5;
 
 		// How many levels below the header a text may sit. Vanilla's tab
 		// names are 4 down, in TabHeader_mc.AlphaHolder.Selected.
@@ -75,7 +76,7 @@ namespace PaperDoll
 		// text member of its own.
 		[[nodiscard]] bool IsText(const Value& a_clip)
 		{
-			return Flash::Member(a_clip, "text"sv).IsString() && !Flash::IsAnyNumber(Flash::Member(a_clip, "numChildren"sv));
+			return hxef::Flash::Member(a_clip, "text"sv).IsString() && !hxef::Flash::IsAnyNumber(hxef::Flash::Member(a_clip, "numChildren"sv));
 		}
 
 		[[nodiscard]] bool HasLetters(std::string_view a_text)
@@ -108,10 +109,10 @@ namespace PaperDoll
 			return {};
 		}
 		Edges out;
-		out.left = Flash::Number(rect, "x"sv);
-		out.top = Flash::Number(rect, "y"sv);
-		out.right = out.left + Flash::Number(rect, "width"sv);
-		out.bottom = out.top + Flash::Number(rect, "height"sv);
+		out.left = hxef::Flash::Number(rect, "x"sv);
+		out.top = hxef::Flash::Number(rect, "y"sv);
+		out.right = out.left + hxef::Flash::Number(rect, "width"sv);
+		out.bottom = out.top + hxef::Flash::Number(rect, "height"sv);
 		out.found = out.right > out.left;
 		return out;
 	}
@@ -130,7 +131,7 @@ namespace PaperDoll
 
 		const auto left = shield.found ? shield.left : box.left;
 		const auto top = shield.found ? shield.top : box.top;
-		const auto right = box.found ? box.left + Flash::FIELD_MARGIN + a_digits : shield.right;
+		const auto right = box.found ? box.left + hxef::Flash::FIELD_MARGIN + a_digits : shield.right;
 
 		Placement out;
 		out.x = std::max(right, left + BAR_LEAST);
@@ -143,8 +144,8 @@ namespace PaperDoll
 
 	double DigitsWidth(Value& a_entry)
 	{
-		auto value = Flash::Child(a_entry, VALUE_NAME);
-		return value.IsDisplayObject() ? Flash::Number(value, "textWidth"sv) : 0.0;
+		auto value = hxef::Flash::Child(a_entry, VALUE_NAME);
+		return value.IsDisplayObject() ? hxef::Flash::Number(value, "textWidth"sv) : 0.0;
 	}
 
 	// -------------------------------------------------------------------
@@ -156,12 +157,12 @@ namespace PaperDoll
 		// A hidden clip draws nothing, so it is skipped with all below it.
 		void AddTexts(Value& a_clip, std::uint32_t a_depth, std::vector<Value>& a_texts)
 		{
-			for (auto& child : Flash::Children(a_clip)) {
-				if (!Flash::Bool(child, "visible"sv)) {
+			for (auto& child : hxef::Flash::Children(a_clip)) {
+				if (!hxef::Flash::Bool(child, "visible"sv)) {
 					continue;
 				}
 				if (IsText(child)) {
-					if (HasLetters(Flash::String(child, "text"sv))) {
+					if (HasLetters(hxef::Flash::String(child, "text"sv))) {
 						a_texts.push_back(child);
 					}
 				} else if (a_depth < HEADER_DEPTH) {
@@ -174,7 +175,7 @@ namespace PaperDoll
 	std::vector<Value> HeaderTexts(Value& a_header)
 	{
 		std::vector<Value> texts;
-		if (a_header.IsDisplayObject() && Flash::Bool(a_header, "visible"sv)) {
+		if (a_header.IsDisplayObject() && hxef::Flash::Bool(a_header, "visible"sv)) {
 			AddTexts(a_header, 1, texts);
 		}
 		return texts;
@@ -190,10 +191,10 @@ namespace PaperDoll
 			if (!Across(EdgesIn(field, a_entry), a_left, a_right)) {
 				continue;
 			}
-			const auto text = Flash::String(field, "text"sv);
-			const auto line = Flash::DrawnLine(field);
+			const auto text = hxef::Flash::String(field, "text"sv);
+			const auto line = hxef::Flash::DrawnLine(field);
 			const auto end = line ? line->baseline + (EndsAtBaseline(text) ? 0.0 : line->descent) : 0.0;
-			const auto onStage = line ? Roles::ToStage(a_movie, field, Flash::Point{ (line->left + line->right) / 2.0, end }) : std::nullopt;
+			const auto onStage = line ? Roles::ToStage(a_movie, field, hxef::Flash::Point{ (line->left + line->right) / 2.0, end }) : std::nullopt;
 			const auto inEntry = onStage ? Roles::FromStage(a_movie, a_entry, *onStage) : std::nullopt;
 			if (inEntry && inEntry->y < a_bottom && (!lowest || inEntry->y > lowest->at)) {
 				lowest = Limit{ inEntry->y, text, true };
@@ -214,8 +215,8 @@ namespace PaperDoll
 		Room room;
 		room.header = HeaderAbove(a_movie, a_texts, a_entry, a_bottom, a_left, a_right);
 		room.noClips = true;
-		for (auto& child : Flash::Children(a_doll)) {
-			const auto name = Flash::String(child, "name"sv);
+		for (auto& child : hxef::Flash::Children(a_doll)) {
+			const auto name = hxef::Flash::String(child, "name"sv);
 			if (!IsFigureClip(name)) {
 				continue;
 			}
@@ -269,10 +270,10 @@ namespace PaperDoll
 
 	double ShortWidth(Value& a_entry, double a_deep)
 	{
-		auto       icon = Flash::Child(a_entry, ICON_NAME);
-		auto       value = Flash::Child(a_entry, VALUE_NAME);
-		const auto characters = std::max<std::size_t>(1, Flash::String(value, "text"sv).size());
-		const auto digit = Flash::Number(value, "textWidth"sv) / static_cast<double>(characters);
+		auto       icon = hxef::Flash::Child(a_entry, ICON_NAME);
+		auto       value = hxef::Flash::Child(a_entry, VALUE_NAME);
+		const auto characters = std::max<std::size_t>(1, hxef::Flash::String(value, "text"sv).size());
+		const auto digit = hxef::Flash::Number(value, "textWidth"sv) / static_cast<double>(characters);
 		return PlaceOver(a_entry, icon, value, digit, a_deep).width;
 	}
 
@@ -289,8 +290,8 @@ namespace PaperDoll
 	bool Lay(Scaleform::GFx::Movie& a_movie, Value& a_readout, Value& a_doll, std::vector<Value>& a_texts, Value& a_entry, Bar& a_bar, double a_digits, double a_thickness)
 	{
 		const auto asked = BAR_DEEP * a_thickness;
-		auto       icon = Flash::Child(a_entry, ICON_NAME);
-		auto       value = Flash::Child(a_entry, VALUE_NAME);
+		auto       icon = hxef::Flash::Child(a_entry, ICON_NAME);
+		auto       value = hxef::Flash::Child(a_entry, VALUE_NAME);
 		auto       placement = PlaceOver(a_entry, icon, value, a_digits, asked);
 		const auto bottom = placement.y + (asked / 2.0);
 		a_bar.room = RoomAbove(a_movie, a_doll, a_texts, a_entry, bottom, placement.x - placement.width, placement.x);

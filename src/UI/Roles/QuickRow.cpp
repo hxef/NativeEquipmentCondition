@@ -1,6 +1,6 @@
 #include "UI/Roles/QuickRow.h"
 
-#include "UI/Flash.h"
+#include "hxef/Flash.h"
 
 #include <algorithm>
 #include <string>
@@ -17,19 +17,19 @@ namespace Roles::QuickRow
 		// a HUD mod's icon clip that keeps a text member of its own.
 		[[nodiscard]] std::string TextOf(const Value& a_field)
 		{
-			const auto text = Flash::Member(a_field, "text"sv);
+			const auto text = hxef::Flash::Member(a_field, "text"sv);
 			return text.IsString() && a_field.IsObject() && a_field.HasMember("htmlText") ? text.GetString() : std::string{};
 		}
 
 		// Whether a_component shows over a_box, as Clear counts it.
 		[[nodiscard]] bool Over(Value& a_component, Value& a_row, const Box& a_box, const Box& a_room)
 		{
-			if (!a_component.IsDisplayObject() || Flash::Opacity(a_component) <= 0.0 || Flash::Member(a_component, "text"sv).IsString() ||
-				Flash::String(a_component, "name"sv).starts_with("NEC_"sv)) {
+			if (!a_component.IsDisplayObject() || hxef::Flash::Opacity(a_component) <= 0.0 || hxef::Flash::Member(a_component, "text"sv).IsString() ||
+				hxef::Flash::String(a_component, "name"sv).starts_with("NEC_"sv)) {
 				return false;
 			}
-			if (Flash::Number(a_component, "numChildren"sv) > 0.0) {
-				for (auto& child : Flash::Children(a_component)) {
+			if (hxef::Flash::Number(a_component, "numChildren"sv) > 0.0) {
+				for (auto& child : hxef::Flash::Children(a_component)) {
 					if (Over(child, a_row, a_box, a_room)) {
 						return true;
 					}
@@ -43,14 +43,14 @@ namespace Roles::QuickRow
 
 	bool Clear(Value& a_row, const Box& a_box, const Box& a_room)
 	{
-		for (auto& component : Flash::Children(a_row)) {
+		for (auto& component : hxef::Flash::Children(a_row)) {
 			if (Over(component, a_row, a_box, a_room)) {
 				return false;
 			}
 		}
-		auto list = Flash::Member(a_row, "parent"sv);
-		for (auto& component : Flash::Children(list)) {
-			if (!Flash::Child(component, NAME_FIELD).IsDisplayObject() && Over(component, a_row, a_box, a_room)) {
+		auto list = hxef::Flash::Member(a_row, "parent"sv);
+		for (auto& component : hxef::Flash::Children(list)) {
+			if (!hxef::Flash::Child(component, NAME_FIELD).IsDisplayObject() && Over(component, a_row, a_box, a_room)) {
 				return false;
 			}
 		}
@@ -59,7 +59,7 @@ namespace Roles::QuickRow
 
 	bool OfName(Value& a_row, Value& a_field)
 	{
-		const auto name = Flash::String(a_field, "name"sv);
+		const auto name = hxef::Flash::String(a_field, "name"sv);
 		if (name == NAME_FIELD) {
 			return true;
 		}
@@ -67,14 +67,14 @@ namespace Roles::QuickRow
 		if (name.starts_with("NEC_"sv) || text.empty()) {
 			return false;
 		}
-		return TextOf(Flash::Child(a_row, NAME_FIELD)).find(text) != std::string::npos;
+		return TextOf(hxef::Flash::Child(a_row, NAME_FIELD)).find(text) != std::string::npos;
 	}
 
 	std::vector<Value> NameFields(Scaleform::GFx::Movie& a_movie, Value& a_row)
 	{
 		std::vector<Value> fields;
-		for (auto& child : Flash::Children(a_row)) {
-			if (Flash::String(child, "name"sv) == NAME_FIELD || !OfName(a_row, child) || !OnScreen(a_movie, child)) {
+		for (auto& child : hxef::Flash::Children(a_row)) {
+			if (hxef::Flash::String(child, "name"sv) == NAME_FIELD || !OfName(a_row, child) || !OnScreen(a_movie, child)) {
 				continue;
 			}
 			fields.push_back(child);
@@ -88,9 +88,9 @@ namespace Roles::QuickRow
 	std::optional<double> ColumnStart(Scaleform::GFx::Movie& a_movie, Value& a_row, double a_from)
 	{
 		std::optional<double> start;
-		for (auto& child : Flash::Children(a_row)) {
-			const auto x = Flash::Number(child, "x"sv);
-			if (TextOf(child).empty() || Flash::String(child, "name"sv).starts_with("NEC_"sv) || OfName(a_row, child) || !(x > a_from) ||
+		for (auto& child : hxef::Flash::Children(a_row)) {
+			const auto x = hxef::Flash::Number(child, "x"sv);
+			if (TextOf(child).empty() || hxef::Flash::String(child, "name"sv).starts_with("NEC_"sv) || OfName(a_row, child) || !(x > a_from) ||
 				!OnScreen(a_movie, child)) {
 				continue;
 			}

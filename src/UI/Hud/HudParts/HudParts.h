@@ -1,10 +1,10 @@
 #pragma once
 
-#include "Core/Plugin.h"
-
 #include "Core/Settings/Settings.h"
-#include "UI/Flash.h"
 #include "UI/Hud/HudParts/Readout.h"
+
+#include "hxef/Flash.h"
+#include "hxef/Plugin.h"
 
 #include <chrono>
 #include <cstdint>
@@ -33,7 +33,7 @@ namespace HudParts
 	// now. Such a menu went without NEC's delete, which a DLL over it may skip.
 	// Each target stops listening for HUD colour changes and is never
 	// deleted, since its destructor would touch a movie that may be gone.
-	// MenuMovies.cpp runs it as the HUD movie and the main menu movie load,
+	// main.cpp runs it as the HUD movie and the main menu movie load,
 	// and Load's listener a frame after a HUD menu closes. The HUD movie
 	// loads while the new HUD menu is built, so that menu may already sit at
 	// the old one's address, but UI does not list it yet and every old
@@ -123,6 +123,12 @@ namespace HudParts
 	// Adds an empty text field under a_parent, in the vanilla fonts and out
 	// of the way of the mouse.
 	bool AddField(Scaleform::GFx::Movie& a_movie, Value& a_parent, const char* a_name);
+
+	// Has a_handler called at every frame of a_clip, a display object of
+	// a_movie, as hxef::Flash::Listen does on the stage. False when the clip
+	// refuses the listener. Writes nothing, so each caller says what that
+	// costs in its own words.
+	[[nodiscard]] bool HearFrames(Scaleform::GFx::Movie& a_movie, Value& a_clip, Scaleform::GFx::FunctionHandler& a_handler);
 
 	// The HUD menu this movie belongs to, or null while the menu is still being
 	// built, which is what the movie load callback sees. It returns the menu a

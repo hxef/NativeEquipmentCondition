@@ -2,8 +2,9 @@
 
 #include "Core/Text/Text.h"
 #include "Core/TraceLog/TraceLog.h"
-#include "UI/Flash.h"
 #include "UI/Repair/Workbench/Bench.h"
+
+#include "hxef/Flash.h"
 
 #include <array>
 #include <cstdint>
@@ -45,7 +46,7 @@ namespace Workbench::Inspect
 				if (found.IsObject() || a_params.argCount < 1) {
 					return;
 				}
-				const auto shown = Flash::String(a_params.args[0], "ButtonText"sv);
+				const auto shown = hxef::Flash::String(a_params.args[0], "ButtonText"sv);
 				if (shown == REPAIR_WORD || shown == mend) {
 					found = a_params.args[0];
 				}
@@ -64,16 +65,16 @@ namespace Workbench::Inspect
 		public:
 			void Call(const Params& a_params) override
 			{
-				if (a_params.argCount < 2 || !Flash::IsAnyNumber(a_params.args[1]) ||
-					Flash::String(a_params.args[0], "ButtonText"sv) != RENAME_WORD ||
-					Flash::Bool(a_params.args[0], "ButtonVisible"sv) == shown) {
+				if (a_params.argCount < 2 || !hxef::Flash::IsAnyNumber(a_params.args[1]) ||
+					hxef::Flash::String(a_params.args[0], "ButtonText"sv) != RENAME_WORD ||
+					hxef::Flash::Bool(a_params.args[0], "ButtonVisible"sv) == shown) {
 					return;
 				}
-				const auto at = static_cast<std::uint32_t>(Flash::AsNumber(a_params.args[1]));
+				const auto at = static_cast<std::uint32_t>(hxef::Flash::AsNumber(a_params.args[1]));
 				if (hidden ? *hidden != at : shown) {
 					return;
 				}
-				if (Flash::Set(a_params.args[0], "ButtonVisible"sv, Value(shown))) {
+				if (hxef::Flash::Set(a_params.args[0], "ButtonVisible"sv, Value(shown))) {
 					hidden = shown ? std::nullopt : std::optional{ at };
 				}
 			}
@@ -82,7 +83,7 @@ namespace Workbench::Inspect
 			std::optional<std::uint32_t> hidden;  // the place of the RENAME NEC hid on this screen
 		};
 
-		// Both live as long as the plugin, see Flash.h.
+		// Both live as long as the plugin, see hxef/Flash.h.
 		Finder  g_finder;
 		Renamer g_renamer;
 
@@ -96,7 +97,7 @@ namespace Workbench::Inspect
 			g_renamer.shown = !a_repair;
 			Value visit;
 			a_menu.uiMovie->CreateFunction(&visit, &g_renamer);
-			Flash::Call(a_bar.list, "forEach", std::span{ &visit, 1 });
+			hxef::Flash::Call(a_bar.list, "forEach", std::span{ &visit, 1 });
 			if (!a_repair) {
 				// Forgotten whether it showed again here or is no longer there.
 				g_renamer.hidden.reset();
@@ -117,7 +118,7 @@ namespace Workbench::Inspect
 
 	bool Offered(const Value& a_hint)
 	{
-		return Flash::Bool(a_hint, "ButtonVisible"sv) && Flash::Bool(a_hint, "ButtonEnabled"sv);
+		return hxef::Flash::Bool(a_hint, "ButtonVisible"sv) && hxef::Flash::Bool(a_hint, "ButtonEnabled"sv);
 	}
 
 	std::optional<Roles::Bars::Hints> Placed(RE::ExamineMenu& a_menu, Value& a_hint, Scaleform::GFx::FunctionHandler& a_clicked)
@@ -142,8 +143,8 @@ namespace Workbench::Inspect
 			}
 			Value clicked;
 			a_menu.uiMovie->CreateFunction(&clicked, &a_clicked);
-			Flash::Set(a_hint, "onTextClick"sv, clicked);
-			Flash::Set(a_hint, "ButtonVisible"sv, Value(false));
+			hxef::Flash::Set(a_hint, "onTextClick"sv, clicked);
+			hxef::Flash::Set(a_hint, "ButtonVisible"sv, Value(false));
 		}
 
 		auto bar = Roles::Bars::InUse(a_menu, a_hint);
@@ -153,31 +154,31 @@ namespace Workbench::Inspect
 		if (!Roles::Bars::Add(*bar, a_hint)) {
 			return std::nullopt;
 		}
-		TraceLog::Line("menu", "Pip-Boy inspect adds REPAIR to the bar, keyed to YButton");
+		Trace::Line("menu", "Pip-Boy inspect adds REPAIR to the bar, keyed to YButton");
 		return bar;
 	}
 
 	void Show(RE::ExamineMenu& a_menu, Value& a_hint, Roles::Bars::Hints& a_bar, std::string_view a_word, bool a_shown, bool a_enabled)
 	{
 		const std::string word{ a_word };
-		Flash::Set(a_hint, "ButtonText"sv, Value(word.c_str()));
-		Flash::Set(a_hint, "ButtonEnabled"sv, Value(a_enabled));
-		Flash::Set(a_hint, "ButtonVisible"sv, Value(a_shown));
-		Flash::Set(a_menu.menuObj, "allowRepair"sv, Value(a_shown));
+		hxef::Flash::Set(a_hint, "ButtonText"sv, Value(word.c_str()));
+		hxef::Flash::Set(a_hint, "ButtonEnabled"sv, Value(a_enabled));
+		hxef::Flash::Set(a_hint, "ButtonVisible"sv, Value(a_shown));
+		hxef::Flash::Set(a_menu.menuObj, "allowRepair"sv, Value(a_shown));
 		GiveWay(a_menu, a_bar, a_shown);
-		Flash::Call(a_menu.menuObj, "UpdateButtons");
+		hxef::Flash::Call(a_menu.menuObj, "UpdateButtons");
 	}
 
 	void Withdraw(RE::ExamineMenu& a_menu, Value& a_hint)
 	{
 		if (a_hint.IsObject()) {
-			Flash::Set(a_hint, "ButtonVisible"sv, Value(false));
+			hxef::Flash::Set(a_hint, "ButtonVisible"sv, Value(false));
 			if (auto bar = Roles::Bars::InUse(a_menu, a_hint)) {
 				GiveWay(a_menu, *bar, false);
 			}
 		}
-		Flash::Set(a_menu.menuObj, "allowRepair"sv, Value(false));
-		Flash::Call(a_menu.menuObj, "UpdateButtons");
+		hxef::Flash::Set(a_menu.menuObj, "allowRepair"sv, Value(false));
+		hxef::Flash::Call(a_menu.menuObj, "UpdateButtons");
 	}
 
 	void ForgetRename()

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 // A CND bar on the power armor dash. Inside power armor the game hides its ammo
 // counter and shows a dash, so the counter's CND bar goes with it. This puts a

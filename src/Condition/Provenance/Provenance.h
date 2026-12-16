@@ -1,7 +1,8 @@
 #pragma once
 
 #include "Condition/Condition.h"
-#include "Core/Plugin.h"
+
+#include "hxef/Plugin.h"
 
 #include <string>
 #include <vector>

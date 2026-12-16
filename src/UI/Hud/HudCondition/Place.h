@@ -50,10 +50,10 @@ namespace HudCondition
 	// change the spot.
 	struct Basis
 	{
-		Transform  counter;
-		Parents    parents;
-		Shift      shift;
-		Flash::Box frame;
+		Transform        counter;
+		Parents          parents;
+		Shift            shift;
+		hxef::Flash::Box frame;
 
 		bool operator==(const Basis&) const = default;
 	};
@@ -63,12 +63,12 @@ namespace HudCondition
 	// only move, scale and turn it, so every other point lands the same way.
 	struct Staging
 	{
-		Flash::Point origin;  // where the readout's origin lands
-		Flash::Point across;  // how far 1 unit to the right moves on the stage
-		Flash::Point down;    // how far 1 unit down moves on the stage
+		hxef::Flash::Point origin;  // where the readout's origin lands
+		hxef::Flash::Point across;  // how far 1 unit to the right moves on the stage
+		hxef::Flash::Point down;    // how far 1 unit down moves on the stage
 
 		// The box on the stage that holds a_box's 4 corners.
-		[[nodiscard]] Flash::Box Holding(const Flash::Box& a_box) const;
+		[[nodiscard]] hxef::Flash::Box Holding(const hxef::Flash::Box& a_box) const;
 	};
 
 	// Where the readout goes in the counter's parent, and the box it fills
@@ -81,7 +81,7 @@ namespace HudCondition
 	struct Placed
 	{
 		Transform              at;
-		Flash::Box             box;
+		hxef::Flash::Box       box;
 		std::optional<Staging> staging;
 		Shift                  shortBy;
 		bool                   onSpot = false;
@@ -95,14 +95,14 @@ namespace HudCondition
 	// Filled, stays whole in the frame. Put writes it. Nothing when the movie
 	// refuses a point.
 	[[nodiscard]] std::optional<Placed> Place(Scaleform::GFx::Movie& a_movie, Roles::Value& a_meters, const Basis& a_basis,
-		const Roles::Hud::Line& a_spot, const Flash::Box& a_filled);
+		const Roles::Hud::Line& a_spot, const hxef::Flash::Box& a_filled);
 
 	// Where the readout goes in a_meters with no counter to follow: upright
 	// at its own size, on a spot that puts a_filled's top left corner on the
 	// visible frame's, then moved by the shift, so fHudBarY below 0 moves it
 	// down, and held whole in the frame. A new length or thickness keeps
 	// that corner. Nothing when the movie refuses a point.
-	[[nodiscard]] std::optional<Placed> PlaceAlone(Scaleform::GFx::Movie& a_movie, Roles::Value& a_meters, const Basis& a_basis, const Flash::Box& a_filled);
+	[[nodiscard]] std::optional<Placed> PlaceAlone(Scaleform::GFx::Movie& a_movie, Roles::Value& a_meters, const Basis& a_basis, const hxef::Flash::Box& a_filled);
 
 	void Put(Roles::Value& a_readout, const Transform& a_at);
 
@@ -111,7 +111,7 @@ namespace HudCondition
 	// visible frame, and a_number, true for the lines of Percent. The trace
 	// says the box when a whole HUD unit changes.
 	void Keep(const Placed& a_placed, const Spot& a_spot, const HudParts::Readout::Size& a_size, const HudParts::Readout::LabelPlace& a_label,
-		const Flash::Box& a_frame, bool a_number);
+		const hxef::Flash::Box& a_frame, bool a_number);
 
 	// Forgets the place kept, for a new HUD movie.
 	void Forget();

@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Core/Plugin.h"
-
 #include "UI/Repair/Workbench/Bench.h"
+
+#include "hxef/Plugin.h"
 
 // What the bench says about the item it shows: REPAIR, MEND or RENAME on the
 // button, and whether the CURRENT MODS heading stays. Private to this folder.

@@ -6,7 +6,8 @@
 #include "Condition/CraftingPerks/Perks.h"
 #include "Condition/CraftingPerks/Recipes.h"
 #include "Core/Settings/Settings.h"
-#include "Core/Snapshot.h"
+
+#include "hxef/Snapshot.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -20,20 +21,13 @@ namespace CraftingPerks
 	{
 		// The gates, fallbacks and perk page lines the bench and the perk page
 		// read, see Perks.h.
-		Snapshot<Perks> g_perks;
+		hxef::Snapshot<Perks> g_perks;
 
-		// The most iPerkComponentDiscount counts for, as the MCM page's slider
-		// allows. Never 100: a multiple of 0 would make a paid repair that
-		// takes no components, a path the bench's press never meets. At 99 the
-		// top rank's multiple is 0.02, and a paid repair still takes 1
-		// component at least, see CostOf in Workbench/Cost.h.
-		constexpr std::int32_t MOST_DISCOUNT = 99;
-
-		// iPerkComponentDiscount kept between 0 and MOST_DISCOUNT: what the
+		// iPerkComponentDiscount kept between 0 and 99: what the
 		// top rank takes off, in whole percent.
 		std::uint32_t TopDiscount()
 		{
-			return static_cast<std::uint32_t>(std::clamp(Settings::iPerkComponentDiscount.GetValue(), 0, MOST_DISCOUNT));
+			return static_cast<std::uint32_t>(Settings::iPerkComponentDiscount.Held());
 		}
 
 		// Where the player stands on the perk a_recipe names, by the perks of
@@ -183,7 +177,7 @@ namespace CraftingPerks
 	void Load()
 	{
 		Unload();
-		if (!g_dataHandler) {
+		if (!hxef::g_dataHandler) {
 			return;
 		}
 

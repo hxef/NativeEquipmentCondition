@@ -1,9 +1,12 @@
 #include "Gameplay/SpawnCondition/Guards.h"
 
 #include "Condition/Condition.h"
-#include "Core/CallPatch/CallPatch.h"
 #include "Core/ItemCards.h"
+#include "Core/Parts.h"
+#include "Core/Refs.h"
 #include "Core/Settings/Settings.h"
+
+#include "hxef/Patch/Patch.h"
 
 #include <array>
 #include <cstdint>
@@ -30,11 +33,11 @@ namespace SpawnCondition
 		// loop. Typing a command only puts a Script in a queue, and this call
 		// is what runs it, so it covers a typed command, a batch file and
 		// ForEachRef alike.
-		constexpr CallPatch::CallSite RUN_CONSOLE_COMMANDS_SITE[] = {
-			{ CallPatch::AE{ 2228917, 0xDC4 }, CallPatch::OG{ 633524, 0x7D4 }, "console commands" },
+		constexpr hxef::Patch::CallSite RUN_CONSOLE_COMMANDS_SITE[] = {
+			{ hxef::Patch::AE{ 2228917, 0xDC4 }, hxef::Patch::OG{ 633524, 0x7D4 }, "console commands" },
 		};
 
-		std::array<CallPatch::Link<void()>, 1> g_consoleLink;
+		std::array<hxef::Patch::Link<void()>, 1> g_consoleLink;
 
 		void RunConsoleCommandsHk()
 		{
@@ -77,8 +80,7 @@ namespace SpawnCondition
 			if (!item || a_functor.inventoryItem != 0) {
 				return RE::NiPointer<RE::TESObjectREFR>{ item };
 			}
-			const auto handles = item->extraList ? item->extraList->GetByType<RE::ExtraReferenceHandles>() : nullptr;
-			return handles ? handles->containerRef.get() : nullptr;
+			return Refs::ContainerOf(*item);
 		}
 
 		// The call operators. Each returns a Variable through a pointer after
@@ -88,9 +90,9 @@ namespace SpawnCondition
 
 		// The 2 call operators. Each carries a Link for the proof, though it
 		// hands on through the kept pointer above.
-		CallPatch::Held                                                                                        g_scripts;
-		CallPatch::Link<RE::BSScript::Variable* (*)(RE::GameScript::AddItemFunctor*, RE::BSScript::Variable*)>    g_addItemLink;
-		CallPatch::Link<RE::BSScript::Variable* (*)(RE::GameScript::RemoveItemFunctor*, RE::BSScript::Variable*)> g_removeItemLink;
+		hxef::Patch::Held                                                                                        g_scripts;
+		hxef::Patch::Link<RE::BSScript::Variable* (*)(RE::GameScript::AddItemFunctor*, RE::BSScript::Variable*)>    g_addItemLink;
+		hxef::Patch::Link<RE::BSScript::Variable* (*)(RE::GameScript::RemoveItemFunctor*, RE::BSScript::Variable*)> g_removeItemLink;
 
 		RE::BSScript::Variable* RunScriptAddItemHk(RE::GameScript::AddItemFunctor* a_functor, RE::BSScript::Variable* a_result)
 		{
@@ -184,20 +186,6 @@ namespace SpawnCondition
 				});
 			return carried;
 		}
-	}
-
-	bool Loading()
-	{
-		const auto* game = RE::BGSSaveLoadGame::GetSingleton();
-		const auto* thread = RE::TLS::GetSingleton();
-		return (game && game->IsLoading()) || (thread && thread->flags.any(RE::TLS::Flags::kApplyingSave));
-	}
-
-	bool NotRecording()
-	{
-		const auto* game = RE::BGSSaveLoadGame::GetSingleton();
-		const auto* thread = RE::TLS::GetSingleton();
-		return !game || !game->IsRecording() || (thread && thread->flags.any(RE::TLS::Flags::kNoChangeRecording));
 	}
 
 	bool FromConsole()
@@ -306,19 +294,19 @@ namespace SpawnCondition
 	{
 		// If this patch fails, console items just roll like any other loot, so
 		// it is reported and everything else carries on.
-		const auto consoleHooks = CallPatch::PerSite<std::size(RUN_CONSOLE_COMMANDS_SITE)>([]<std::size_t I>() { return &RunConsoleCommandsHk; });
-		if (CallPatch::PatchAll(RUN_CONSOLE_COMMANDS_SITE, RE::ID::Console::RunQueuedCommands, consoleHooks, g_consoleLink,
+		const auto consoleHooks = hxef::Patch::PerSite<std::size(RUN_CONSOLE_COMMANDS_SITE)>([]<std::size_t I>() { return &RunConsoleCommandsHk; });
+		if (hxef::Patch::PatchAll(RUN_CONSOLE_COMMANDS_SITE, RE::ID::Console::RunQueuedCommands, consoleHooks, g_consoleLink,
 				"Console commands hand out weapons and armor at full condition", Part::kConsoleNew) == 0) {
 			REX::WARN("Weapons and armor added from the console will be rolled like any other loot.");
 		}
 
 		// Index 1 is the call operator. Every script AddItem and RemoveItem
 		// runs through one, whatever the script is attached to.
-		const CallPatch::Together scripts{ Part::kGifts };
+		const hxef::Patch::Together scripts{ Part::kGifts };
 		const auto& addItem = RE::GameScript::AddItemFunctor::VTABLE[0];
-		_RunScriptAddItem = CallPatch::PatchSlot(addItem, { 0x01, 0x01 }, RunScriptAddItemHk, "script additem", Part::kNone, true, &g_addItemLink).value_or(0);
+		_RunScriptAddItem = hxef::Patch::PatchSlot(addItem, { 0x01, 0x01 }, RunScriptAddItemHk, "script additem", NO_PART, true, &g_addItemLink).value_or(0);
 		const auto& removeItem = RE::GameScript::RemoveItemFunctor::VTABLE[0];
-		_RunScriptRemoveItem = CallPatch::PatchSlot(removeItem, { 0x01, 0x01 }, RunScriptRemoveItemHk, "script removeitem", Part::kNone, true, &g_removeItemLink).value_or(0);
+		_RunScriptRemoveItem = hxef::Patch::PatchSlot(removeItem, { 0x01, 0x01 }, RunScriptRemoveItemHk, "script removeitem", NO_PART, true, &g_removeItemLink).value_or(0);
 		g_scripts = scripts.Set();
 		if (!g_scripts) {
 			REX::WARN("Weapons and armor a script gives the player will be rolled like any other loot.");

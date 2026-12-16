@@ -31,7 +31,7 @@ namespace HudCondition
 
 		// Where the digits of a line start, its box running from the top of
 		// its ascent to its baseline, as Roles::Hud::Numbers measures.
-		[[nodiscard]] double DigitsTop(const Flash::Box& a_line)
+		[[nodiscard]] double DigitsTop(const hxef::Flash::Box& a_line)
 		{
 			return a_line.bottom - (DIGITS_OF_ASCENT * (a_line.bottom - a_line.top));
 		}
@@ -47,12 +47,12 @@ namespace HudCondition
 		// line is drawn, so the word keeps its place.
 		[[nodiscard]] std::optional<double> Baseline(Value& a_counter, const Roles::Hud::Part& a_number)
 		{
-			auto field = Flash::Child(a_counter, a_number.name.c_str());
-			if (Flash::String(field, "text"sv).empty()) {
+			auto field = hxef::Flash::Child(a_counter, a_number.name.c_str());
+			if (hxef::Flash::String(field, "text"sv).empty()) {
 				return std::nullopt;
 			}
-			const auto line = Flash::Number(field, "rotation"sv) == 0.0 ? Flash::DrawnLine(field) : std::nullopt;
-			const auto down = Flash::Number(field, "scaleY"sv, 1.0);
+			const auto line = hxef::Flash::Number(field, "rotation"sv) == 0.0 ? hxef::Flash::DrawnLine(field) : std::nullopt;
+			const auto down = hxef::Flash::Number(field, "scaleY"sv, 1.0);
 			const auto baseline = line ? a_number.box.top + ((line->drop + line->baseline - line->top) * down) : a_number.box.bottom;
 			return down > 0.0 && baseline < a_number.box.bottom ? baseline : a_number.box.bottom;
 		}
@@ -100,7 +100,7 @@ namespace HudCondition
 					return std::nullopt;
 				}
 				if (a_whole) {
-					const auto text = Flash::Number(a_field, "textWidth"sv) * Flash::Number(a_field, "scaleX"sv, 1.0);
+					const auto text = hxef::Flash::Number(a_field, "textWidth"sv) * hxef::Flash::Number(a_field, "scaleX"sv, 1.0);
 					at.letters.right = std::max(at.letters.right, at.letters.left + text);
 				}
 				if (!wide || at.letters.right - at.letters.left > wide->letters.right - wide->letters.left) {
@@ -122,7 +122,7 @@ namespace HudCondition
 		// widest in the word's size, takes to end by a_right. 1 with no edge
 		// known. In steps of 0.01, so an edge that moves by a hair lays
 		// nothing out again.
-		[[nodiscard]] double LineScale(const Flash::Box& a_letters, std::optional<double> a_right)
+		[[nodiscard]] double LineScale(const hxef::Flash::Box& a_letters, std::optional<double> a_right)
 		{
 			const auto wide = a_letters.right - a_letters.left;
 			if (!a_right || wide <= 0.0) {
@@ -136,10 +136,10 @@ namespace HudCondition
 		// times its size with its field's corner moved from a_at so its
 		// letters keep the left edge and the baseline they have at a_at. A
 		// field scales about that corner.
-		[[nodiscard]] OneLine Shrunk(const Readout::LabelPlace& a_line, const Flash::Point& a_at, double a_scale)
+		[[nodiscard]] OneLine Shrunk(const Readout::LabelPlace& a_line, const hxef::Flash::Point& a_at, double a_scale)
 		{
-			const auto         by = [&](const Flash::Box& a_box) { return Flash::Box{ a_box.left * a_scale, a_box.top * a_scale, a_box.right * a_scale, a_box.bottom * a_scale }; };
-			const Flash::Point corner{ a_at.x + ((1.0 - a_scale) * a_line.letters.left), a_at.y + ((1.0 - a_scale) * a_line.letters.bottom) };
+			const auto         by = [&](const hxef::Flash::Box& a_box) { return hxef::Flash::Box{ a_box.left * a_scale, a_box.top * a_scale, a_box.right * a_scale, a_box.bottom * a_scale }; };
+			const hxef::Flash::Point corner{ a_at.x + ((1.0 - a_scale) * a_line.letters.left), a_at.y + ((1.0 - a_scale) * a_line.letters.bottom) };
 			const Readout::LabelPlace place{ by(a_line.field).Moved(corner.x, corner.y), by(a_line.letters).Moved(corner.x, corner.y), true, a_line.descent * a_scale };
 			return OneLine{ place, corner, a_scale };
 		}
@@ -167,7 +167,7 @@ namespace HudCondition
 		// Baseline.
 		const auto                      middle = (line.top + line.bottom) / 2.0;
 		std::optional<Roles::Hud::Part> over;
-		std::optional<Flash::Box>       under;
+		std::optional<hxef::Flash::Box> under;
 		for (const auto& number : Roles::Hud::Numbers(a_counter)) {
 			const auto& box = number.box;
 			const auto  own = (box.top + box.bottom) / 2.0;
@@ -215,7 +215,7 @@ namespace HudCondition
 		}
 
 		Table table{ {}, {}, {}, a_rows.foot - a_word.letters.bottom, {}, a_rows, a_word.letters, widest, worded };
-		table.number = Flash::Point{ a_word.letters.left - wide->letters.left, a_rows.head - DigitsTop(wide->letters) };
+		table.number = hxef::Flash::Point{ a_word.letters.left - wide->letters.left, a_rows.head - DigitsTop(wide->letters) };
 		const auto word = a_word.letters.Moved(0.0, table.rise);
 		const auto number = wide->letters.Moved(table.number.x, table.number.y);
 		const auto fields = a_word.field.Moved(0.0, table.rise).With(wide->field.Moved(table.number.x, table.number.y));
@@ -223,7 +223,7 @@ namespace HudCondition
 
 		// The 1 line is written in the word's own field, where the word's
 		// field stands.
-		const Flash::Point at{ a_word.field.left, a_word.field.top + table.rise };
+		const hxef::Flash::Point at{ a_word.field.left, a_word.field.top + table.rise };
 		table.away = Shrunk(*line, at, 1.0);
 		table.atLine = Shrunk(*line, at, LineScale(table.away.place.letters, a_lineRight));
 		return table;
@@ -268,11 +268,11 @@ namespace HudCondition
 		auto       label = Readout::LabelOf(a_readout);
 		auto       number = Readout::ExtraIn(a_readout, Readout::Extra::kNumber);
 		auto       line = Readout::ExtraIn(a_readout, Readout::Extra::kLine);
-		const auto corner = a_one ? a_one->corner : Flash::Point{ a_word.field.left, a_word.field.top + a_table.rise };
+		const auto corner = a_one ? a_one->corner : hxef::Flash::Point{ a_word.field.left, a_word.field.top + a_table.rise };
 		Readout::MoveField(label, corner.x + a_x, corner.y + a_y);
 		Readout::MoveField(number, a_table.number.x + a_x, a_table.number.y + a_y);
-		Flash::Set(number, "visible"sv, Value(!a_one));
-		Flash::Set(line, "visible"sv, Value(false));
+		hxef::Flash::Set(number, "visible"sv, Value(!a_one));
+		hxef::Flash::Set(line, "visible"sv, Value(false));
 	}
 
 	void WriteNumber(Value& a_readout, const std::string& a_number)
@@ -308,20 +308,20 @@ namespace HudCondition
 		if (shown) {
 			HudParts::PutBox(line, rows.end, rows.top, right - rows.end, rows.bottom - rows.top);
 		}
-		Flash::Set(line, "visible"sv, Value(shown));
+		hxef::Flash::Set(line, "visible"sv, Value(shown));
 	}
 
 	void FadeLine(Value& a_readout, double a_alpha)
 	{
 		auto line = Readout::ExtraIn(a_readout, Readout::Extra::kLine);
-		Flash::Set(line, "alpha"sv, Value(a_alpha));
+		hxef::Flash::Set(line, "alpha"sv, Value(a_alpha));
 	}
 
 	void HideTable(Value& a_readout)
 	{
 		auto number = Readout::ExtraIn(a_readout, Readout::Extra::kNumber);
 		auto line = Readout::ExtraIn(a_readout, Readout::Extra::kLine);
-		Flash::Set(number, "visible"sv, Value(false));
-		Flash::Set(line, "visible"sv, Value(false));
+		hxef::Flash::Set(number, "visible"sv, Value(false));
+		hxef::Flash::Set(line, "visible"sv, Value(false));
 	}
 }

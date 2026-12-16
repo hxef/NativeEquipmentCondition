@@ -1,11 +1,11 @@
 #include "Gameplay/FoodSpoil/Food.h"
 
+#include "Core/OtherSide.h"
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
 #include "Gameplay/FoodSpoil/FoodSpoil.h"
 #include "Gameplay/FoodSpoil/Stamp.h"
 
-#include <algorithm>
 
 namespace FoodSpoil
 {
@@ -15,14 +15,9 @@ namespace FoodSpoil
 		// The speed
 		// -------------------------------------------------------------------
 
-		// What the slider allows, see fFridgeSpoilSpeed. Never 0, so a store
-		// always has a day to write and a take always reads it back.
-		constexpr float SLOWEST = 0.01F;
-		constexpr float FASTEST = 1.0F;
-
 		float Speed()
 		{
-			return std::clamp(Settings::fFridgeSpoilSpeed.GetValue(), SLOWEST, FASTEST);
+			return Settings::fFridgeSpoilSpeed.Held();
 		}
 
 		// -------------------------------------------------------------------
@@ -72,8 +67,8 @@ namespace FoodSpoil
 	{
 		const auto day = a_into ? Chill(a_start, a_today) : a_start;
 		Stamp(a_extra, day);
-		TraceLog::Line("food", "{:s} [{:08X}] x{:d} {:s} a fridge with {:.3f} days spent, stamped day {:.3f}, today is {:.3f}",
-			RE::TESFullName::GetFullName(a_object), a_object.formID, a_count, a_into ? "went into" : "came out of", a_today - a_start,
+		Trace::Line("food", "{:s} x{:d} {:s} a fridge with {:.3f} days spent, stamped day {:.3f}, today is {:.3f}",
+			Trace::Form{ &a_object }, a_count, a_into ? "went into" : "came out of", a_today - a_start,
 			day, a_today);
 	}
 
@@ -96,9 +91,7 @@ namespace FoodSpoil
 
 	bool InOpenFridge(const RE::ExtraDataList* a_extra)
 	{
-		const auto* ui = a_extra ? RE::UI::GetSingleton() : nullptr;
-		const auto  menu = ui ? ui->GetMenu<RE::ContainerMenu>() : nullptr;
-		const auto  fridge = menu ? menu->containerRef.get() : RE::NiPointer<RE::TESObjectREFR>{};
+		const auto fridge = a_extra ? OtherSide::Container() : RE::NiPointer<RE::TESObjectREFR>{};
 		return InFridge(fridge.get(), a_extra);
 	}
 

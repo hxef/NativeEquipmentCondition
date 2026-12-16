@@ -1,7 +1,8 @@
 #pragma once
 
-#include "UI/Flash.h"
 #include "UI/Roles/Roles.h"
+
+#include "hxef/Flash.h"
 
 #include <optional>
 #include <string>
@@ -85,7 +86,7 @@ namespace Roles::Hud
 	// the counter's colour over the divider's own, or the counter's alone
 	// with no divider. A HUD mod may colour either. Nothing when the counter
 	// has none to read.
-	[[nodiscard]] std::optional<Flash::Tint> DividerTint(Value& a_counter);
+	[[nodiscard]] std::optional<hxef::Flash::Tint> DividerTint(Value& a_counter);
 
 	// Hides the divider while NEC's bar covers it, asked every frame and
 	// writing only on a change, so a movie that shows it again is hidden the

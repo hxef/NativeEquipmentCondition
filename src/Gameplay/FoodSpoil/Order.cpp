@@ -3,6 +3,8 @@
 #include "Gameplay/FoodSpoil/Food.h"
 #include "Gameplay/FoodSpoil/Stamp.h"
 
+#include "hxef/Forms.h"
+
 #include <algorithm>
 #include <cstddef>
 #include <optional>
@@ -134,7 +136,7 @@ namespace FoodSpoil
 			const auto owner = a_list.owner.get();
 			auto       untagged = false;
 			for (auto* stack = item.stackData.get(); stack; stack = stack->nextStack.get()) {
-				if (stack->extra && DropPlainName(*stack->extra, a_object, stack->count, owner ? owner->formID : 0, "after it arrived")) {
+				if (stack->extra && DropPlainName(*stack->extra, a_object, stack->count, hxef::Forms::IdOf(owner.get()), "after it arrived")) {
 					untagged = true;
 				}
 			}

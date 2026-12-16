@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 #include <cstddef>
 #include <optional>
@@ -21,7 +21,7 @@
 // table holds no gains and is laid out as a box with no gains to show.
 //
 // The gains are drawn at size 14 and the other cells at 18. Where the widest
-// row would pass the room, see MessageBox::RowRoom, every row takes these steps
+// row would pass the room, see hxef::Box::RowRoom, every row takes these steps
 // in order until it fits: the gains' short words, "+2 DMG" for "+2 Damage",
 // the other cells 1 size down at a time to 14, then each name still too wide
 // cut with "..." to the room the other cells leave it, never under 8 letters.

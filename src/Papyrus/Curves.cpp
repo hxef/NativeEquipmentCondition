@@ -23,7 +23,7 @@ namespace Papyrus
 	{
 		float Result(float a_value)
 		{
-			TraceLog::Papyrus::Line("result", "{:.9g}", a_value);
+			Trace::Papyrus::Line("result", "{:.9g}", a_value);
 			return a_value;
 		}
 
@@ -31,7 +31,7 @@ namespace Papyrus
 		float Curve(std::string_view a_name, float a_percent, float (*a_share)(float))
 		{
 			Log::Calling(a_name);
-			TraceLog::Papyrus::Begin("CALL", "NEC.{:s} percent={:.4f}", a_name, a_percent);
+			Trace::Papyrus::Begin("CALL", "NEC.{:s} percent={:.4f}", a_name, a_percent);
 			return Result(a_share(HealthAt(a_percent)));
 		}
 
@@ -72,7 +72,7 @@ namespace Papyrus
 	float GetAccuracyShare(std::monostate, RE::TESForm* a_weapon, float a_percent)
 	{
 		Log::Calling("GetAccuracyShare");
-		TraceLog::Papyrus::Begin("CALL", "NEC.GetAccuracyShare weapon={:s} percent={:.4f}", Hex(a_weapon), a_percent);
+		Trace::Papyrus::Begin("CALL", "NEC.GetAccuracyShare weapon={:s} percent={:.4f}", Hex(a_weapon), a_percent);
 		const auto* weapon = WeaponOf(a_weapon);
 		return Result(weapon ? Aim::AccuracyShare(*weapon, HealthAt(a_percent)) : 1.0F);
 	}
@@ -80,7 +80,7 @@ namespace Papyrus
 	float GetRangeShare(std::monostate, RE::TESForm* a_weapon, float a_percent)
 	{
 		Log::Calling("GetRangeShare");
-		TraceLog::Papyrus::Begin("CALL", "NEC.GetRangeShare weapon={:s} percent={:.4f}", Hex(a_weapon), a_percent);
+		Trace::Papyrus::Begin("CALL", "NEC.GetRangeShare weapon={:s} percent={:.4f}", Hex(a_weapon), a_percent);
 		const auto* weapon = WeaponOf(a_weapon);
 		return Result(weapon ? Aim::RangeShare(*weapon, HealthAt(a_percent)) : 1.0F);
 	}
@@ -88,7 +88,7 @@ namespace Papyrus
 	float GetFireRateShare(std::monostate, Item a_weapon, float a_percent)
 	{
 		Log::Calling("GetFireRateShare");
-		TraceLog::Papyrus::Begin("CALL", "NEC.GetFireRateShare item={:s} percent={:.4f}", Shown(a_weapon), a_percent);
+		Trace::Papyrus::Begin("CALL", "NEC.GetFireRateShare item={:s} percent={:.4f}", Shown(a_weapon), a_percent);
 		auto share = 1.0F;
 		{
 			// The copy's own stats, since a mod makes a weapon automatic.
@@ -106,7 +106,7 @@ namespace Papyrus
 	float GetWeaponDamageShare(std::monostate, Item a_item, float a_percent)
 	{
 		Log::Calling("GetWeaponDamageShare");
-		TraceLog::Papyrus::Begin("CALL", "NEC.GetWeaponDamageShare item={:s} percent={:.4f}", Shown(a_item), a_percent);
+		Trace::Papyrus::Begin("CALL", "NEC.GetWeaponDamageShare item={:s} percent={:.4f}", Shown(a_item), a_percent);
 		auto share = 1.0F;
 		{
 			// The copy's own stats and mods, since either can bring a damage
@@ -126,7 +126,7 @@ namespace Papyrus
 	float GetWearPerUse(std::monostate, Item a_item)
 	{
 		Log::Calling("GetWearPerUse");
-		TraceLog::Papyrus::Begin("CALL", "NEC.GetWearPerUse item={:s}", Shown(a_item));
+		Trace::Papyrus::Begin("CALL", "NEC.GetWearPerUse item={:s}", Shown(a_item));
 		auto points = -1.0F;
 		{
 			Holding held{ a_item };

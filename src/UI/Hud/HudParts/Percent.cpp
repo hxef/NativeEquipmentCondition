@@ -3,8 +3,9 @@
 #include "Condition/Condition.h"
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
-#include "UI/Flash.h"
 #include "UI/Hud/HudParts/HudParts.h"
+
+#include "hxef/Flash.h"
 
 #include <cstdint>
 #include <optional>
@@ -34,14 +35,14 @@ namespace HudParts
 			const auto written = WriteText(label, a_text, a_label.size, a_label.wide);
 			const auto& letters = written.letters;
 			const auto  from = a_align == Align::kStart ? letters.left : a_align == Align::kMiddle ? (letters.left + letters.right) / 2.0 : letters.right;
-			MoveField(label, Flash::Number(label, "x"sv) + a_label.gap - from, a_label.drop - (Flash::Number(label, "height"sv) / 2.0));
+			MoveField(label, hxef::Flash::Number(label, "x"sv) + a_label.gap - from, a_label.drop - (hxef::Flash::Number(label, "height"sv) / 2.0));
 			return ExtentOf(label);
 		}
 
 		void MoveField(Value& a_field, double a_x, double a_y)
 		{
-			Flash::Set(a_field, "x"sv, Value(a_x));
-			Flash::Set(a_field, "y"sv, Value(a_y));
+			hxef::Flash::Set(a_field, "x"sv, Value(a_x));
+			hxef::Flash::Set(a_field, "y"sv, Value(a_y));
 		}
 
 		void TellForm(Settings::Cnd a_form, std::optional<Settings::Cnd>& a_said, std::string_view a_place)
@@ -52,7 +53,7 @@ namespace HudParts
 			const auto first = !a_said;
 			a_said = a_form;
 			if (!first) {
-				TraceLog::Line("menu", "{:s} now shows {:s}", a_place,
+				Trace::Line("menu", "{:s} now shows {:s}", a_place,
 					a_form == Settings::Cnd::kPercent ? "a percent" : a_form == Settings::Cnd::kBar ? "a bar" : "nothing");
 			}
 		}

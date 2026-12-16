@@ -1,8 +1,9 @@
 #include "Gameplay/FoodSpoil/Kinds.h"
 
-#include "Core/Snapshot.h"
 #include "Gameplay/FoodSpoil/Food.h"
 #include "Gameplay/FoodSpoil/FoodSpoil.h"
+
+#include "hxef/Snapshot.h"
 
 #include <algorithm>
 #include <array>
@@ -76,7 +77,7 @@ namespace FoodSpoil
 		Givers Cooked(const Keywords& a_keywords)
 		{
 			Givers cooked;
-			for (const auto* recipe : g_dataHandler->GetFormArray<RE::BGSConstructibleObject>()) {
+			for (const auto* recipe : hxef::g_dataHandler->GetFormArray<RE::BGSConstructibleObject>()) {
 				const auto* made = recipe ? recipe->createdItem : nullptr;
 				if (made && a_keywords.cooking && recipe->benchKeyword == a_keywords.cooking && made->Is(RE::ENUM_FORM_ID::kALCH)) {
 					cooked.try_emplace(made->formID, recipe->GetFile(-1));
@@ -110,7 +111,7 @@ namespace FoodSpoil
 		Givers Harvests()
 		{
 			Givers crops;
-			for (const auto* plant : g_dataHandler->GetFormArray<RE::TESFlora>()) {
+			for (const auto* plant : hxef::g_dataHandler->GetFormArray<RE::TESFlora>()) {
 				if (plant) {
 					AddHarvest(plant->produceItem, plant->GetFile(-1), 0, crops);
 				}
@@ -160,7 +161,7 @@ namespace FoodSpoil
 			const Sources sources{ keywords, Cooked(keywords), Harvests() };
 
 			std::unordered_map<RE::TESFormID, Sorted> kinds;
-			for (const auto* food : g_dataHandler->GetFormArray<RE::AlchemyItem>()) {
+			for (const auto* food : hxef::g_dataHandler->GetFormArray<RE::AlchemyItem>()) {
 				if (food && (food->data.flags & FOOD_FLAG) != 0 && !Has(*food, sources.keywords.chem)) {
 					kinds.emplace(food->formID, Rules(*food, sources));
 				}
@@ -192,7 +193,7 @@ namespace FoodSpoil
 		// food.
 		using Table = std::vector<std::pair<RE::TESFormID, Kind>>;
 
-		Snapshot<Table> g_table;
+		hxef::Snapshot<Table> g_table;
 
 		// See CountsByDays. Numbers only, read from other threads.
 		std::atomic<std::size_t> g_rawFoods{ 0 };
@@ -211,7 +212,7 @@ namespace FoodSpoil
 
 	void LoadKinds()
 	{
-		if (!g_dataHandler) {
+		if (!hxef::g_dataHandler) {
 			return;
 		}
 		auto kinds = Sort();

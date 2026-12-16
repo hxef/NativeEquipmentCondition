@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Core/Plugin.h"
-
 #include "Gameplay/HealthDamage/Curve.h"
+
+#include "hxef/Plugin.h"
 
 #include <atomic>
 #include <cstdint>

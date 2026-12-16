@@ -6,7 +6,6 @@
 #include "UI/Repair/Workbench/Inspect.h"
 #include "UI/Repair/Workbench/Supplies.h"
 
-#include <algorithm>
 
 namespace Workbench
 {
@@ -27,14 +26,13 @@ namespace Workbench
 
 	std::uint32_t ModifyFloor()
 	{
-		constexpr auto full = static_cast<std::int32_t>(Repair::FULL);
-		return static_cast<std::uint32_t>(std::clamp(Settings::iModdingFrom.GetValue(), 0, full));
+		return static_cast<std::uint32_t>(Settings::iModdingFrom.Held());
 	}
 
 	bool FreeRepairs()
 	{
-		// Also true for NaN, which Scaled reads as 0 too.
-		return !(Settings::fBenchCostMult.GetValue() > 0.0F);
+		// Held reads NaN and a number under 0 as 0.
+		return !(Settings::fBenchCostMult.Held() > 0.0F);
 	}
 
 	Selection Selected(RE::ExamineMenu* a_menu)

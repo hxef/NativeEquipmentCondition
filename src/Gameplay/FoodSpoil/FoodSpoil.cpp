@@ -5,6 +5,8 @@
 #include "Gameplay/FoodSpoil/Kinds.h"
 #include "Gameplay/FoodSpoil/Stamp.h"
 
+#include "hxef/Events.h"
+
 #include <array>
 #include <cstdint>
 #include <utility>
@@ -118,9 +120,7 @@ namespace FoodSpoil
 			return;
 		}
 		// A task, so the companions are read on the engine's thread.
-		if (const auto* tasks = F4SE::GetTaskInterface()) {
-			tasks->AddTask([] { StampAndSay(true); });
-		}
+		hxef::Events::Later([] { StampAndSay(true); });
 	}
 
 	bool Spoils(const RE::TESBoundObject& a_object)

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 // A CND meter on the rows of the quick container, the short list the HUD shows
 // while the crosshair rests on a container, a companion, a power armor frame or

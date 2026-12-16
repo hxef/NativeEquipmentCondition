@@ -24,14 +24,14 @@ namespace QuickContainer
 		// it. A row that never shows a number holds no field.
 		Value NumberOf(Scaleform::GFx::Movie& a_movie, Value& a_row)
 		{
-			if (auto made = Flash::Child(a_row, NUMBER_NAME); made.IsDisplayObject()) {
+			if (auto made = hxef::Flash::Child(a_row, NUMBER_NAME); made.IsDisplayObject()) {
 				return made;
 			}
 			if (!HudParts::AddField(a_movie, a_row, NUMBER_NAME)) {
 				return Value{};
 			}
-			auto made = Flash::Child(a_row, NUMBER_NAME);
-			Flash::Set(made, "visible"sv, Value(false));
+			auto made = hxef::Flash::Child(a_row, NUMBER_NAME);
+			hxef::Flash::Set(made, "visible"sv, Value(false));
 			return made;
 		}
 	}
@@ -43,7 +43,7 @@ namespace QuickContainer
 	// Whether a_field's width is still NEC's last write in a_drawn.
 	bool Meters::HoldsWrite(const Value& a_field, const Drawn& a_drawn)
 	{
-		return a_drawn.written && std::abs(Flash::Number(a_field, "width"sv) - *a_drawn.written) < SAME_WIDTH;
+		return a_drawn.written && std::abs(hxef::Flash::Number(a_field, "width"sv) - *a_drawn.written) < SAME_WIDTH;
 	}
 
 	// Writes the name's width. A centred name's text moves when its
@@ -59,7 +59,7 @@ namespace QuickContainer
 		const auto after = before && !before->against.empty() ? Roles::Hud::TextStart(a_movie, a_row, a_field, a_meter) : std::nullopt;
 		if (after) {
 			for (auto& part : before->against) {
-				Flash::Set(part, "x"sv, Value(Flash::Number(part, "x"sv) + after->x - before->x));
+				hxef::Flash::Set(part, "x"sv, Value(hxef::Flash::Number(part, "x"sv) + after->x - before->x));
 			}
 		}
 		LayIcons(a_row, a_index);
@@ -68,10 +68,10 @@ namespace QuickContainer
 	// Lays the row's icons out again after its name's new end.
 	void Meters::LayIcons(Value& a_row, std::size_t a_index)
 	{
-		auto kept = Flash::TextTints(a_row);
+		auto kept = hxef::Flash::TextTints(a_row);
 		a_row.Invoke("AddIconsToEntry");
-		if (const auto back = Flash::PutBackTints(kept); back > 0) {
-			TraceLog::Line("menu", "Quick container row {:d} text colour put back on {:d} of {:d} shown text fields after its icon layout", a_index, back, kept.size());
+		if (const auto back = hxef::Flash::PutBackTints(kept); back > 0) {
+			Trace::Line("menu", "Quick container row {:d} text colour put back on {:d} of {:d} shown text fields after its icon layout", a_index, back, kept.size());
 		}
 	}
 
@@ -84,7 +84,7 @@ namespace QuickContainer
 		auto& last = drawn[a_index];
 		auto  wrote = false;
 		for (auto& field : Roles::QuickRow::NameFields(a_movie, a_row)) {
-			const auto name = Flash::String(field, "name"sv);
+			const auto name = hxef::Flash::String(field, "name"sv);
 			auto       other = std::ranges::find(last.others, name, &Other::name);
 			if (other == last.others.end()) {
 				other = std::ranges::find(last.others, ""s, &Other::name);
@@ -94,14 +94,14 @@ namespace QuickContainer
 				}
 				other->name = name;
 			}
-			const auto width = Flash::Number(field, "width"sv);
+			const auto width = hxef::Flash::Number(field, "width"sv);
 			if (!other->written || std::abs(width - *other->written) >= SAME_WIDTH) {
 				other->base = width;
 				other->written.reset();
 			}
-			const auto wanted = a_limit ? std::clamp(*a_limit - Flash::Number(field, "x"sv), 0.0, other->base) : other->base;
+			const auto wanted = a_limit ? std::clamp(*a_limit - hxef::Flash::Number(field, "x"sv), 0.0, other->base) : other->base;
 			if (std::abs(width - wanted) >= SAME_WIDTH) {
-				Flash::Set(field, "width"sv, Value(wanted));
+				hxef::Flash::Set(field, "width"sv, Value(wanted));
 				wrote = true;
 			}
 			other->written = a_limit ? std::optional{ wanted } : std::nullopt;
@@ -118,9 +118,9 @@ namespace QuickContainer
 	{
 		auto gave = false;
 		for (auto& other : a_drawn.others) {
-			auto field = other.name.empty() ? Value{} : Flash::Child(a_row, other.name.c_str());
-			if (other.written && field.IsDisplayObject() && std::abs(Flash::Number(field, "width"sv) - *other.written) < SAME_WIDTH) {
-				gave = Flash::Set(field, "width"sv, Value(other.base)) || gave;
+			auto field = other.name.empty() ? Value{} : hxef::Flash::Child(a_row, other.name.c_str());
+			if (other.written && field.IsDisplayObject() && std::abs(hxef::Flash::Number(field, "width"sv) - *other.written) < SAME_WIDTH) {
+				gave = hxef::Flash::Set(field, "width"sv, Value(other.base)) || gave;
 			}
 			other = Other{};
 		}
@@ -143,7 +143,7 @@ namespace QuickContainer
 		const auto gave = GiveOthersBack(a_row, last);
 
 		Value field;
-		auto  meter = Flash::Child(a_row, METER_NAME);
+		auto  meter = hxef::Flash::Child(a_row, METER_NAME);
 		if (!a_row.IsDisplayObject() || !a_row.GetMember("ItemName_tf"sv, &field) || !field.IsDisplayObject() || !meter.IsDisplayObject()) {
 			return;
 		}
@@ -171,7 +171,7 @@ namespace QuickContainer
 		auto& last = drawn[a_index];
 		last.room.reset();
 		Value field;
-		auto  meter = Flash::Child(a_row, METER_NAME);
+		auto  meter = hxef::Flash::Child(a_row, METER_NAME);
 		if (!a_row.GetMember("ItemName_tf"sv, &field) || !field.IsDisplayObject() || !meter.IsDisplayObject()) {
 			return false;
 		}
@@ -182,7 +182,7 @@ namespace QuickContainer
 		// icons and meter centred and shrinks a long name just enough.
 		Value iconsWidth;
 		a_row.Invoke("CalcIconWidth", &iconsWidth);
-		const auto icons = Flash::AsNumber(iconsWidth);
+		const auto icons = hxef::Flash::AsNumber(iconsWidth);
 
 		// A slot showing another item takes its name's width afresh,
 		// since the movie's new width can equal NEC's last write. Any
@@ -198,12 +198,12 @@ namespace QuickContainer
 			last.written.reset();
 			last.probed.reset();
 		}
-		const auto width = Flash::Number(field, "width"sv);
+		const auto width = hxef::Flash::Number(field, "width"sv);
 		if (!last.written || std::abs(width - *last.written) >= SAME_WIDTH) {
 			last.base = width;
 			last.written.reset();
 		}
-		const auto left = Flash::Number(field, "x"sv);
+		const auto left = hxef::Flash::Number(field, "x"sv);
 		auto       room = left + last.base + icons;
 		if (const auto column = Roles::QuickRow::ColumnStart(a_movie, a_row, left)) {
 			room = std::min(room, *column);
@@ -222,13 +222,13 @@ namespace QuickContainer
 		std::optional<double> a_edge, bool a_afterRedraw)
 	{
 		Value field;
-		auto  meter = Flash::Child(a_row, METER_NAME);
+		auto  meter = hxef::Flash::Child(a_row, METER_NAME);
 		auto& last = drawn[a_index];
 		if (!a_row.GetMember("ItemName_tf"sv, &field) || !field.IsDisplayObject() || !meter.IsDisplayObject() || !last.room) {
 			return;
 		}
 		const auto icons = last.icons;
-		const auto width = Flash::Number(field, "width"sv);
+		const auto width = hxef::Flash::Number(field, "width"sv);
 
 		// With no build to go on the row is left alone, unless the game
 		// just redrew it and a meter left showing would sit on its
@@ -256,7 +256,7 @@ namespace QuickContainer
 		// smaller than the CND.
 		const auto  end = Settings::bQuickContainerCndAtRight.GetValue() && a_edge ? std::min(*a_edge, *last.room) : *last.room;
 		const auto  room = METER_GAP + (a_asNumber ? widest.value_or(0.0) : METER_WIDTH);
-		const auto  ownEnd = Flash::Number(field, "x"sv) + last.base + icons;
+		const auto  ownEnd = hxef::Flash::Number(field, "x"sv) + last.base + icons;
 		const auto  wanted = narrows ? std::max(last.base - room - (ownEnd - end), 0.0) : last.base;
 		if (std::abs(width - wanted) >= SAME_WIDTH) {
 			WriteWidth(a_movie, a_row, a_index, field, meter, wanted);
@@ -283,7 +283,7 @@ namespace QuickContainer
 		}
 		HideNumber(a_row, last);
 
-		const auto selected = Flash::Bool(a_row, "selected"sv);
+		const auto selected = hxef::Flash::Bool(a_row, "selected"sv);
 		const auto fromRight = Settings::bQuickContainerBarFlipped.GetValue();
 		const auto changed = last.percent != percent || last.selected != selected || last.fromRight != fromRight;
 		if (changed) {
@@ -308,7 +308,7 @@ namespace QuickContainer
 		// Whole pixels keep the one pixel frame sharp.
 		const auto spot = Place(a_movie, a_row, field, last, *nameEnd, icons, METER_WIDTH, end, a_afterRedraw);
 		if (Show(meter, last, std::round(spot.x))) {
-			TraceLog::Line("menu", "Quick container row {:d} CND meter at {:.0f}, after icons {:.0f} wide from the name's end at {:.1f}, {:s}", a_index, last.x, icons, *nameEnd,
+			Trace::Line("menu", "Quick container row {:d} CND meter at {:.0f}, after icons {:.0f} wide from the name's end at {:.1f}, {:s}", a_index, last.x, icons, *nameEnd,
 				Standing(spot.edge));
 		}
 	}

@@ -1,8 +1,9 @@
 #include "UI/Inventory/ItemCard/WearRateForms.h"
 
-#include "Core/IniText.h"
-#include "UI/Flash.h"
 #include "UI/Roles/Card.h"
+
+#include "hxef/Flash.h"
+#include "hxef/Ini.h"
 
 #include <algorithm>
 #include <cctype>
@@ -52,14 +53,14 @@ namespace ItemCard
 			a_movie.CreateObject(&probe, "flash.text.TextField");
 			// The engine's fonts live in its font library, which is what
 			// embedFonts asks for.
-			const auto made = probe.IsDisplayObject() && Flash::Set(probe, "embedFonts"sv, Value(true)) &&
-			                  Flash::Set(probe, "wordWrap"sv, Value(false)) && Flash::Set(probe, "autoSize"sv, Value("left")) &&
-			                  Flash::Set(probe, "defaultTextFormat"sv, a_format) && Flash::Set(probe, "text"sv, Value(a_text.c_str()));
+			const auto made = probe.IsDisplayObject() && hxef::Flash::Set(probe, "embedFonts"sv, Value(true)) &&
+			                  hxef::Flash::Set(probe, "wordWrap"sv, Value(false)) && hxef::Flash::Set(probe, "autoSize"sv, Value("left")) &&
+			                  hxef::Flash::Set(probe, "defaultTextFormat"sv, a_format) && hxef::Flash::Set(probe, "text"sv, Value(a_text.c_str()));
 			if (!made) {
 				return std::nullopt;
 			}
 			const auto nan = std::numeric_limits<double>::quiet_NaN();
-			const Size size{ Flash::Number(probe, "textWidth"sv, nan), Flash::Number(probe, "textHeight"sv, nan) };
+			const Size size{ hxef::Flash::Number(probe, "textWidth"sv, nan), hxef::Flash::Number(probe, "textHeight"sv, nan) };
 			return std::isfinite(size.width) && std::isfinite(size.height) && size.width > 0.0 ? std::optional{ size } : std::nullopt;
 		}
 
@@ -80,13 +81,13 @@ namespace ItemCard
 		// reads back the height and the width it drew.
 		bool WriteShown(Value& a_field, const Value& a_format, const std::string& a_text, double a_least, double a_most, double a_width)
 		{
-			if (!Flash::Set(a_field, "text"sv, Value(a_text.c_str()))) {
+			if (!hxef::Flash::Set(a_field, "text"sv, Value(a_text.c_str()))) {
 				return false;
 			}
-			Flash::Call(a_field, "setTextFormat", std::span{ &a_format, 1 });
+			hxef::Flash::Call(a_field, "setTextFormat", std::span{ &a_format, 1 });
 			const auto nan = std::numeric_limits<double>::quiet_NaN();
-			const auto height = Flash::Number(a_field, "textHeight"sv, nan);
-			const auto width = (Flash::Number(a_field, "textWidth"sv, nan) + 2.0 * Flash::FIELD_MARGIN) * Flash::Number(a_field, "scaleX"sv, 1.0);
+			const auto height = hxef::Flash::Number(a_field, "textHeight"sv, nan);
+			const auto width = (hxef::Flash::Number(a_field, "textWidth"sv, nan) + 2.0 * hxef::Flash::FIELD_MARGIN) * hxef::Flash::Number(a_field, "scaleX"sv, 1.0);
 			return height >= a_least - SAME && height <= a_most + SAME && width <= a_width + SAME;
 		}
 
@@ -102,11 +103,11 @@ namespace ItemCard
 		std::optional<Look> LookOf(Value& a_field)
 		{
 			const auto format = FormatOf(a_field);
-			const auto colour = Flash::Member(a_field, "textColor"sv);
-			if (!format || !Flash::IsAnyNumber(colour)) {
+			const auto colour = hxef::Flash::Member(a_field, "textColor"sv);
+			if (!format || !hxef::Flash::IsAnyNumber(colour)) {
 				return std::nullopt;
 			}
-			return Look{ Flash::String(a_field, "text"sv), *format, Flash::AsNumber(colour) };
+			return Look{ hxef::Flash::String(a_field, "text"sv), *format, hxef::Flash::AsNumber(colour) };
 		}
 
 		// Writes a_text into a_field with a_look. Setting text alone would
@@ -114,9 +115,9 @@ namespace ItemCard
 		// and the colour last, as the movie set it.
 		void PutLook(Value& a_field, const std::string& a_text, const Look& a_look)
 		{
-			Flash::Set(a_field, "text"sv, Value(a_text.c_str()));
-			Flash::Call(a_field, "setTextFormat", std::span{ &a_look.format, 1 });
-			Flash::Set(a_field, "textColor"sv, Value(a_look.colour));
+			hxef::Flash::Set(a_field, "text"sv, Value(a_text.c_str()));
+			hxef::Flash::Call(a_field, "setTextFormat", std::span{ &a_look.format, 1 });
+			hxef::Flash::Set(a_field, "textColor"sv, Value(a_look.colour));
 		}
 	}
 
@@ -128,7 +129,7 @@ namespace ItemCard
 		const std::string& a_text, Fit a_fit)
 	{
 		auto       label = Roles::Card::LabelField(a_row);
-		const auto line = label.IsDisplayObject() ? Flash::FirstLine(label) : std::nullopt;
+		const auto line = label.IsDisplayObject() ? hxef::Flash::FirstLine(label) : std::nullopt;
 		const auto drawn = label.IsDisplayObject() ? Roles::BoundsIn(label, a_row) : std::nullopt;
 		const auto own = label.IsDisplayObject() ? Roles::BoundsIn(label, label) : std::nullopt;
 		const auto format = FormatOf(a_field);
@@ -138,10 +139,10 @@ namespace ItemCard
 		}
 
 		const auto nan = std::numeric_limits<double>::quiet_NaN();
-		const auto x = Flash::Number(a_field, "x"sv, nan);
-		const auto width = Flash::Number(a_field, "width"sv, nan);
-		const auto height = Flash::Number(a_field, "textHeight"sv, nan);
-		const auto scale = Flash::Number(a_field, "scaleX"sv, 1.0);
+		const auto x = hxef::Flash::Number(a_field, "x"sv, nan);
+		const auto width = hxef::Flash::Number(a_field, "width"sv, nan);
+		const auto height = hxef::Flash::Number(a_field, "textHeight"sv, nan);
+		const auto scale = hxef::Flash::Number(a_field, "scaleX"sv, 1.0);
 		const auto labelEnd = drawn->left + (line->right - own->left) * (drawn->right - drawn->left) / (own->right - own->left);
 		if (!std::isfinite(x) || !std::isfinite(width) || !std::isfinite(height) || !std::isfinite(labelEnd)) {
 			return std::nullopt;
@@ -149,7 +150,7 @@ namespace ItemCard
 
 		// Only kShrunk takes a text that at its natural size would come
 		// nearer to the label than LABEL_GAP.
-		const auto room = (natural->width + 2.0 * Flash::FIELD_MARGIN + SLACK) * scale;
+		const auto room = (natural->width + 2.0 * hxef::Flash::FIELD_MARGIN + SLACK) * scale;
 		const auto tooNear = x + width - room < labelEnd + LABEL_GAP;
 		const auto shrink = a_fit == Fit::kShrunk;
 		if (tooNear && !shrink) {
@@ -162,27 +163,27 @@ namespace ItemCard
 		// short, which still counts.
 		const auto reach = x + width - (labelEnd + LABEL_GAP);
 		const auto need = std::max(width, tooNear ? reach : room);
-		const auto share = tooNear ? (need / scale - 2.0 * Flash::FIELD_MARGIN) / natural->width : 1.0;
+		const auto share = tooNear ? (need / scale - 2.0 * hxef::Flash::FIELD_MARGIN) / natural->width : 1.0;
 		const auto left = x + width - need;
 		if ((tooNear && reach < width - SAME) || share < SMALLEST || (need > width && Roles::Card::DrawsAcross(a_row, left, x))) {
 			return std::nullopt;
 		}
 
-		Flash::Set(a_field, "width"sv, Value(need));
-		Flash::Set(a_field, "x"sv, Value(left));
+		hxef::Flash::Set(a_field, "width"sv, Value(need));
+		hxef::Flash::Set(a_field, "x"sv, Value(left));
 		// kAsBefore holds the text to the height the number had. kShrunk
 		// takes it from SMALLEST of its natural height up to its natural
 		// height, or the number's own where that was taller.
 		const auto least = shrink ? natural->height * SMALLEST : height;
 		const auto most = shrink ? std::max(height, natural->height) : height;
 		if (WriteShown(a_field, *format, a_text, least, most, need)) {
-			const auto shown = Flash::Number(a_field, "textHeight"sv, natural->height);
+			const auto shown = hxef::Flash::Number(a_field, "textHeight"sv, natural->height);
 			return FieldWrite{ need - width, shrink ? std::min(1.0, shown / natural->height) : 1.0 };
 		}
 		// The field as it was. Its box goes back first, so the movie's
 		// shrink sizes the number for it again.
-		Flash::Set(a_field, "width"sv, Value(width));
-		Flash::Set(a_field, "x"sv, Value(x));
+		hxef::Flash::Set(a_field, "width"sv, Value(width));
+		hxef::Flash::Set(a_field, "x"sv, Value(x));
 		WriteShown(a_field, *format, a_printed, height, height, width);
 		return std::nullopt;
 	}
@@ -195,22 +196,22 @@ namespace ItemCard
 			a_why = "gets no text format, as the number has none";
 			return false;
 		}
-		if (const auto align = Flash::Member(Flash::Member(a_cell, "defaultTextFormat"sv), "align"sv); align.IsString()) {
-			Flash::Set(*format, "align"sv, align);
+		if (const auto align = hxef::Flash::Member(hxef::Flash::Member(a_cell, "defaultTextFormat"sv), "align"sv); align.IsString()) {
+			hxef::Flash::Set(*format, "align"sv, align);
 		}
 		// A cell whose look cannot be read takes the number's colour.
 		const auto kept = a_keepColour ? LookOf(a_cell) : std::nullopt;
 		if (kept) {
-			Flash::Set(*format, "color"sv, Value(kept->colour));
+			hxef::Flash::Set(*format, "color"sv, Value(kept->colour));
 		}
 		const auto natural = NaturalSize(a_movie, *format, a_rate);
 		if (!natural) {
 			a_why = std::format("gets no size for \"{:s}\" from the movie", a_rate);
 			return false;
 		}
-		const auto width = Flash::Number(a_cell, "width"sv);
-		const auto scale = Flash::Number(a_cell, "scaleX"sv, 1.0);
-		const auto need = (natural->width + 2.0 * Flash::FIELD_MARGIN) * scale;
+		const auto width = hxef::Flash::Number(a_cell, "width"sv);
+		const auto scale = hxef::Flash::Number(a_cell, "scaleX"sv, 1.0);
+		const auto need = (natural->width + 2.0 * hxef::Flash::FIELD_MARGIN) * scale;
 		if (need > width) {
 			a_why = std::format("is {:.1f} wide, and \"{:s}\" needs {:.1f}", width, a_rate, need);
 			return false;
@@ -218,23 +219,23 @@ namespace ItemCard
 		if (!WriteShown(a_cell, *format, a_rate, natural->height, natural->height, width)) {
 			const auto nan = std::numeric_limits<double>::quiet_NaN();
 			a_why = std::format("is {:.1f} wide, and \"{:s}\" needs {:.1f} at {:.1f} high, but it drew {:.1f} wide at {:.1f} high", width,
-				a_rate, need, natural->height, (Flash::Number(a_cell, "textWidth"sv, nan) + 2.0 * Flash::FIELD_MARGIN) * scale,
-				Flash::Number(a_cell, "textHeight"sv, nan));
+				a_rate, need, natural->height, (hxef::Flash::Number(a_cell, "textWidth"sv, nan) + 2.0 * hxef::Flash::FIELD_MARGIN) * scale,
+				hxef::Flash::Number(a_cell, "textHeight"sv, nan));
 			if (kept) {
 				PutLook(a_cell, kept->text, *kept);
 			} else {
-				Flash::Set(a_cell, "text"sv, Value(""));
+				hxef::Flash::Set(a_cell, "text"sv, Value(""));
 			}
 			return false;
 		}
 		if (kept) {
 			// The cell's own tint stays as the movie left it.
-			Flash::Set(a_cell, "textColor"sv, Value(kept->colour));
+			hxef::Flash::Set(a_cell, "textColor"sv, Value(kept->colour));
 			return true;
 		}
-		Flash::Set(a_cell, "textColor"sv, Value(Flash::Number(a_field, "textColor"sv)));
-		if (const auto tint = Flash::TintOf(a_field)) {
-			Flash::SetTint(a_cell, *tint);
+		hxef::Flash::Set(a_cell, "textColor"sv, Value(hxef::Flash::Number(a_field, "textColor"sv)));
+		if (const auto tint = hxef::Flash::TintOf(a_field)) {
+			hxef::Flash::SetTint(a_cell, *tint);
 		}
 		return true;
 	}
@@ -242,7 +243,7 @@ namespace ItemCard
 	std::optional<double> FontSize(Value& a_field)
 	{
 		const auto format = FormatOf(a_field);
-		const auto size = format ? Flash::Number(*format, "size"sv, std::numeric_limits<double>::quiet_NaN()) : 0.0;
+		const auto size = format ? hxef::Flash::Number(*format, "size"sv, std::numeric_limits<double>::quiet_NaN()) : 0.0;
 		return std::isfinite(size) && size > 0.0 ? std::optional{ size } : std::nullopt;
 	}
 
@@ -277,7 +278,7 @@ namespace ItemCard
 
 	std::optional<std::string> TurnedChange(std::string_view a_text, char a_sign)
 	{
-		const auto shown = IniText::Trimmed(a_text);
+		const auto shown = hxef::IniText::Trimmed(a_text);
 		const auto bracketed = shown.size() > 1 && shown.front() == '(' && shown.back() == ')';
 		const auto change = bracketed ? shown.substr(1, shown.size() - 2) : shown;
 		if (change.size() < 2 || (change[0] != '+' && change[0] != '-') || change[0] == a_sign) {
@@ -300,7 +301,7 @@ namespace ItemCard
 
 	bool ShowsFedChange(std::string_view a_text, float a_change)
 	{
-		auto shown = IniText::Trimmed(a_text);
+		auto shown = hxef::IniText::Trimmed(a_text);
 		if (shown.empty() || IsWearRateText(shown) || shown.find_first_not_of("+- "sv) == std::string_view::npos) {
 			return true;
 		}

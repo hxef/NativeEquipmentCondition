@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 // Finding the dash through its own camera. Private to this folder.
 namespace PowerArmorCondition

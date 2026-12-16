@@ -1,11 +1,11 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 // The weapons and armor a patch tells NEC to leave alone, for a mod that gives
 // them a condition of its own. A patch ships a file in
 // Data/F4SE/Plugins/NEC/Exclude/, such as MyMod.ini, with 1 item a line in
-// the form Core/ListFiles.h gives. A listed item takes no condition: NEC never
+// the form hxef/ListFiles.h gives. A listed item takes no condition: NEC never
 // rolls, wears or repairs it or changes its stats or price, and never reads,
 // writes or clears a health it carries, since that may be another mod's. NEC
 // ships no file there.
@@ -25,6 +25,6 @@ namespace Excluded
 	[[nodiscard]] bool Any();
 
 	// Whether a_form is on a list. False for every form while no list is read.
-	// Safe from any thread, see Core/Snapshot.h.
+	// Safe from any thread, see hxef/Snapshot.h.
 	[[nodiscard]] bool Has(const RE::TESForm& a_form);
 }

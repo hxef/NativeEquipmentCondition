@@ -1,10 +1,12 @@
 #include "UI/Inventory/ItemCard/Cards.h"
 
 #include "Condition/Condition.h"
-#include "Core/CallPatch/CallPatch.h"
+#include "Core/Parts.h"
 #include "Core/TraceLog/TraceLog.h"
 #include "Gameplay/Aim/Aim.h"
 #include "Gameplay/FireRate/FireRate.h"
+
+#include "hxef/Patch/Patch.h"
 
 #include <array>
 #include <cstdint>
@@ -19,9 +21,9 @@ namespace ItemCard
 		// Where the game asks for a fire rate
 		// -------------------------------------------------------------------
 
-		using CallPatch::AE;
-		using CallPatch::CallSite;
-		using CallPatch::OG;
+		using hxef::Patch::AE;
+		using hxef::Patch::CallSite;
+		using hxef::Patch::OG;
 
 		// The calls to CombatFormulas::GetWeaponDisplayRateOfFire inside the 2
 		// card builders. The game hands them the weapon and its mods, not
@@ -57,8 +59,8 @@ namespace ItemCard
 
 		// The rate hooks of the cards, and the better check's note and rate
 		// hooks. A list that weighs fire rates keeps its name for the trace.
-		CallPatch::Held g_cards;
-		CallPatch::Held g_betterHeld;
+		hxef::Patch::Held g_cards;
+		hxef::Patch::Held g_betterHeld;
 		struct List
 		{
 			const char* name;
@@ -80,10 +82,10 @@ namespace ItemCard
 		using Types_t = void (*)(const RE::BGSInventoryItem&, const RE::BGSInventoryItem::Stack*, RE::BSScrapArray<RE::BSTTuple<std::uint32_t, float>>&);
 		using Mods_t = RE::TBO_InstanceData* (*)(const RE::BGSInventoryItem&, std::uint32_t);
 
-		std::array<CallPatch::Link<Rate_t>, std::size(RATE_SITES)>          g_cardLinks;
-		std::array<CallPatch::Link<Types_t>, std::size(BETTER_TYPES_SITES)> g_betterTypeLinks;
-		std::array<CallPatch::Link<Rate_t>, 3>                              g_listLinks;  // better rate x2, sort rate
-		CallPatch::Link<Mods_t>                                             g_sortModsLink;
+		std::array<hxef::Patch::Link<Rate_t>, std::size(RATE_SITES)>          g_cardLinks;
+		std::array<hxef::Patch::Link<Types_t>, std::size(BETTER_TYPES_SITES)> g_betterTypeLinks;
+		std::array<hxef::Patch::Link<Rate_t>, 3>                              g_listLinks;  // better rate x2, sort rate
+		hxef::Patch::Link<Mods_t>                                             g_sortModsLink;
 
 		// Takes the note a list wrote, so a call asked without its note never
 		// takes the condition of the stack before it. Nothing when another
@@ -98,7 +100,7 @@ namespace ItemCard
 		// The fire rate a card prints for a copy in this condition: the vanilla
 		// figure at the share the copy fires at, see FireRate.h.
 		float RateAt(const RE::TESObjectWEAP& a_weapon, const RE::TESObjectWEAP::InstanceData* a_data, float a_health,
-			const CallPatch::Link<Rate_t>& a_link)
+			const hxef::Patch::Link<Rate_t>& a_link)
 		{
 			return a_link(a_weapon, a_data) * FireRate::RateShare(a_weapon, a_data, a_health);
 		}
@@ -176,11 +178,11 @@ namespace ItemCard
 
 			// The trace names a worn automatic weighed below its full rate. A
 			// sort asks about the same gun many times, hence Once.
-			if (TraceLog::IsOpen()) {
+			if (Trace::IsOpen()) {
 				const auto share = FireRate::RateShare(a_weapon, a_data, health);
 				if (share < 1.0F) {
-					TraceLog::Once("menu", "{:s} weighs {:s} [{:08X}] at condition {:.3f} at a card rate of {:.2f}, {:.3f} of its own",
-						own.name, RE::TESFullName::GetFullName(a_weapon), a_weapon.formID, health, rate, share);
+					Trace::Once("menu", "{:s} weighs {:s} at condition {:.3f} at a card rate of {:.2f}, {:.3f} of its own",
+						own.name, Trace::Form{ &a_weapon }, health, rate, share);
 				}
 			}
 			return rate;
@@ -195,7 +197,7 @@ namespace ItemCard
 		// and a list's rate hook always has its note.
 		void PatchCardRates(const RE::RuntimeID& a_rate)
 		{
-			g_cards = CallPatch::PatchTogether({
+			g_cards = hxef::Patch::PatchTogether({
 				{ RATE_SITES[0], a_rate, reinterpret_cast<std::uintptr_t>(&CardRateHk<0>), &g_cardLinks[0] },
 				{ RATE_SITES[1], a_rate, reinterpret_cast<std::uintptr_t>(&ComparedRateHk<1>), &g_cardLinks[1] },
 				{ RATE_SITES[2], a_rate, reinterpret_cast<std::uintptr_t>(&CardRateHk<2>), &g_cardLinks[2] },
@@ -207,7 +209,7 @@ namespace ItemCard
 			}
 
 			const auto& types = RE::ID::PipboyInventoryUtils::FillDamageTypeInfo;
-			g_betterHeld = CallPatch::PatchTogether({
+			g_betterHeld = hxef::Patch::PatchTogether({
 				{ BETTER_TYPES_SITES[0], types, reinterpret_cast<std::uintptr_t>(&BetterTypesHk<0>), &g_betterTypeLinks[0] },
 				{ BETTER_TYPES_SITES[1], types, reinterpret_cast<std::uintptr_t>(&BetterTypesHk<1>), &g_betterTypeLinks[1] },
 				{ BETTER_RATE_SITES[0], a_rate, reinterpret_cast<std::uintptr_t>(&ListRateHk<0>), &g_listLinks[0] },
@@ -266,12 +268,12 @@ namespace ItemCard
 		if (!slows && !Aim::Spreads()) {
 			return;
 		}
-		g_sortNoted = CallPatch::PatchCall(SORT_MODS_SITE, RE::ID::BGSInventoryItem::GetInstanceData,
+		g_sortNoted = hxef::Patch::PatchCall(SORT_MODS_SITE, RE::ID::BGSInventoryItem::GetInstanceData,
 			reinterpret_cast<std::uintptr_t>(&SortModsHk), g_sortModsLink, Part::kSort);
 		if (!slows) {
 			return;
 		}
-		const auto sorts = CallPatch::PatchCall(SORT_RATE_SITE, rate, reinterpret_cast<std::uintptr_t>(&ListRateHk<2>), g_listLinks[2],
+		const auto sorts = hxef::Patch::PatchCall(SORT_RATE_SITE, rate, reinterpret_cast<std::uintptr_t>(&ListRateHk<2>), g_listLinks[2],
 			Part::kCardRate);
 		if (sorts && SortNoted()) {
 			REX::INFO("Containers and traders sort a worn gun by the fire rate it fires at.");

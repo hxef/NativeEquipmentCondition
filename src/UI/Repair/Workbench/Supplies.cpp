@@ -4,6 +4,8 @@
 #include "Condition/Repair.h"
 #include "Core/Settings/Settings.h"
 
+#include "hxef/Vanilla.h"
+
 #include <algorithm>
 #include <array>
 #include <format>
@@ -49,7 +51,7 @@ namespace Workbench::Supplies
 		// now, or nothing.
 		[[nodiscard]] const RE::BGSComponent* ComponentOf(RE::TESFormID a_id)
 		{
-			return g_dataHandler ? g_dataHandler->LookupForm<RE::BGSComponent>(a_id, "Fallout4.esm") : nullptr;
+			return hxef::FormIn<RE::BGSComponent>(a_id, hxef::Vanilla::MASTER);
 		}
 
 		[[nodiscard]] const RE::BGSComponent* ComponentOf(const Supply& a_supply)
@@ -99,7 +101,7 @@ namespace Workbench::Supplies
 
 	std::uint32_t Count()
 	{
-		return static_cast<std::uint32_t>(std::clamp(Settings::iRepairSupplies.GetValue(), 0, MOST));
+		return static_cast<std::uint32_t>(Settings::iRepairSupplies.Held());
 	}
 
 	std::uint32_t FromTenths()

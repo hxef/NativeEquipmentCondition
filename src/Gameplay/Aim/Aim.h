@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 // Worn guns are less accurate and carry their damage less far, in anybody's
 // hands.

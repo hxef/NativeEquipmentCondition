@@ -1,7 +1,8 @@
 #pragma once
 
 #include "Condition/Provenance/Supply.h"
-#include "Core/Plugin.h"
+
+#include "hxef/Plugin.h"
 
 #include <cstddef>
 #include <optional>

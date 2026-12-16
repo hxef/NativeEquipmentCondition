@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 // Which pieces the game puts on as a race's or a character's skin, measured
 // with the armor mods, see LoadMods in ArmorWear.h. Fallout 4 ships many

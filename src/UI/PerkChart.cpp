@@ -3,11 +3,12 @@
 #include "Condition/CraftingPerks/CraftingPerks.h"
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
-#include "UI/Flash.h"
-#include "UI/MenuMovies.h"
 #include "UI/Roles/PerkCard.h"
+#include "UI/Roles/Roles.h"
 
-#include <array>
+#include "hxef/Flash.h"
+#include "hxef/Movies.h"
+
 #include <string>
 
 namespace PerkChart
@@ -31,14 +32,14 @@ namespace PerkChart
 					return;
 				}
 				auto field = a_params.movie ? Roles::PerkCard::Description(*a_params.movie) : std::nullopt;
-				if (!field || Flash::String(*field, "autoSize"sv) != "none"sv) {
+				if (!field || hxef::Flash::String(*field, "autoSize"sv) != "none"sv) {
 					return;
 				}
 
 				// Centre keeps the field's top and its width, and only its
 				// height follows the lines, since the field wraps its words.
-				if (Flash::Set(*field, "autoSize"sv, Value("center"))) {
-					TraceLog::Line("menu", "LevelUpMenu.swf: the perk card's description sizes itself to its text, so every line shows");
+				if (hxef::Flash::Set(*field, "autoSize"sv, Value("center"))) {
+					Trace::Line("menu", "LevelUpMenu.swf: the perk card's description sizes itself to its text, so every line shows");
 				}
 			}
 		};
@@ -60,14 +61,14 @@ namespace PerkChart
 				return;
 			}
 			const auto line = CraftingPerks::LineFor(*rank);
-			const auto given = Flash::Member(a_row.row, GIVEN);
+			const auto given = hxef::Flash::Member(a_row.row, GIVEN);
 			if (line.empty() && !given.IsString()) {
 				return;
 			}
 
 			// Words that differ from what NEC gave are new, from a fresh row
 			// or from the menu itself, and NEC's line goes after them.
-			const auto  kept = Flash::Member(a_row.row, BARE);
+			const auto  kept = hxef::Flash::Member(a_row.row, BARE);
 			const auto* gave = given.IsString() ? given.GetString() : nullptr;
 			const auto* had = kept.IsString() ? kept.GetString() : nullptr;
 			const auto  bare = gave && had && a_row.words == gave ? std::string{ had } : a_row.words;
@@ -86,20 +87,19 @@ namespace PerkChart
 
 			// NEC's members go first. A row that takes none keeps its words,
 			// so it never gets a line NEC could not take back.
-			if (!Flash::Set(a_row.row, BARE, Value(bare.c_str())) || !Flash::Set(a_row.row, GIVEN, Value(words.c_str())) ||
+			if (!hxef::Flash::Set(a_row.row, BARE, Value(bare.c_str())) || !hxef::Flash::Set(a_row.row, GIVEN, Value(words.c_str())) ||
 				!Roles::PerkCard::SetWords(a_row, words)) {
 				return;
 			}
 
 			// The menu asks at every move, so the trace says each rank once.
-			if (TraceLog::IsOpen()) {
-				const auto shown = MenuMovies::FileOf(a_movie);
-				const auto file = shown.empty() ? "a menu movie"sv : shown;
-				const auto name = RE::TESFullName::GetFullName(*rank);
+			if (Trace::IsOpen()) {
+				const auto file = Roles::MovieName(hxef::Movies::FileOf(a_movie));
+				const auto name = Trace::Form{ rank };
 				if (line.empty()) {
-					TraceLog::Once("menu", "{:s}: list row {:s} [{:08X}] reads its own words again", file, name, rank->formID);
+					Trace::Once("menu", "{:s}: list row {:s} reads its own words again", file, name);
 				} else {
-					TraceLog::Once("menu", "{:s}: list row {:s} [{:08X}] gets NEC's line \"{:s}\"", file, name, rank->formID, line);
+					Trace::Once("menu", "{:s}: list row {:s} gets NEC's line \"{:s}\"", file, name, line);
 				}
 			}
 		}
@@ -123,26 +123,24 @@ namespace PerkChart
 			}
 		};
 
-		// Each lives as long as the plugin, see Flash.h.
+		// Each lives as long as the plugin, see hxef/Flash.h.
 		FrameListener g_frameListener;
 		ListListener  g_listListener;
 	}
 
 	void OnMovieLoaded(Scaleform::GFx::Movie& a_movie, std::string_view a_file)
 	{
-		if (!MenuMovies::IsMovie(a_file, "LevelUpMenu.swf"sv)) {
+		if (!hxef::Movies::IsMovie(a_file, "LevelUpMenu.swf"sv)) {
 			return;
 		}
 
-		Value stage;
-		if (!a_movie.GetVariable(&stage, "_root.stage") || !stage.IsObject()) {
+		Value      stage;
+		const auto heard = hxef::Flash::Listen(a_movie, g_frameListener, "enterFrame", &stage);
+		if (heard == hxef::Flash::Heard::kNoStage) {
 			REX::WARN("The level up menu has no stage to listen on, so its perk card keeps its description field's own size and a perk list there gets no NEC line.");
 			return;
 		}
-
-		Value listener;
-		a_movie.CreateFunction(&listener, &g_frameListener);
-		if (!stage.Invoke("addEventListener", std::array{ Value("enterFrame"), listener })) {
+		if (heard == hxef::Flash::Heard::kRefused) {
 			REX::WARN("The level up menu refused the frame listener, so its perk card keeps its description field's own size.");
 		}
 

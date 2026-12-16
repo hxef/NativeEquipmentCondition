@@ -1,10 +1,10 @@
 #pragma once
 
-#include "Core/Plugin.h"
-
 #include "Condition/Condition.h"
 #include "Condition/WearList/WearList.h"
 #include "Core/Settings/Settings.h"
+
+#include "hxef/Plugin.h"
 
 #include <algorithm>
 #include <optional>
@@ -25,8 +25,7 @@ namespace HealthDamage
 	// 1, since above 1 a worn gun would do more damage than a new one.
 	inline float DamageFloor()
 	{
-		const auto floor = Settings::fDamageFloor.GetValue();
-		return floor > 0.0F ? std::min(floor, 1.0F) : 0.0F;
+		return Settings::fDamageFloor.Held();
 	}
 
 	// For Papyrus GetDamageShare, which names no weapon.

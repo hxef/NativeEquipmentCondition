@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 // Which armor takes part, how fast a piece wears, and wearing down a piece
 // someone has on. Every hit that lands costs the pieces it reaches some

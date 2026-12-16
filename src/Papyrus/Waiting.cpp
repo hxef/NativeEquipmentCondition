@@ -57,7 +57,7 @@ namespace Papyrus::Waiting
 	{
 		t_try = { .stack = a_stack, .armed = true, .locked = false, .holder = {} };
 		Log::Hold();
-		TraceLog::Papyrus::Hold();
+		Trace::Papyrus::Hold();
 	}
 
 	void Locked(const RE::TESObjectREFR& a_holder)
@@ -90,9 +90,9 @@ namespace Papyrus::Waiting
 				at->second.last = now;
 			}
 			// The 1st try keeps its CALL line, the first line it held.
-			TraceLog::Papyrus::Release(first ? 1 : 0);
+			Trace::Papyrus::Release(first ? 1 : 0);
 			if (first) {
-				TraceLog::Papyrus::Line("wait",
+				Trace::Papyrus::Line("wait",
 					"stack={:d} {:s} is locked, so the VM runs the call again at each update, and its tries write nothing until one answers",
 					stack, holder);
 			}
@@ -110,9 +110,9 @@ namespace Papyrus::Waiting
 				g_tries.erase(at);
 			}
 		}
-		TraceLog::Papyrus::Release(SIZE_MAX);
+		Trace::Papyrus::Release(SIZE_MAX);
 		if (tries) {
-			TraceLog::Papyrus::Line("wait", "stack={:d} answered after {:d} tries that found the inventory locked", stack, *tries);
+			Trace::Papyrus::Line("wait", "stack={:d} answered after {:d} tries that found the inventory locked", stack, *tries);
 		}
 		Log::Release(true);
 		return a_result;

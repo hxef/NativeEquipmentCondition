@@ -1,6 +1,6 @@
 #include "UI/Hud/QuickContainer/Draw.h"
 
-#include "UI/Flash.h"
+#include "hxef/Flash.h"
 
 #include <algorithm>
 #include <array>
@@ -62,9 +62,9 @@ namespace QuickContainer
 
 	std::optional<Letters> LettersOf(const Value& a_name)
 	{
-		const auto format = Flash::Member(a_name, "defaultTextFormat"sv);
-		const auto font = Flash::Member(format, "font"sv);
-		const auto size = Flash::Number(format, "size"sv);
+		const auto format = hxef::Flash::Member(a_name, "defaultTextFormat"sv);
+		const auto font = hxef::Flash::Member(format, "font"sv);
+		const auto size = hxef::Flash::Number(format, "size"sv);
 		if (!font.IsString() || !*font.GetString() || !std::isfinite(size) || !(size > 0.0)) {
 			return std::nullopt;
 		}
@@ -77,14 +77,14 @@ namespace QuickContainer
 		// size asked for, see HudParts::SetStyledText.
 		const auto written = std::max(1L, std::lround(a_letters.size));
 		const auto scale = NUMBER_SHARE * a_letters.size / static_cast<double>(written);
-		const auto html = std::format(R"(<font face="{:s}" size="{:d}" color="#{:06X}">{:s}</font>)", Flash::HtmlEscaped(a_letters.font), written,
-			a_selected ? BLACK : WHITE, Flash::HtmlEscaped(a_text));
-		if (!Flash::Set(a_field, "htmlText"sv, Value(std::string_view{ html }))) {
+		const auto html = std::format(R"(<font face="{:s}" size="{:d}" color="#{:06X}">{:s}</font>)", hxef::Flash::HtmlEscaped(a_letters.font), written,
+			a_selected ? BLACK : WHITE, hxef::Flash::HtmlEscaped(a_text));
+		if (!hxef::Flash::Set(a_field, "htmlText"sv, Value(std::string_view{ html }))) {
 			return std::nullopt;
 		}
-		Flash::Set(a_field, "scaleX"sv, Value(scale));
-		Flash::Set(a_field, "scaleY"sv, Value(scale));
-		const auto wide = Flash::Number(a_field, "textWidth"sv);
+		hxef::Flash::Set(a_field, "scaleX"sv, Value(scale));
+		hxef::Flash::Set(a_field, "scaleY"sv, Value(scale));
+		const auto wide = hxef::Flash::Number(a_field, "textWidth"sv);
 		return std::isfinite(wide) && wide > 0.0 ? std::optional{ wide * scale } : std::nullopt;
 	}
 }

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 // The bar in the HUD's pickup prompt. Private to this folder.
 namespace PickupBar

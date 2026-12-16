@@ -6,6 +6,8 @@
 #include "Gameplay/FoodSpoil/Stamp.h"
 #include "Gameplay/SpawnCondition/SpawnCondition.h"
 
+#include "hxef/Events.h"
+
 #include <cstdint>
 
 namespace FoodSpoil
@@ -37,25 +39,23 @@ namespace FoodSpoil
 				if (!a_event.actorDying || !Settings::NecOn() || !Settings::bFoodSpoils.GetValue()) {
 					return RE::BSEventNotifyControl::kContinue;
 				}
-				if (const auto* tasks = F4SE::GetTaskInterface()) {
-					tasks->AddTask([body = a_event.actorDying, dead = a_event.dead] {
-						const auto today = Today();
-						if (!today || !Settings::NecOn() || !Settings::bFoodSpoils.GetValue()) {
-							return;
-						}
-						const auto stamped = body->IsDead(true) ? StampHeld(*body, *today, true) : 0u;
-						TraceLog::Line("food", "{:d} food stacks stamped on [{:08X}] at its {:s} death event", stamped, body->formID,
-							dead ? "2nd" : "1st");
-						if (stamped == 0) {
-							return;
-						}
-						// A body whose inventory the game never recorded as
-						// changed is filled from its record again on a load,
-						// which would drop the stamps. One that got death
-						// items is recorded already.
-						body->AddChange(RE::CHANGE_TYPES::kRefrInventory);
-					});
-				}
+				hxef::Events::Later([body = a_event.actorDying, dead = a_event.dead] {
+					const auto today = Today();
+					if (!today || !Settings::NecOn() || !Settings::bFoodSpoils.GetValue()) {
+						return;
+					}
+					const auto stamped = body->IsDead(true) ? StampHeld(*body, *today, true) : 0u;
+					Trace::Line("food", "{:d} food stacks stamped on [{:08X}] at its {:s} death event", stamped, body->formID,
+						dead ? "2nd" : "1st");
+					if (stamped == 0) {
+						return;
+					}
+					// A body whose inventory the game never recorded as
+					// changed is filled from its record again on a load,
+					// which would drop the stamps. One that got death items
+					// is recorded already.
+					body->AddChange(RE::CHANGE_TYPES::kRefrInventory);
+				});
 				return RE::BSEventNotifyControl::kContinue;
 			}
 		};
@@ -97,16 +97,8 @@ namespace FoodSpoil
 
 	void WatchBodies()
 	{
-		static bool registered = false;
-		if (registered) {
-			return;
-		}
-		auto* source = RE::TESDeathEvent::GetEventSource();
-		if (!source) {
+		if (hxef::Events::WatchOnce<DeathSink>(RE::TESDeathEvent::GetEventSource()) == hxef::Events::Watched::kNoSource) {
 			REX::ERROR("No death event source, so food on the dead will not spoil.");
-			return;
 		}
-		source->RegisterSink(new DeathSink());
-		registered = true;
 	}
 }

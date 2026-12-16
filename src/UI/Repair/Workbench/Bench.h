@@ -1,9 +1,9 @@
 #pragma once
 
-#include "Core/Plugin.h"
-
 #include "UI/Repair/SelectedItem.h"
 #include "UI/Repair/Workbench/Workbench.h"
+
+#include "hxef/Plugin.h"
 
 #include <cstdint>
 #include <optional>

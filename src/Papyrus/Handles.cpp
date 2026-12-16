@@ -173,13 +173,13 @@ namespace Papyrus
 		Item FirstOf(const std::optional<std::vector<Item>>& a_items)
 		{
 			const auto item = a_items && !a_items->empty() ? a_items->front() : Item{};
-			TraceLog::Papyrus::Line("result", "{:s}", Shown(item));
+			Trace::Papyrus::Line("result", "{:s}", Shown(item));
 			return item;
 		}
 
 		std::optional<std::vector<Item>> AllOf(std::optional<std::vector<Item>> a_items)
 		{
-			TraceLog::Papyrus::Line("result", "{:s}", a_items ? ShownItems(*a_items) : "None");
+			Trace::Papyrus::Line("result", "{:s}", a_items ? ShownItems(*a_items) : "None");
 			return a_items;
 		}
 	}
@@ -191,7 +191,7 @@ namespace Papyrus
 	std::optional<std::vector<Item>> GetItems(std::monostate, RE::TESObjectREFR* a_holder, RE::TESForm* a_base)
 	{
 		Log::Calling("GetItems");
-		TraceLog::Papyrus::Begin("CALL", "NEC.GetItems holder={:s} base={:s}", Hex(a_holder), Hex(a_base));
+		Trace::Papyrus::Begin("CALL", "NEC.GetItems holder={:s} base={:s}", Hex(a_holder), Hex(a_base));
 		// A reference names its base form.
 		auto* record = RecordOf(a_base);
 		auto* base = record && record->IsBoundObject() ? static_cast<RE::TESBoundObject*>(record) : nullptr;
@@ -204,7 +204,7 @@ namespace Papyrus
 	Item GetEquippedWeapon(std::monostate, RE::Actor* a_actor)
 	{
 		Log::Calling("GetEquippedWeapon");
-		TraceLog::Papyrus::Begin("CALL", "NEC.GetEquippedWeapon actor={:s}", Hex(a_actor));
+		Trace::Papyrus::Begin("CALL", "NEC.GetEquippedWeapon actor={:s}", Hex(a_actor));
 		return FirstOf(a_actor ? ForScript(*a_actor, HeldWeapon) : std::nullopt);
 	}
 
@@ -213,7 +213,7 @@ namespace Papyrus
 	Item GetWornItem(std::monostate, RE::Actor* a_actor, std::int32_t a_slot)
 	{
 		Log::Calling("GetWornItem");
-		TraceLog::Papyrus::Begin("CALL", "NEC.GetWornItem actor={:s} slot={:d}", Hex(a_actor), a_slot);
+		Trace::Papyrus::Begin("CALL", "NEC.GetWornItem actor={:s} slot={:d}", Hex(a_actor), a_slot);
 		if (!a_actor || a_slot < 30 || a_slot > 61 || RE::PowerArmor::ActorInPowerArmor(*a_actor)) {
 			return FirstOf(std::nullopt);
 		}
@@ -223,7 +223,7 @@ namespace Papyrus
 	std::optional<std::vector<Item>> GetWornItems(std::monostate, RE::Actor* a_actor)
 	{
 		Log::Calling("GetWornItems");
-		TraceLog::Papyrus::Begin("CALL", "NEC.GetWornItems actor={:s}", Hex(a_actor));
+		Trace::Papyrus::Begin("CALL", "NEC.GetWornItems actor={:s}", Hex(a_actor));
 		if (!a_actor) {
 			return AllOf(std::nullopt);
 		}

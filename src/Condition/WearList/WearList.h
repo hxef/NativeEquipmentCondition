@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 #include <array>
 #include <cstddef>
@@ -11,7 +11,7 @@
 // The wear list, for a player or a patch that sets how fast a weapon or a
 // piece of armor wears and how much of its damage or protection it keeps when
 // worn. A file in Data/F4SE/Plugins/NEC/Wear/, such as MyWeapons.ini, has 1
-// form a line in the form Core/ListFiles.h gives, with 1 or more words and
+// form a line in the form hxef/ListFiles.h gives, with 1 or more words and
 // their numbers after it, in any order:
 //
 //   Fallout4.esm|187A10 = wear 1.2 damage 0.5
@@ -96,7 +96,7 @@ namespace WearList
 	// gives them, and the enabled mods a_extra lists, a legendary one
 	// included. a_instance and a_extra may be null, which leaves out the
 	// copy's mods and the keywords they add. Nothing at all while no file
-	// set a number. The list is safe from any thread, see Core/Snapshot.h, and
+	// set a number. The list is safe from any thread, see hxef/Snapshot.h, and
 	// the caller keeps a_extra alive for the call.
 	[[nodiscard]] Pick Of(const RE::TESObjectWEAP& a_weapon, const RE::TESObjectWEAP::InstanceData* a_instance,
 		const RE::ExtraDataList* a_extra);

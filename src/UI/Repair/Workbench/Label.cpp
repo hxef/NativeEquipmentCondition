@@ -4,11 +4,12 @@
 #include "Core/Settings/Settings.h"
 #include "Core/Text/Text.h"
 #include "Core/TraceLog/TraceLog.h"
-#include "UI/Flash.h"
 #include "UI/Repair/Workbench/Display.h"
 #include "UI/Repair/Workbench/Inspect.h"
 #include "UI/Repair/Workbench/Workbench.h"
 #include "UI/Roles/Bars.h"
+
+#include "hxef/Flash.h"
 
 #include <span>
 #include <string>
@@ -70,7 +71,7 @@ namespace Workbench
 			bool        changed{ false };
 		};
 
-		// Lives as long as the plugin, see Flash.h.
+		// Lives as long as the plugin, see hxef/Flash.h.
 		Wording g_wording;
 	}
 
@@ -90,7 +91,7 @@ namespace Workbench
 		const bool repairs = BenchRepairs();
 		a_menu->menuObj.SetMember("allowRepair"sv, Value(repairs && a_selection.Worn()));
 		if (!repairs && a_selection.Worn() && !a_menu->inspectMode) {
-			TraceLog::Line("menu", "Workbench leaves {:s} at {:s}% to RENAME, since workbench repairs are off",
+			Trace::Line("menu", "Workbench leaves {:s} at {:s}% to RENAME, since workbench repairs are off",
 				a_selection.Name(), Condition::CardText(a_selection.tenths));
 		}
 		ShowModsLabel(a_menu, !a_selection.TooWorn() && !NoModFits(a_selection));
@@ -109,7 +110,7 @@ namespace Workbench
 		Roles::Bars::ForEach(*a_menu, g_wording);
 
 		if (g_wording.changed) {
-			TraceLog::Line("menu", "Workbench button reads {:s} for {:s} at {:s}%",
+			Trace::Line("menu", "Workbench button reads {:s} for {:s} at {:s}%",
 				trifling ? "MEND" : "REPAIR", a_selection.Name(), Condition::CardText(a_selection.tenths));
 		}
 	}
@@ -132,10 +133,10 @@ namespace Workbench
 		g_wording.changed = false;
 		Value visit;
 		a_movie.CreateFunction(&visit, &g_wording);
-		Flash::Call(bar->sourceButtons, "forEach", std::span{ &visit, 1 });
+		hxef::Flash::Call(bar->sourceButtons, "forEach", std::span{ &visit, 1 });
 
 		if (g_wording.changed) {
-			TraceLog::Once("menu", "Workbench button lost its word on a fresh list, so it reads {:s} again",
+			Trace::Once("menu", "Workbench button lost its word on a fresh list, so it reads {:s} again",
 				g_wording.word == REPAIR_WORD ? "REPAIR" : "MEND");
 		}
 	}

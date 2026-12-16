@@ -2,9 +2,10 @@
 
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
-#include "UI/Flash.h"
 #include "UI/Repair/VendorRepair/SignBack.h"
 #include "UI/Repair/VendorRepair/Stock.h"
+
+#include "hxef/Flash.h"
 
 #include <cmath>
 #include <format>
@@ -82,14 +83,14 @@ namespace VendorRepair::Sign
 		[[nodiscard]] Value HolderOf(RE::BarterMenu& a_menu, Roles::TraderSide::Side& a_side)
 		{
 			auto& side = a_side.side;
-			if (!Flash::Member(side, "parent"sv).IsDisplayObject()) {
+			if (!hxef::Flash::Member(side, "parent"sv).IsDisplayObject()) {
 				return {};
 			}
-			auto holder = Flash::Member(a_menu.menuObj, MOVED_MEMBER);
+			auto holder = hxef::Flash::Member(a_menu.menuObj, MOVED_MEMBER);
 			if (!holder.IsDisplayObject()) {
 				a_menu.uiMovie->CreateObject(&holder, "flash.display.Sprite");
-				const auto made = holder.IsDisplayObject() && Flash::Set(holder, "name"sv, Value(MOVED_NAME)) &&
-				                  Flash::Set(holder, "mouseEnabled"sv, Value(false)) && Flash::Set(holder, "mouseChildren"sv, Value(false));
+				const auto made = holder.IsDisplayObject() && hxef::Flash::Set(holder, "name"sv, Value(MOVED_NAME)) &&
+				                  hxef::Flash::Set(holder, "mouseEnabled"sv, Value(false)) && hxef::Flash::Set(holder, "mouseChildren"sv, Value(false));
 				if (!made) {
 					return {};
 				}
@@ -97,10 +98,10 @@ namespace VendorRepair::Sign
 			}
 			for (const auto& [key, absent] : { std::pair{ "x"sv, 0.0 }, std::pair{ "y"sv, 0.0 }, std::pair{ "scaleX"sv, 1.0 }, std::pair{ "scaleY"sv, 1.0 },
 					 std::pair{ "alpha"sv, 1.0 } }) {
-				Flash::Set(holder, key, Value(Flash::Number(side, key, absent)));
+				hxef::Flash::Set(holder, key, Value(hxef::Flash::Number(side, key, absent)));
 			}
-			Flash::Set(holder, "visible"sv, Value(Flash::Bool(side, "visible"sv)));
-			if (!Flash::Member(holder, "parent"sv).IsDisplayObject() && !Roles::TraderSide::AddAbove(a_side, holder)) {
+			hxef::Flash::Set(holder, "visible"sv, Value(hxef::Flash::Bool(side, "visible"sv)));
+			if (!hxef::Flash::Member(holder, "parent"sv).IsDisplayObject() && !Roles::TraderSide::AddAbove(a_side, holder)) {
 				return {};
 			}
 			return holder;
@@ -114,9 +115,9 @@ namespace VendorRepair::Sign
 		void ColorHolder(RE::BarterMenu& a_menu, Roles::TraderSide::Side& a_side, Value& a_holder)
 		{
 			SignBack::Make(a_menu, a_holder, Trader(&a_menu), SignBack::Target::kColor);
-			const auto side = Flash::TintOf(a_side.side);
-			if (const auto now = Flash::TintOf(a_holder); side && (!now || !now->Near(*side))) {
-				Flash::SetTint(a_holder, *side);
+			const auto side = hxef::Flash::TintOf(a_side.side);
+			if (const auto now = hxef::Flash::TintOf(a_holder); side && (!now || !now->Near(*side))) {
+				hxef::Flash::SetTint(a_holder, *side);
 			}
 		}
 	}
@@ -134,7 +135,7 @@ namespace VendorRepair::Sign
 		// The holder's colour target needs the hook's sure end, as the
 		// panel's background does.
 		if (!SignBack::Held()) {
-			TraceLog::Once("menu", "NEC does not hold the barter screen delete, so the trader repair sign stays at its own place, whatever fTraderSignX and fTraderSignY say");
+			Trace::Once("menu", "NEC does not hold the barter screen delete, so the trader repair sign stays at its own place, whatever fTraderSignX and fTraderSignY say");
 			return std::nullopt;
 		}
 		return a_room.frame ? std::optional{ move } : std::nullopt;
@@ -173,14 +174,14 @@ namespace VendorRepair::Sign
 
 	void MovedOff(RE::BarterMenu& a_menu, std::string_view a_how)
 	{
-		auto holder = Flash::Member(a_menu.menuObj, MOVED_MEMBER);
+		auto holder = hxef::Flash::Member(a_menu.menuObj, MOVED_MEMBER);
 		Off(holder);
 		SignBack::Drop(a_menu, a_how, SignBack::Target::kColor);
 	}
 
 	void ForgetMoved(RE::BarterMenu& a_menu)
 	{
-		if (auto holder = Flash::Member(a_menu.menuObj, MOVED_MEMBER); holder.IsDisplayObject()) {
+		if (auto holder = hxef::Flash::Member(a_menu.menuObj, MOVED_MEMBER); holder.IsDisplayObject()) {
 			Off(holder);
 			a_menu.menuObj.SetMember(MOVED_MEMBER, Value());
 		}

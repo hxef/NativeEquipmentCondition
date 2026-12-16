@@ -3,6 +3,8 @@
 #include "Core/TraceLog/TraceLog.h"
 #include "UI/Repair/RepairPrompt.h"
 
+#include "hxef/Vanilla.h"
+
 #include <algorithm>
 #include <cstdint>
 #include <format>
@@ -47,11 +49,10 @@ namespace Workbench
 
 		// The box reads its title from this setting and never checks it
 		// exists, so without it no box goes up.
-		auto*       settings = RE::GameSettingCollection::GetSingleton();
-		const auto* title = settings ? settings->GetSetting("sCannotRepairMessage"sv) : nullptr;
+		const auto* title = hxef::Vanilla::GameSetting("sCannotRepairMessage"sv, RE::Setting::SETTING_TYPE::kString);
 		RE::UIUtils::PlayMenuSound(RepairPrompt::REFUSED_SOUND);
 		if (!title) {
-			TraceLog::Line("menu", "Workbench cannot pay for the repair to {:d}% and the game has no words for its box, so it shows none",
+			Trace::Line("menu", "Workbench cannot pay for the repair to {:d}% and the game has no words for its box, so it shows none",
 				a_job.level);
 			return true;
 		}
@@ -93,7 +94,7 @@ namespace Workbench
 		// callback, see Box.cpp, so neither is touched again here.
 		a_menu->ShowConfirmMenu(data, new RE::RepairFailureCallback(a_menu));
 
-		TraceLog::Line("menu", "Workbench cannot pay for the repair to {:d}%, so it listed the parts, held against needed: {:s}",
+		Trace::Line("menu", "Workbench cannot pay for the repair to {:d}%, so it listed the parts, held against needed: {:s}",
 			a_job.level, held.empty() ? "nothing"sv : std::string_view{ held });
 		return true;
 	}

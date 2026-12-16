@@ -3,11 +3,13 @@
 #include "Condition/Condition.h"
 #include "Condition/Equipped.h"
 #include "Condition/Repair.h"
-#include "Core/CallPatch/CallPatch.h"
 #include "Core/ItemCards.h"
+#include "Core/Parts.h"
 #include "Core/TraceLog/TraceLog.h"
 #include "UI/Repair/Restore.h"
 #include "UI/Repair/WearInfo.h"
+
+#include "hxef/Patch/Patch.h"
 
 #include <algorithm>
 #include <cctype>
@@ -160,15 +162,14 @@ namespace ConsoleRepair
 			Equipped::EquippedStack find;
 			Restore::Write(a_player, *a_target.object, find, a_level, ScriptEvents::Cause::kConsole);
 			if (find.count == 0) {
-				TraceLog::Line("wear", "{:s} [{:08X}] is equipped with no reading to write to", name, a_target.object->formID);
+				Trace::Line("wear", "{:s} is equipped with no reading to write to", Trace::Form{ a_target.object });
 				if (a_console) {
 					a_console->Log("{:s} has no reading to write to.", name);
 				}
 				return;
 			}
 
-			TraceLog::Line("wear", "{:s} [{:08X}] {:.6f} -> {:.6f} from the console", name, a_target.object->formID, a_target.before,
-				Condition::FromPercent(a_level));
+			Trace::Line("wear", "{:s} {:.6f} -> {:.6f} from the console", Trace::Form{ a_target.object }, a_target.before, Condition::FromPercent(a_level));
 			if (a_console) {
 				a_console->Log("{:s} is at {:d}% condition.", name, a_level);
 			}
@@ -190,7 +191,7 @@ namespace ConsoleRepair
 			}
 
 			const auto name = RE::TESFullName::GetFullName(*a_target.object);
-			TraceLog::Line("wear", "{:s} [{:08X}] {:.6f} -> none from the console, {:s}", name, a_target.object->formID, a_target.before, a_target.why);
+			Trace::Line("wear", "{:s} {:.6f} -> none from the console, {:s}", Trace::Form{ a_target.object }, a_target.before, a_target.why);
 			if (a_console) {
 				a_console->Log("{:s} does not wear, so its old condition is cleared.", name);
 			}
@@ -199,7 +200,7 @@ namespace ConsoleRepair
 		// The command's own function before NEC, null for none, and whether
 		// the place still runs. Once it is cut, srm hands the call on to it.
 		RE::SCRIPT_FUNCTION::ExecuteFunction_t* _Execute = nullptr;
-		CallPatch::LinkBase                     g_srmLink;
+		hxef::Patch::LinkBase                     g_srmLink;
 
 		// The command and its help and parameters as NEC found them, which
 		// Settle puts back.
@@ -255,7 +256,7 @@ namespace ConsoleRepair
 				if (console) {
 					console->Log("{:s}", none);
 				}
-				TraceLog::Line("wear", "srm found {:s}", asked->armor ? "no armor worn that wears out" : "no weapon in hand that wears out");
+				Trace::Line("wear", "srm found {:s}", asked->armor ? "no armor worn that wears out" : "no weapon in hand that wears out");
 				return true;
 			}
 
@@ -290,9 +291,9 @@ namespace ConsoleRepair
 		// they are when the command is left alone, and Settle puts them back
 		// once its place is cut. A command with no function of its own can be
 		// taken too. srm never hands the call on while its place holds, see
-		// CallPatch::NEVER_HANDS_ON.
-		const auto held = CallPatch::PatchPointer(reinterpret_cast<std::uintptr_t>(&command->executeFunction),
-			reinterpret_cast<std::uintptr_t>(&ExecuteHk), "console srm", Part::kNone, CallPatch::NEVER_HANDS_ON, &g_srmLink);
+		// hxef::Patch::NEVER_HANDS_ON.
+		const auto held = hxef::Patch::PatchPointer(reinterpret_cast<std::uintptr_t>(&command->executeFunction),
+			reinterpret_cast<std::uintptr_t>(&ExecuteHk), "console srm", NO_PART, hxef::Patch::NEVER_HANDS_ON, &g_srmLink);
 		if (!held) {
 			REX::WARN("The console command srm stays as it was, with no repairs from NEC.");
 			return;

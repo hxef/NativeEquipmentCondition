@@ -1,8 +1,10 @@
 #include "Gameplay/FoodSpoil/Food.h"
 
 #include "Core/LogFiles/LogFiles.h"
-#include "Core/Runtime.h"
 #include "Core/Settings/Settings.h"
+
+#include "hxef/Plugin.h"
+#include "hxef/Runtime.h"
 
 #include <array>
 #include <cstddef>
@@ -93,16 +95,17 @@ namespace FoodSpoil
 			return out;
 		}
 
-		// The settings as they read now, in words. Each is shown as it is set.
+		// The settings as they read now, in words. Each is shown as the food
+		// rules use it, held to its ends.
 		std::string SettingsText()
 		{
 			auto text = std::format(
 				"Raw food and crops keep {:.2f} days, cooked food {:.2f}. A cooler or fridge spoils food at {:.2f} of the speed. "
 				"Spoiled food heals {:d}% and adds {:.1f} times its extra rads, 15 for meat and 5 for other food. In Survival it fills "
 				"{:d}% of the fresh food's hunger and makes you sick {:d} times as often.",
-				Settings::fRawFoodDays.GetValue(), Settings::fCookedFoodDays.GetValue(), Settings::fFridgeSpoilSpeed.GetValue(),
-				Settings::iSpoiledHealing.GetValue(), Settings::fSpoiledRadsMult.GetValue(), Settings::iSpoiledHunger.GetValue(),
-				Settings::iSpoiledSicknessMult.GetValue());
+				Settings::fRawFoodDays.Held(), Settings::fCookedFoodDays.Held(), Settings::fFridgeSpoilSpeed.Held(),
+				Settings::iSpoiledHealing.Held(), Settings::fSpoiledRadsMult.Held(), Settings::iSpoiledHunger.Held(),
+				Settings::iSpoiledSicknessMult.Held());
 			if (const auto fertilizer = FertilizerSentence(); !fertilizer.empty()) {
 				text += ' ';
 				text += fertilizer;
@@ -146,15 +149,14 @@ namespace FoodSpoil
 
 	bool WriteFoodLog()
 	{
-		auto path = LogFiles::MainFile();
+		auto path = Log::MainFile();
 		if (path.empty()) {
 			return false;
 		}
 		path.replace_filename(FOOD_LOG);
 
-		const auto nec = F4SE::GetPluginVersion();
-		auto text = std::format("; NEC {:d}.{:d}.{:d} on Fallout 4 {:s} with F4SE {:s}. Food spoiling is on.\n", nec.major(),
-			nec.minor(), nec.patch(), Runtime::GameVersion(), Runtime::F4seVersion());
+		auto text = std::format("; NEC {:s} on Fallout 4 {:s} with F4SE {:s}. Food spoiling is on.\n", hxef::PluginVersion(),
+			hxef::Runtime::GameVersion(), hxef::Runtime::F4seVersion());
 		text += HEAD;
 		text += "\n[Settings]\n";
 		text += SettingsText();
@@ -174,7 +176,7 @@ namespace FoodSpoil
 		file.write(text.data(), static_cast<std::streamsize>(text.size()));
 		file.close();
 		if (file.fail()) {
-			REX::WARN("Could not write {:s}.", LogFiles::Shown(path));
+			REX::WARN("Could not write {:s}.", Log::Shown(path));
 			return false;
 		}
 		g_written = true;

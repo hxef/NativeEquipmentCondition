@@ -3,8 +3,9 @@
 #include "Core/Settings/Settings.h"
 #include "Core/Text/Text.h"
 #include "Core/TraceLog/TraceLog.h"
-#include "UI/Flash.h"
 #include "UI/Hud/HudCondition/HudCondition.h"
+
+#include "hxef/Flash.h"
 
 #include <algorithm>
 #include <array>
@@ -25,7 +26,7 @@
 // never has to hold a value the page sets. A new length or thickness moves
 // where the bar starts, and the 2 sliders follow it on the same visit, see
 // HudCondition::Measured. MCM copies a slider's ends from config.json once a
-// visit, so Layout.cpp writes the live ones. config.json's 0 to 1280 and 0
+// visit, so PluginPageWork in Answers.cpp writes the live ones. config.json's 0 to 1280 and 0
 // to 720 serve only an MCM whose list NEC cannot read, and HudBarShift still
 // keeps a value on screen there. The number the help names as the default
 // puts NEC.ini's value back exactly.
@@ -43,10 +44,6 @@ namespace Mcm
 		// MCM keeps its numbers as doubles, so a member within a 1000th of
 		// the number wanted is not written again.
 		constexpr double SAME_NUMBER = 0.001;
-
-		// The hidden switch the 2 rows hide behind until the HUD has placed
-		// the bar once.
-		constexpr std::string_view PLACED_ID = "iWeaponCnd:Placed"sv;
 
 		constexpr std::array SETTINGS{ &Settings::fHudBarX, &Settings::fHudBarY };
 
@@ -127,14 +124,9 @@ namespace Mcm
 		return SettingOf(a_id) != nullptr;
 	}
 
-	bool HudBarHidden(const Settings::Named& a_setting)
+	bool HudBarPlaced()
 	{
-		return std::ranges::contains(SETTINGS, &a_setting) && !HudCondition::Measured();
-	}
-
-	std::optional<bool> HudBarShows(std::string_view a_id)
-	{
-		return a_id == PLACED_ID ? std::optional{ HudCondition::Measured().has_value() } : std::nullopt;
+		return HudCondition::Measured().has_value();
 	}
 
 	std::optional<double> HudBarValue(std::string_view a_id)
@@ -192,15 +184,15 @@ namespace Mcm
 			auto        changed = false;
 			for (const auto& [name, want] : { std::pair{ "minvalue"sv, 0.0 }, std::pair{ "maxvalue"sv, axis.high }, std::pair{ "value"sv, value } }) {
 				// A missing member reads as nan, which is never near.
-				if (!(std::abs(Flash::Number(entry, name, std::numeric_limits<double>::quiet_NaN()) - want) <= SAME_NUMBER)) {
+				if (!(std::abs(hxef::Flash::Number(entry, name, std::numeric_limits<double>::quiet_NaN()) - want) <= SAME_NUMBER)) {
 					entry.SetMember(name, Scaleform::GFx::Value(want));
 					changed = true;
 				}
 			}
 			if (changed) {
 				wrote = true;
-				TraceLog::Line("menu", "MCM slider {:s} runs 0 to {:.0f} at {:.0f}", id.GetString(), axis.high, value);
-				TraceLog::Line("menu", "MCM slider {:s} has the bar's own place at {:.1f} and the setting at {:g}", id.GetString(), axis.own, slider->stored);
+				Trace::Line("menu", "MCM slider {:s} runs 0 to {:.0f} at {:.0f}", id.GetString(), axis.high, value);
+				Trace::Line("menu", "MCM slider {:s} has the bar's own place at {:.1f} and the setting at {:g}", id.GetString(), axis.own, slider->stored);
 			}
 		}
 		return wrote;

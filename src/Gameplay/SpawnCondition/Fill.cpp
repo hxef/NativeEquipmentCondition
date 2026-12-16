@@ -1,7 +1,7 @@
 #include "Gameplay/SpawnCondition/Fill.h"
 
 #include "Condition/Condition.h"
-#include "Core/CallPatch/CallPatch.h"
+#include "Core/Parts.h"
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
 #include "Gameplay/SpawnCondition/Food.h"
@@ -9,6 +9,10 @@
 #include "Gameplay/SpawnCondition/Owners.h"
 #include "Gameplay/SpawnCondition/Roll.h"
 #include "Gameplay/SpawnCondition/Trace.h"
+
+#include "hxef/Items.h"
+#include "hxef/Patch/Patch.h"
+#include "hxef/Save.h"
 
 #include <array>
 #include <cstddef>
@@ -64,14 +68,14 @@ namespace SpawnCondition
 		// the list's write lock. A line whose item has no mod slots, such as a
 		// hat or a pair of glasses, never reaches AddStack. The fill writes it
 		// straight into the list as 1 entry with the line's count.
-		constexpr CallPatch::CallSite FILL_SITES[] = {
-			{ CallPatch::AE{ RE::ID::BGSInventoryList::ctor.ae(), 0x0A2 }, CallPatch::OG{ RE::ID::BGSInventoryList::ctor.og(), 0x0AA }, "list build" },
-			{ CallPatch::AE{ RE::ID::BGSInventoryList::BuildFromContainer.ae(), 0x02E }, CallPatch::OG{ RE::ID::BGSInventoryList::BuildFromContainer.og(), 0x02E }, "list rebuild" },
+		constexpr hxef::Patch::CallSite FILL_SITES[] = {
+			{ hxef::Patch::AE{ RE::ID::BGSInventoryList::ctor.ae(), 0x0A2 }, hxef::Patch::OG{ RE::ID::BGSInventoryList::ctor.og(), 0x0AA }, "list build" },
+			{ hxef::Patch::AE{ RE::ID::BGSInventoryList::BuildFromContainer.ae(), 0x02E }, hxef::Patch::OG{ RE::ID::BGSInventoryList::BuildFromContainer.og(), 0x02E }, "list rebuild" },
 		};
 
 		using Fill_t = decltype(&RE::BGSInventoryList::BuildFromContainer_Impl);
-		std::array<CallPatch::Link<Fill_t>, std::size(FILL_SITES)> g_fillLinks;
-		CallPatch::Held g_fill;
+		std::array<hxef::Patch::Link<Fill_t>, std::size(FILL_SITES)> g_fillLinks;
+		hxef::Patch::Held g_fill;
 
 		// Rolls each entry the fill wrote from a_first on, found food too, as
 		// AddStack's hook rolls the rest, and returns how many rolled. An
@@ -115,17 +119,16 @@ namespace SpawnCondition
 		// such as the barter screen's copy, is refused.
 		void RecordStock(RE::BGSInventoryList& a_list, std::uint32_t a_rolled)
 		{
-			const auto* main = RE::Main::GetSingleton();
-			if (a_rolled == 0 || !main || !main->onIdle) {
+			if (a_rolled == 0) {
 				return;
 			}
 			const auto owner = a_list.owner.get();
-			if (!owner || !owner->AddChangeForced(RE::CHANGE_TYPES::kRefrLeveledInventory) || !TraceLog::IsOpen()) {
+			if (!owner || !hxef::Save::RecordForced(*owner, RE::CHANGE_TYPES::kRefrLeveledInventory) || !Trace::IsOpen()) {
 				return;
 			}
 			const auto* restock = Restocking(&a_list);
 			OpenBlock(restock);
-			Report(Players(&a_list) || restock, "a plain record line", "{:<30s} [{:08X}] its stock is recorded, {:d} rolled in its fill",
+			Report(hxef::Items::PlayersList(&a_list) || restock, "a plain record line", "{:<30s} [{:08X}] its stock is recorded, {:d} rolled in its fill",
 				NameOf(*owner, "unnamed owner"), owner->formID, a_rolled);
 		}
 
@@ -154,9 +157,9 @@ namespace SpawnCondition
 
 	void InstallFill()
 	{
-		const CallPatch::Together fill{ Part::kModlessLoot };
-		const auto hooks = CallPatch::PerSite<std::size(FILL_SITES)>([]<std::size_t I>() { return &FillHk<I>; });
-		CallPatch::PatchAll(FILL_SITES, RE::ID::BGSInventoryList::BuildFromContainer_Impl, hooks, g_fillLinks,
+		const hxef::Patch::Together fill{ Part::kModlessLoot };
+		const auto hooks = hxef::Patch::PerSite<std::size(FILL_SITES)>([]<std::size_t I>() { return &FillHk<I>; });
+		hxef::Patch::PatchAll(FILL_SITES, RE::ID::BGSInventoryList::BuildFromContainer_Impl, hooks, g_fillLinks,
 			"Weapons and armor with no mod slots that a container lists roll too, and the stock is kept");
 		g_fill = fill.Set();
 		if (!g_fill) {

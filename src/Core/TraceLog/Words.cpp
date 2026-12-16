@@ -1,23 +1,22 @@
 #include "Core/TraceLog/Words.h"
 
-namespace TraceLog
+#include "hxef/Forms.h"
+
+namespace Trace
 {
 	namespace detail
 	{
+		// Hxef Core's words: the name an actor shows, "? [ID]" with no name,
+		// "nobody" for none.
 		std::string Name(const RE::TESForm* a_form)
 		{
-			if (!a_form) {
-				return "nobody";
-			}
+			return hxef::Forms::Named(a_form);
+		}
 
-			// A reference is named as shown, which a renamed or leveled actor
-			// need not share with its base record.
-			const char* shown = nullptr;
-			if (a_form->IsActor()) {
-				shown = const_cast<RE::Actor*>(static_cast<const RE::Actor*>(a_form))->GetDisplayFullName();
-			}
-			const auto name = shown ? std::string_view{ shown } : RE::TESFullName::GetFullName(*a_form);
-			return std::format("{:s} [{:08X}]", name.empty() ? "?"sv : name, a_form->formID);
+		// The empty name kept as it is, " [ID]".
+		std::string Name(const Form& a_form)
+		{
+			return hxef::Forms::Named(a_form.form, hxef::Forms::Nameless::kEmpty, a_form.ref);
 		}
 	}
 

@@ -1,8 +1,9 @@
 #pragma once
 
 #include "Condition/Materials/Yield.h"
-#include "Core/CallPatch/Link.h"
-#include "Core/Plugin.h"
+
+#include "hxef/Patch/Link.h"
+#include "hxef/Plugin.h"
 
 #include <cstdint>
 #include <vector>
@@ -40,7 +41,7 @@ namespace Scrapping
 	// What Bench.cpp and Workshop.cpp share
 	// -------------------------------------------------------------------
 
-	using CountLink = CallPatch::Link<decltype(&RE::ScrapRewardCount)>;
+	using CountLink = hxef::Patch::Link<decltype(&RE::ScrapRewardCount)>;
 
 	// The count of a_form that scrapping a_item at a_percent gives: a_count
 	// scaled, then handed on through a_link. Writes the trace line, a_where

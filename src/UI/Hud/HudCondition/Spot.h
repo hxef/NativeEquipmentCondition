@@ -145,7 +145,7 @@ namespace HudCondition
 	// origin on their right end, so the bar runs left and the word follows
 	// past it, which is the place a flipped spot mirrors. The trace says the
 	// first try and the one that measures.
-	[[nodiscard]] HudParts::Readout::LabelPlace Label(Roles::Value& a_readout, bool a_first, const Flash::Point& a_moved);
+	[[nodiscard]] HudParts::Readout::LabelPlace Label(Roles::Value& a_readout, bool a_first, const hxef::Flash::Point& a_moved);
 
 	// Measures the HUD around the counter now and chooses the spot, and the
 	// one the other way round as its turn. Nothing
@@ -192,7 +192,7 @@ namespace HudCondition
 	// line, since letters in some languages, Chinese for one, reach below
 	// the baseline. Without a_bar, at Percent, it is the word's box alone,
 	// the 1 line or the 2 lines of Table.h.
-	[[nodiscard]] Flash::Box Filled(const Spot& a_spot, const HudParts::Readout::LabelPlace& a_label, bool a_bar = true);
+	[[nodiscard]] hxef::Flash::Box Filled(const Spot& a_spot, const HudParts::Readout::LabelPlace& a_label, bool a_bar = true);
 
 	// a_spot with its bar a_size times its own length and thickness, about
 	// the bar's right end and middle, so the spot and the shift keep their

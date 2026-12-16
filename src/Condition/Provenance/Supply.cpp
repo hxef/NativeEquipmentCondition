@@ -152,7 +152,7 @@ namespace Provenance
 		// crowd either scale.
 		std::vector<std::pair<RE::TESFormID, float>> pipelines;
 		std::vector<std::pair<RE::TESFormID, float>> armorPipelines;
-		for (const auto* list : g_dataHandler->GetFormArray<RE::TESLevItem>()) {
+		for (const auto* list : hxef::g_dataHandler->GetFormArray<RE::TESLevItem>()) {
 			if (!list) {
 				continue;
 			}

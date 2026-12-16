@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 // Waiting for a button bar on the barter screen, and watching it after.
 // Private to this folder.

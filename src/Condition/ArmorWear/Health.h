@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 // How much longer a copy of a piece lasts for the armor mods on it that change
 // its Health, measured with the armor mods, see LoadMods in ArmorWear.h.

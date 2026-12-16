@@ -3,12 +3,9 @@
 #include "Condition/Condition.h"
 #include "Condition/CraftingPerks/CraftingPerks.h"
 #include "Condition/Repair.h"
-#include "Core/CallPatch/CallPatch.h"
 #include "Core/Settings/Settings.h"
 #include "Core/Text/Text.h"
 #include "Core/TraceLog/TraceLog.h"
-#include "UI/MenuMovies.h"
-#include "UI/MessageBox.h"
 #include "UI/Repair/RepairPrompt.h"
 #include "UI/Repair/Workbench/Bench.h"
 #include "UI/Repair/Workbench/Cost.h"
@@ -20,6 +17,13 @@
 #include "UI/Repair/Workbench/Lock.h"
 #include "UI/Repair/Workbench/Spares.h"
 #include "UI/Repair/Workbench/Supplies.h"
+
+#include "hxef/Box.h"
+#include "hxef/Events.h"
+#include "hxef/Forms.h"
+#include "hxef/Hud.h"
+#include "hxef/Movies.h"
+#include "hxef/Patch/Patch.h"
 
 #include <cstdint>
 #include <format>
@@ -57,13 +61,13 @@ namespace Workbench
 		REL::Relocation<bool (*)(RE::ExamineMenu*)>                _GetCanRepairSelectedItem;
 		REL::Relocation<void (*)(RE::ExamineMenu*)>                _RepairSelectedItem;
 
-		// Whether each place still runs, see CallPatch::PatchSlot. The 3 places
+		// Whether each place still runs, see hxef::Patch::PatchSlot. The 3 places
 		// behind the REPAIR button first.
-		CallPatch::LinkBase g_switchLink;
-		CallPatch::LinkBase g_canRepairLink;
-		CallPatch::LinkBase g_repairLink;
-		CallPatch::LinkBase g_tryCreateLink;
-		CallPatch::LinkBase g_highlightLink;
+		hxef::Patch::LinkBase g_switchLink;
+		hxef::Patch::LinkBase g_canRepairLink;
+		hxef::Patch::LinkBase g_repairLink;
+		hxef::Patch::LinkBase g_tryCreateLink;
+		hxef::Patch::LinkBase g_highlightLink;
 
 		// -------------------------------------------------------------------
 		// The 3 places behind the REPAIR button
@@ -85,7 +89,7 @@ namespace Workbench
 
 			if (selection.object) {
 				const auto* offer = !selection.Worn() || !BenchRepairs() ? "RENAME" : (selection.Trifling() ? "MEND" : "REPAIR");
-				TraceLog::Line("menu", "Workbench highlighted {:s} at {:s}%, a stack of {:d}, offering {:s}",
+				Trace::Line("menu", "Workbench highlighted {:s} at {:s}%, a stack of {:d}, offering {:s}",
 					selection.Name(), Condition::CardText(selection.tenths), selection.count, offer);
 			}
 		}
@@ -141,8 +145,8 @@ namespace Workbench
 			// A mod at the weapon and armor benches and an object at the other
 			// stations, a form either way.
 			const RE::TESForm* made = choice->object;
-			TraceLog::Line("menu", "Workbench asks to build {:s} [{:08X}] for {:s}",
-				made ? RE::TESFullName::GetFullName(*made) : "nothing"sv, made ? made->formID : 0U,
+			Trace::Line("menu", "Workbench asks to build {:s} [{:08X}] for {:s}",
+				made ? RE::TESFullName::GetFullName(*made) : "nothing"sv, hxef::Forms::IdOf(made),
 				parts.empty() ? "nothing"sv : std::string_view{ parts });
 		}
 
@@ -150,7 +154,7 @@ namespace Workbench
 		// case its slot list is reached anyway.
 		bool TryCreateHk(RE::ExamineMenu* a_menu)
 		{
-			if (TraceLog::IsOpen() && a_menu) {
+			if (Trace::IsOpen() && a_menu) {
 				TraceBuild(a_menu);
 			}
 			if (!Repairs() || !g_tryCreateLink.Live()) {
@@ -158,7 +162,7 @@ namespace Workbench
 			}
 			const auto selection = Selected(a_menu);
 			if (selection.TooWorn()) {
-				TraceLog::Line("menu", "Workbench refused to build on {:s} at {:s}%, below the {:d}% floor",
+				Trace::Line("menu", "Workbench refused to build on {:s} at {:s}%, below the {:d}% floor",
 					selection.Name(), Condition::CardText(selection.tenths), ModifyFloor());
 				return false;
 			}
@@ -204,8 +208,8 @@ namespace Workbench
 			const auto selection = Selected(a_menu);
 			if (NoModFits(selection)) {
 				const auto said = Text::CannotModify();
-				RE::SendHUDMessage::ShowHUDMessage(said.c_str(), nullptr, true, true);
-				TraceLog::Line("menu", "Workbench turned {:s} at {:s}% away from the mod slots, no mod fits it",
+				hxef::Hud::Line(said);
+				Trace::Line("menu", "Workbench turned {:s} at {:s}% away from the mod slots, no mod fits it",
 					selection.Name(), Condition::CardText(selection.tenths));
 				return;
 			}
@@ -215,8 +219,8 @@ namespace Workbench
 
 			const auto floor = ModifyFloor();
 			const auto said = Text::TooDamaged(floor);
-			RE::SendHUDMessage::ShowHUDMessage(said.c_str(), nullptr, true, true);
-			TraceLog::Line("menu", "Workbench turned {:s} at {:s}% away from the mod slots, below the {:d}% floor",
+			hxef::Hud::Line(said);
+			Trace::Line("menu", "Workbench turned {:s} at {:s}% away from the mod slots, below the {:d}% floor",
 				selection.Name(), Condition::CardText(selection.tenths), floor);
 		}
 	}
@@ -227,7 +231,7 @@ namespace Workbench
 
 	void BenchPress(RE::ExamineMenu* a_menu, const Selection& a_selection)
 	{
-		TraceLog::Line("menu", "Workbench {:s} pressed on {:s} at {:s}%",
+		Trace::Line("menu", "Workbench {:s} pressed on {:s} at {:s}%",
 			a_selection.Trifling() ? "MEND" : "REPAIR", a_selection.Name(), Condition::CardText(a_selection.tenths));
 
 		if (a_selection.Trifling()) {
@@ -243,9 +247,9 @@ namespace Workbench
 			// Read once, so the HUD message and the trace agree on naming a trader.
 			const bool trader = Settings::bVendorRepair.GetValue();
 			const auto said = Text::BenchCannotRepair(trader);
-			RE::SendHUDMessage::ShowHUDMessage(said.c_str(), nullptr, true, true);
+			hxef::Hud::Line(said);
 			RE::UIUtils::PlayMenuSound(RepairPrompt::REFUSED_SOUND);
-			TraceLog::Line("menu", "Workbench has nothing to rebuild {:s} from, so it {:s}", a_selection.Name(),
+			Trace::Line("menu", "Workbench has nothing to rebuild {:s} from, so it {:s}", a_selection.Name(),
 				trader ? "sent the player to a trader" : "refused the repair and named no trader");
 			return;
 		}
@@ -259,7 +263,7 @@ namespace Workbench
 		const auto above = Above(a_selection);
 		const auto offered = Offered(a_selection, priced);
 		if (offered.size() < above.size()) {
-			TraceLog::Line("menu",
+			Trace::Line("menu",
 				"Workbench dropped {:d} of {:d} levels for {:s}, each costing what the level above it costs",
 				above.size() - offered.size(), above.size(), a_selection.Name());
 		}
@@ -270,12 +274,9 @@ namespace Workbench
 			return;
 		}
 
-		const auto* tasks = F4SE::GetTaskInterface();
-		const auto  level = offered.front();
-		TraceLog::Line("menu", "Workbench had only {:d}% worth offering, so it did not ask", level);
-		if (tasks) {
-			tasks->AddTask([level, priced] { Begin(OpenBench(), level, priced); });
-		}
+		const auto level = offered.front();
+		Trace::Line("menu", "Workbench had only {:d}% worth offering, so it did not ask", level);
+		hxef::Events::Later([level, priced] { Begin(OpenBench(), level, priced); });
 	}
 
 	// -------------------------------------------------------------------
@@ -293,26 +294,26 @@ namespace Workbench
 		// REPAIR button and never hands the call on at 2 of them while the
 		// bench repairs, see BenchRepairs. While bWorkbenchRepair is false
 		// they hand it on, always to vanilla, since NEC never patches over
-		// another DLL there, see CallPatch::NEVER_HANDS_ON.
-		const auto canRepair = CallPatch::PatchSlot(menu, { 0x32, 0x32 }, GetCanRepairSelectedItemHk, "bench can repair", Part::kNone,
-			CallPatch::NEVER_HANDS_ON, &g_canRepairLink);
-		const auto switchItem = CallPatch::PatchSlot(menu, { 0x37, 0x37 }, OnSwitchBaseItemHk, "bench switch item", Part::kNone, true, &g_switchLink);
-		const auto repair = CallPatch::PatchSlot(menu, { 0x3A, 0x3A }, RepairSelectedItemHk, "bench repair", Part::kNone, CallPatch::NEVER_HANDS_ON,
+		// another DLL there, see hxef::Patch::NEVER_HANDS_ON.
+		const auto canRepair = hxef::Patch::PatchSlot(menu, { 0x32, 0x32 }, GetCanRepairSelectedItemHk, "bench can repair", NO_PART,
+			hxef::Patch::NEVER_HANDS_ON, &g_canRepairLink);
+		const auto switchItem = hxef::Patch::PatchSlot(menu, { 0x37, 0x37 }, OnSwitchBaseItemHk, "bench switch item", NO_PART, true, &g_switchLink);
+		const auto repair = hxef::Patch::PatchSlot(menu, { 0x3A, 0x3A }, RepairSelectedItemHk, "bench repair", NO_PART, hxef::Patch::NEVER_HANDS_ON,
 			&g_repairLink);
 		_GetCanRepairSelectedItem = canRepair.value_or(0);
 		_OnSwitchBaseItem = switchItem.value_or(0);
 		_RepairSelectedItem = repair.value_or(0);
 
 		// These 2 stand alone too. A skipped call there never costs a repair.
-		_TryCreate = CallPatch::PatchSlot(menu, { 0x1B, 0x1B }, TryCreateHk, "bench try create", Part::kNone, true, &g_tryCreateLink).value_or(0);
-		_HighlightWeaponPart = CallPatch::PatchSlot(menu, { 0x28, 0x28 }, HighlightWeaponPartHk, "bench highlight part", Part::kNone, true,
+		_TryCreate = hxef::Patch::PatchSlot(menu, { 0x1B, 0x1B }, TryCreateHk, "bench try create", NO_PART, true, &g_tryCreateLink).value_or(0);
+		_HighlightWeaponPart = hxef::Patch::PatchSlot(menu, { 0x28, 0x28 }, HighlightWeaponPartHk, "bench highlight part", NO_PART, true,
 			&g_highlightLink).value_or(0);
 
 		// Every repair reaches NEC through the slots above. This hook only
 		// adds NEC's message once the engine's call is through, so it shows
 		// whenever the call reaches NEC while repairs work, and another DLL mod
 		// here takes nothing.
-		_Call = CallPatch::PatchSlot(menu, { 0x01, 0x01 }, CallHk, "bench calls", Part::kBenchMessages).value_or(0);
+		_Call = hxef::Patch::PatchSlot(menu, { 0x01, 0x01 }, CallHk, "bench calls", Part::kBenchMessages).value_or(0);
 
 		// The list places stand alone, see Lists.h. A skipped call there leaves
 		// 1 list as the game draws it.
@@ -325,7 +326,7 @@ namespace Workbench
 
 		// Tab and Escape on every repair box, a trader's too, alone as well. A
 		// cut leaves each box its CANCEL button.
-		MessageBox::Install();
+		hxef::Box::Install();
 
 		CraftingPerks::SetBench(&BenchRepairs);
 		CraftingPerks::SetLock(&RankOpensFrom);
@@ -385,7 +386,7 @@ namespace Workbench
 
 	void OnMovieLoaded(Scaleform::GFx::Movie& a_movie, std::string_view a_file)
 	{
-		if (MenuMovies::IsMovie(a_file, "ExamineMenu.swf"sv)) {
+		if (hxef::Movies::IsMovie(a_file, "ExamineMenu.swf"sv)) {
 			ForgetListed();
 			ForgetWord();
 			Inspect::Forget();

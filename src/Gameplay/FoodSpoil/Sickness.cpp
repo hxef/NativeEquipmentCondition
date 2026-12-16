@@ -3,6 +3,8 @@
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
 
+#include "hxef/Scripts.h"
+
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -44,10 +46,6 @@ namespace FoodSpoil
 			Risk{ "HC_DiseaseRisk_FoodHigh", "DiseaseRiskFoodHighAmount" },
 		};
 
-		// The ends iSpoiledSicknessMult counts as.
-		constexpr std::int32_t LEAST_MULT = 1;
-		constexpr std::int32_t MOST_MULT = 20;
-
 		// The keywords, and which of them any food or drink of the load order
 		// carries, measured at the first spoiled meal that needs them.
 		struct Measured
@@ -67,7 +65,7 @@ namespace FoodSpoil
 				for (std::size_t i = 0; i < RISKS.size(); i++) {
 					measured.keywords[i] = RE::TESForm::GetFormByEditorID<RE::BGSKeyword>(RISKS[i].keyword);
 				}
-				for (const auto* item : g_dataHandler->GetFormArray<RE::AlchemyItem>()) {
+				for (const auto* item : hxef::g_dataHandler->GetFormArray<RE::AlchemyItem>()) {
 					for (std::size_t i = 0; item && i < RISKS.size(); i++) {
 						measured.carried[i] = measured.carried[i] || (measured.keywords[i] && item->HasKeyword(measured.keywords[i]));
 					}
@@ -81,11 +79,7 @@ namespace FoodSpoil
 		// number, as a mod's script under the same name may not.
 		std::optional<float> AmountOf(const RE::BSScript::Object& a_script, const Risk& a_risk)
 		{
-			const auto* amount = a_script.GetProperty(a_risk.amount);
-			if (!amount || !amount->is<float>()) {
-				return std::nullopt;
-			}
-			return RE::BSScript::get<float>(*amount);
+			return hxef::Scripts::Property<float>(a_script, a_risk.amount);
 		}
 
 		// The first risk a_food carries, as the script picks it.
@@ -126,11 +120,10 @@ namespace FoodSpoil
 		if (!script) {
 			return;
 		}
-		const auto  measured = Measure();
-		const auto  mult = std::clamp(Settings::iSpoiledSicknessMult.GetValue(), LEAST_MULT, MOST_MULT);
-		const auto  name = RE::TESFullName::GetFullName(a_food);
-		const auto  id = a_food.formID;
-		const auto* risk = RiskOf(a_food, measured);
+		const auto        measured = Measure();
+		const auto        mult = Settings::iSpoiledSicknessMult.Held();
+		const Trace::Form name{ &a_food };
+		const auto*       risk = RiskOf(a_food, measured);
 
 		// The script adds the fresh food's own risk itself, so NEC adds the
 		// rest. For food with none, NEC adds it all.
@@ -138,28 +131,23 @@ namespace FoodSpoil
 		if (risk) {
 			const auto own = AmountOf(*script, *risk);
 			if (!own) {
-				TraceLog::Line("food", "spoiled {:s} [{:08X}] eaten in Survival: its script has no {:s}, so its sickness chance stays its own",
-					name, id, risk->amount);
+				Trace::Line("food", "spoiled {:s} eaten in Survival: its script has no {:s}, so its sickness chance stays its own",
+					name, risk->amount);
 				return;
 			}
 			extra = *own * static_cast<float>(mult - 1);
-			TraceLog::Line("food", "spoiled {:s} [{:08X}] eaten in Survival: sickness chance {:.3f}, {:d} times the fresh food's {:.3f}", name, id,
+			Trace::Line("food", "spoiled {:s} eaten in Survival: sickness chance {:.3f}, {:d} times the fresh food's {:.3f}", name,
 				*own * static_cast<float>(mult), mult, *own);
 		} else if (const auto smallest = Smallest(*script, measured)) {
 			extra = *smallest * static_cast<float>(mult);
-			TraceLog::Line("food",
-				"spoiled {:s} [{:08X}] eaten in Survival: sickness chance {:.3f}, {:d} times {:.3f}, the smallest any food has, as the fresh food has none",
-				name, id, extra, mult, *smallest);
+			Trace::Line("food",
+				"spoiled {:s} eaten in Survival: sickness chance {:.3f}, {:d} times {:.3f}, the smallest any food has, as the fresh food has none",
+				name, extra, mult, *smallest);
 		} else {
-			TraceLog::Line("food", "spoiled {:s} [{:08X}] eaten in Survival: no sickness chance, as no food in the load order has one", name, id);
+			Trace::Line("food", "spoiled {:s} eaten in Survival: no sickness chance, as no food in the load order has one", name);
 		}
 		if (extra > 0.0F) {
-			const RE::BSScript::DispatchArguments arguments{ [extra](RE::BSScrapArray<RE::BSScript::Variable>& a_args) {
-				a_args = RE::BSScrapArray<RE::BSScript::Variable>{ 1 };
-				a_args[0] = extra;
-				return true;
-			} };
-			a_vm.DispatchMethodCall(script, "HandleDiseaseRiskEvent", arguments.get(), RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor>{});
+			hxef::Scripts::CallWith(a_vm, script, "HandleDiseaseRiskEvent", extra);
 		}
 	}
 

@@ -2,6 +2,8 @@
 
 #include "Core/TraceLog/TraceLog.h"
 
+#include "hxef/Events.h"
+
 #include <atomic>
 #include <mutex>
 #include <optional>
@@ -200,17 +202,9 @@ namespace PowerArmorCondition
 
 	void QueueAnchor(bool a_flipped)
 	{
-		if (g_anchorQueued.exchange(true)) {
-			return;
-		}
-
-		const auto* tasks = F4SE::GetTaskInterface();
-		if (!tasks) {
-			g_anchorQueued = false;
-			return;
-		}
-
-		tasks->AddTask([a_flipped] {
+		// The flag stays taken until the task ends, so 1 measuring runs at a
+		// time.
+		hxef::Events::LaterOnce(g_anchorQueued, [a_flipped] {
 			const auto inPowerArmor = RE::PowerArmor::PlayerInPowerArmor();
 			const auto measured = MeasureDash(a_flipped);
 			g_inPowerArmor = inPowerArmor;
@@ -221,10 +215,10 @@ namespace PowerArmorCondition
 			if (inPowerArmor && said != measured.miss) {
 				said = measured.miss;
 				if (measured.miss == Miss::kNone) {
-					TraceLog::Line("menu", "Power armor dash found, the CND bar runs from {:.3f},{:.3f} to {:.3f},{:.3f} across and down the screen",
+					Trace::Line("menu", "Power armor dash found, the CND bar runs from {:.3f},{:.3f} to {:.3f},{:.3f} across and down the screen",
 						measured.start.x, measured.start.y, measured.end.x, measured.end.y);
 				} else {
-					TraceLog::Line("menu", "Power armor dash cannot be measured, {:s}", MissText(measured.miss));
+					Trace::Line("menu", "Power armor dash cannot be measured, {:s}", MissText(measured.miss));
 				}
 			}
 
@@ -232,8 +226,7 @@ namespace PowerArmorCondition
 				const std::scoped_lock lock{ g_anchorLock };
 				g_anchor = measured;
 			}
-			g_anchorQueued = false;
-		});
+		}, hxef::Events::Next::kAsItEnds);
 	}
 
 	Anchor CurrentAnchor()

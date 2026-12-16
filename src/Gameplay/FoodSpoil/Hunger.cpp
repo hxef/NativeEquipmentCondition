@@ -1,8 +1,10 @@
 #include "Gameplay/FoodSpoil/Food.h"
 
-#include "Core/CallPatch/CallPatch.h"
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
+
+#include "hxef/Patch/Patch.h"
+#include "hxef/Vanilla.h"
 
 #include <chrono>
 #include <cmath>
@@ -73,8 +75,8 @@ namespace FoodSpoil
 		using Dispatch_t = bool (*)(const RE::BSScript::NF_util::NativeFunctionBase*, Variable&, RE::BSScript::Internal::VirtualMachine&,
 			std::uint32_t, Variable&, const StackFrame&);
 
-		CallPatch::Link<Dispatch_t> g_link;
-		REL::Relocation<Dispatch_t> _Dispatch;
+		hxef::Patch::Link<Dispatch_t> g_link;
+		REL::Relocation<Dispatch_t>   _Dispatch;
 
 		// Whether a_frame runs Survival's ProcessSingleFoodItem, by the names
 		// the game holds. A mod that renames the script or the function makes
@@ -83,7 +85,7 @@ namespace FoodSpoil
 		{
 			const auto* function = a_frame ? a_frame->owningFunction.get() : nullptr;
 			return function && function->GetName() == std::string_view{ "ProcessSingleFoodItem" } &&
-			       function->GetObjectTypeName() == std::string_view{ "Hardcore:HC_ManagerScript" };
+			       function->GetObjectTypeName() == std::string_view{ hxef::Vanilla::SURVIVAL_SCRIPT };
 		}
 
 		// Hands Form.GetGoldValue its arguments from a_frame, the native's own
@@ -104,9 +106,9 @@ namespace FoodSpoil
 				return done;
 			}
 			const auto share =
-				static_cast<std::int32_t>(std::lround(static_cast<float>(value) * ShareOf(Settings::iSpoiledHunger.GetValue())));
+				static_cast<std::int32_t>(std::lround(static_cast<float>(value) * ShareOf(Settings::iSpoiledHunger.Held())));
 			a_result = share;
-			TraceLog::Line("food", "Survival reads {:d} of the {:d} caps value of the spoiled food eaten", share, value);
+			Trace::Line("food", "Survival reads {:d} of the {:d} caps value of the spoiled food eaten", share, value);
 			AddSickness(a_vm, *a_frame.previousFrame, *food);
 			return done;
 		}
@@ -131,7 +133,7 @@ namespace FoodSpoil
 
 	void InstallHunger(Part a_group)
 	{
-		_Dispatch = CallPatch::PatchSlot(RE::VTABLE::BSScript__NativeFunction0_TESForm_int_[0], { 0x16, 0x16 }, DispatchHk,
+		_Dispatch = hxef::Patch::PatchSlot(RE::VTABLE::BSScript__NativeFunction0_TESForm_int_[0], { 0x16, 0x16 }, DispatchHk,
 			"survival hunger", a_group, true, &g_link)
 		                .value_or(0);
 	}

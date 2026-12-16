@@ -66,10 +66,10 @@ namespace Papyrus
 		const auto holder = a_work.holder.get();
 		auto*      actor = holder ? holder->As<RE::Actor>() : nullptr;
 		auto*      base = RE::TESForm::GetFormByID(a_work.base);
-		TraceLog::Papyrus::Begin("WORK", "holder={:s} base={:s} cards={:s} armor={:s} putaway={:s}", Hex(actor), Hex(base),
+		Trace::Papyrus::Begin("WORK", "holder={:s} base={:s} cards={:s} armor={:s} putaway={:s}", Hex(actor), Hex(base),
 			a_work.cards ? "yes" : "no", a_work.armor ? "yes" : "no", a_work.putAway ? "yes" : "no");
 		if (a_work.game != ScriptEvents::Game()) {
-			TraceLog::Papyrus::Line("old", "from the last game");
+			Trace::Papyrus::Line("old", "from the last game");
 			return;
 		}
 		if (!actor || !base) {
@@ -90,7 +90,7 @@ namespace Papyrus
 			if (health && *health == Condition::MIN_HEALTH) {
 				WeaponWear::PutAwayNow(*actor, *weapon);
 			} else {
-				TraceLog::Papyrus::Line("putaway", "skipped, the weapon in hand reads {:s}", health ? ShownHealth(*health) : "busy");
+				Trace::Papyrus::Line("putaway", "skipped, the weapon in hand reads {:s}", health ? ShownHealth(*health) : "busy");
 			}
 		}
 	}

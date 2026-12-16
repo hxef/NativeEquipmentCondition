@@ -5,6 +5,8 @@
 #include "Condition/Provenance/Supply.h"
 #include "Core/TraceLog/TraceLog.h"
 
+#include "hxef/Log.h"
+
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -195,7 +197,7 @@ namespace Provenance
 				}
 			}
 			held.unlock();
-			walk.ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+			walk.ms = hxef::Log::MsSince(start);
 			return walk;
 		}
 
@@ -228,12 +230,12 @@ namespace Provenance
 	void MeasureAreas(const Supply& a_supply, Areas& a_out)
 	{
 		auto& ladder = a_out.ladder;
-		for (const auto* container : g_dataHandler->GetFormArray<RE::TESObjectCONT>()) {
+		for (const auto* container : hxef::g_dataHandler->GetFormArray<RE::TESObjectCONT>()) {
 			if (container) {
 				AddRecord(a_supply, container, *container, ladder);
 			}
 		}
-		for (const auto* npc : g_dataHandler->GetFormArray<RE::TESNPC>()) {
+		for (const auto* npc : hxef::g_dataHandler->GetFormArray<RE::TESNPC>()) {
 			if (npc) {
 				AddRecord(a_supply, npc, *npc, ladder);
 			}
@@ -256,8 +258,8 @@ namespace Provenance
 
 		// Nothing is kept, so the next roll in the cell tries again.
 		if (walk.busy || walk.detached) {
-			if (TraceLog::IsOpen()) {
-				TraceLog::Line("area", "{:s} [{:08X}] {:s}, so this roll takes the ordinary middle and the area is measured at its next roll",
+			if (Trace::IsOpen()) {
+				Trace::Line("area", "{:s} [{:08X}] {:s}, so this roll takes the ordinary middle and the area is measured at its next roll",
 					NameOf(a_cell), a_cell.formID, walk.busy ? "was busy" : "is not attached");
 			}
 			return std::nullopt;
@@ -265,12 +267,12 @@ namespace Provenance
 
 		const auto rank = walk.tally.lists > 0 ? PositionOn(a_areas.ladder, walk.tally.Mean()) : UNMEASURED;
 		const auto [kept, added] = Keep(a_areas, a_cell.formID, rank);
-		if (added && TraceLog::IsOpen()) {
+		if (added && Trace::IsOpen()) {
 			if (walk.tally.lists == 0) {
-				TraceLog::Line("area", "{:s} [{:08X}] has no leveled list of weapons in a container or character, so loose loot there rolls at the ordinary middle",
+				Trace::Line("area", "{:s} [{:08X}] has no leveled list of weapons in a container or character, so loose loot there rolls at the ordinary middle",
 					NameOf(a_cell), a_cell.formID);
 			} else {
-				TraceLog::Line("area", "{:s} [{:08X}] ranks {:.2f}, from {:d} leveled {:s} in {:d} {:s} and {:d} {:s}, measured in {:.1f} ms",
+				Trace::Line("area", "{:s} [{:08X}] ranks {:.2f}, from {:d} leveled {:s} in {:d} {:s} and {:d} {:s}, measured in {:.1f} ms",
 					NameOf(a_cell), a_cell.formID, rank,
 					walk.tally.lists, Plural(walk.tally.lists, "list", "lists"),
 					walk.containers, Plural(walk.containers, "container", "containers"),

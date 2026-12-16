@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 // The row a workbench's item list has highlighted, which both the repair and
 // the SCRAP button act on.

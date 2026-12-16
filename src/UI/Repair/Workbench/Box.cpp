@@ -6,6 +6,8 @@
 #include "UI/Repair/Workbench/Workbench.h"
 #include "UI/Roles/Boxes.h"
 
+#include "hxef/Forms.h"
+
 #include <cstdint>
 #include <format>
 #include <string>
@@ -38,14 +40,14 @@ namespace Workbench
 				if (job.box != this) {
 					return;
 				}
-				TraceLog::Line("menu", "Workbench repair to {:d}% turned down at the confirmation", job.level);
+				Trace::Line("menu", "Workbench repair to {:d}% turned down at the confirmation", job.level);
 				Drop();
 			}
 
 			void OnAccept() override
 			{
 				if (InHand().box != this) {
-					TraceLog::Line("menu", "Workbench confirmation came back with no repair in hand");
+					Trace::Line("menu", "Workbench confirmation came back with no repair in hand");
 					return;
 				}
 				Finish(thisMenu);
@@ -74,7 +76,7 @@ namespace Workbench
 		auto*      data = RE::ExamineConfirmMenu::InitDataBuild::Create(title.c_str(), REPAIR_WORD, &job.parts, &taken);
 		if (!data) {
 			delete box;
-			TraceLog::Line("menu", "Workbench put up no confirmation for the repair to {:d}%, so it dropped it", job.level);
+			Trace::Line("menu", "Workbench put up no confirmation for the repair to {:d}%, so it dropped it", job.level);
 			Drop();
 			return;
 		}
@@ -86,7 +88,7 @@ namespace Workbench
 
 		// The game keeps the callback of the box it put up last.
 		if (RE::ExamineMenu::GetConfirmCallback() != box) {
-			TraceLog::Line("menu", "Workbench put up no confirmation for the repair to {:d}%, so it dropped it", job.level);
+			Trace::Line("menu", "Workbench put up no confirmation for the repair to {:d}%, so it dropped it", job.level);
 			Drop();
 		}
 	}
@@ -98,7 +100,7 @@ namespace Workbench
 			return;
 		}
 		if (const auto height = Roles::Boxes::ShowSecondLine(a_menu)) {
-			TraceLog::Line("menu", "Workbench repair title field made {:.2f} high, so its 2nd line shows", *height);
+			Trace::Line("menu", "Workbench repair title field made {:.2f} high, so its 2nd line shows", *height);
 		}
 	}
 
@@ -124,7 +126,7 @@ namespace Workbench
 		std::string spent;
 		for (const auto& item : taken) {
 			a_menu->RemoveObjectFromContainers(item.first, item.second);
-			if (TraceLog::IsOpen() && item.first) {
+			if (Trace::IsOpen() && item.first) {
 				spent += std::format("{:s}{:d} {:s}", spent.empty() ? "" : ", ", item.second,
 					RE::TESFullName::GetFullName(*item.first));
 			}
@@ -138,7 +140,7 @@ namespace Workbench
 		PlayRepairSound(a_menu);
 		a_menu->UpdateOptimizedAutoBuildInv();
 
-		TraceLog::Line("menu", "Workbench took {:s} from what the bench can reach, the player included",
+		Trace::Line("menu", "Workbench took {:s} from what the bench can reach, the player included",
 			spent.empty() ? "nothing"sv : std::string_view{ spent });
 	}
 
@@ -146,15 +148,14 @@ namespace Workbench
 	{
 		// The loop the game plays for a mod built at a weapons or armor bench,
 		// looked up by its name each time.
-		auto*      store = RE::TESForm::GetFormByEditorID<RE::BGSDefaultObject>("CraftingLoopSound_Examine_DO");
-		auto*      loop = store ? store->GetForm<RE::BGSSoundDescriptorForm>() : nullptr;
+		auto*      loop = hxef::Forms::DefaultForm<RE::BGSSoundDescriptorForm>("CraftingLoopSound_Examine_DO");
 		const auto queued = a_menu->queuedCraftingComponents.size();
 		if (!loop) {
-			TraceLog::Line("menu", "Workbench played no crafting sound, the game has none set for a mod built at a bench");
+			Trace::Line("menu", "Workbench played no crafting sound, the game has none set for a mod built at a bench");
 			return;
 		}
 		a_menu->PlayCraftSound(loop);
-		TraceLog::Line("menu", "Workbench played the crafting sound [{:08X}] over {:d} queued sounds",
+		Trace::Line("menu", "Workbench played the crafting sound [{:08X}] over {:d} queued sounds",
 			loop->GetFormID(), queued);
 	}
 }

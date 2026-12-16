@@ -2,11 +2,13 @@
 
 #include "Condition/Condition.h"
 #include "Condition/Excluded.h"
-#include "Core/CallPatch/CallPatch.h"
+#include "Core/Parts.h"
 #include "Core/TraceLog/TraceLog.h"
 #include "Gameplay/HealthDamage/Curve.h"
 #include "Gameplay/HealthDamage/HealthDamage.h"
 #include "Gameplay/HealthDamage/Trace.h"
+
+#include "hxef/Patch/Patch.h"
 
 #include <array>
 #include <atomic>
@@ -26,10 +28,10 @@ namespace HealthDamage
 		// Where the engine works damage out
 		// -------------------------------------------------------------------
 
-		using CallPatch::AE;
-		using CallPatch::CallSite;
-		using CallPatch::NO_OG_COVERED;
-		using CallPatch::OG;
+		using hxef::Patch::AE;
+		using hxef::Patch::CallSite;
+		using hxef::Patch::NO_OG_COVERED;
+		using hxef::Patch::OG;
 
 		// Both sit inside PipboyInventoryUtils::FillDamageTypeInfo, which adds
 		// a weapon's damage types up for its item card. The first calls
@@ -129,7 +131,7 @@ namespace HealthDamage
 
 		// The 2 Pip-Boy hooks. The object effect sites read what they hand
 		// on, so they ask it too.
-		CallPatch::Held g_card;
+		hxef::Patch::Held g_card;
 
 		// The 3 type sites are the pair's types call and the 2 object effect
 		// calls, in order.
@@ -137,15 +139,15 @@ namespace HealthDamage
 		using CardTypes_t = void (*)(RE::BGSEntryPoint::ENTRY_POINT, RE::Actor*, const void*, void*, float*);
 		using CardBlast_t = void (*)(RE::BGSEntryPoint::ENTRY_POINT, RE::Actor*, const void*, float*);
 
-		CallPatch::Link<CardHealth_t>                g_cardHealthLink;
-		std::array<CallPatch::Link<CardTypes_t>, 3>  g_cardTypeLinks;
-		CallPatch::Link<CardBlast_t>                 g_cardBlastLink;
-		CallPatch::Link<CardHealth_t>                g_stackDamageLink;
+		hxef::Patch::Link<CardHealth_t>                g_cardHealthLink;
+		std::array<hxef::Patch::Link<CardTypes_t>, 3>  g_cardTypeLinks;
+		hxef::Patch::Link<CardBlast_t>                 g_cardBlastLink;
+		hxef::Patch::Link<CardHealth_t>                g_stackDamageLink;
 
 		// ExtraDataList::GetHealthPerc: the list in, its health out.
 		using StackHealth_t = float (*)(RE::ExtraDataList*);
-		CallPatch::Link<StackHealth_t> g_cardStackLink;
-		CallPatch::Link<StackHealth_t> g_listStackLink;
+		hxef::Patch::Link<StackHealth_t> g_cardStackLink;
+		hxef::Patch::Link<StackHealth_t> g_listStackLink;
 
 		// The 2 stack hooks note the list and hand the vanilla health on.
 		float CardStackHk(RE::ExtraDataList* a_extra)
@@ -202,12 +204,12 @@ namespace HealthDamage
 			// The compare item and each item list entry pass here too, and
 			// nothing cheap tells the card's own item apart, so a list with 2
 			// weapons with a damage line in NEC/Wear writes 1 line an entry
-			// each time it is built. The tag "card" is in TraceLog::QUIET, so
+			// each time it is built. The tag "card" is in Trace::QUIET, so
 			// the line shows only while a developer takes the tag out.
 			if (floor) {
 				static std::atomic<std::uint64_t> last{ 0 };
 				if (!Repeats(last, { floor->value, static_cast<float>(floor->file), static_cast<float>(floor->line) }, a_weapon.object->formID)) {
-					TraceLog::Line("card", "{:s}{:s}", TraceLog::Who{ a_weapon.object }, FloorTail{ floor });
+					Trace::Line("card", "{:s}{:s}", Trace::Who{ a_weapon.object }, FloorTail{ floor });
 				}
 			}
 
@@ -286,7 +288,7 @@ namespace HealthDamage
 
 			static std::atomic<std::uint64_t> last{ 0 };
 			if (!Repeats(last, { health, *a_out, mult })) {
-				TraceLog::Line("card", "blast  health {:.6f}  {:.2f} x {:.4f} = {:.2f}{:s}",
+				Trace::Line("card", "blast  health {:.6f}  {:.2f} x {:.4f} = {:.2f}{:s}",
 					health, *a_out, mult, *a_out * mult, FloorTail{ floor });
 			}
 
@@ -329,7 +331,7 @@ namespace HealthDamage
 	{
 		const auto& entryPoint = RE::ID::BGSEntryPoint::HandleEntryPoint;
 
-		g_card = CallPatch::PatchTogether({
+		g_card = hxef::Patch::PatchTogether({
 			{ CARD_HEALTH_SITE, RE::ID::CombatFormulas::GetWeaponDisplayDamage, reinterpret_cast<std::uintptr_t>(&CardHealthHk), &g_cardHealthLink },
 			{ CARD_TYPES_SITE, entryPoint, reinterpret_cast<std::uintptr_t>(&CardTypesHk<0>), &g_cardTypeLinks[0] },
 		}, Part::kCardDamage);
@@ -341,14 +343,14 @@ namespace HealthDamage
 
 			// The card's object effects read the condition the pair records, so
 			// they go in only once the pair has.
-			const auto effectHooks = CallPatch::PerSite<std::size(CARD_EFFECT_SITES)>([]<std::size_t I>() { return &CardTypesHk<1 + I>; });
-			CallPatch::PatchAll(CARD_EFFECT_SITES, RE::ID::BGSEntryPoint::HandleEntryPoint, effectHooks, std::span{ g_cardTypeLinks }.subspan(1),
+			const auto effectHooks = hxef::Patch::PerSite<std::size(CARD_EFFECT_SITES)>([]<std::size_t I>() { return &CardTypesHk<1 + I>; });
+			hxef::Patch::PatchAll(CARD_EFFECT_SITES, RE::ID::BGSEntryPoint::HandleEntryPoint, effectHooks, std::span{ g_cardTypeLinks }.subspan(1),
 				"The item card prints object effects at the condition the item is in", Part::kCardDamage);
 
 			// The card health hook reads the list this site notes, so it goes
 			// in only once the pair has. Without it a weapon mod's line in
 			// NEC/Wear never counts on the card.
-			if (!CallPatch::PatchCall(CARD_STACK_SITE, RE::ID::ExtraDataList::GetHealthPerc, reinterpret_cast<std::uintptr_t>(&CardStackHk), g_cardStackLink, Part::kCardDamage)) {
+			if (!hxef::Patch::PatchCall(CARD_STACK_SITE, RE::ID::ExtraDataList::GetHealthPerc, reinterpret_cast<std::uintptr_t>(&CardStackHk), g_cardStackLink, Part::kCardDamage)) {
 				REX::WARN("The item card reads wear list lines by weapon and keyword only.");
 			} else {
 				REX::INFO("The item card reads each weapon's own wear list line.");
@@ -357,7 +359,7 @@ namespace HealthDamage
 
 		// Installed on its own, since it is in a different function and reads a
 		// different value. A card that lost one is still right about the other.
-		if (!CallPatch::PatchCall(CARD_BLAST_SITE, entryPoint, reinterpret_cast<std::uintptr_t>(&CardBlastHk), g_cardBlastLink, Part::kCardDamage)) {
+		if (!hxef::Patch::PatchCall(CARD_BLAST_SITE, entryPoint, reinterpret_cast<std::uintptr_t>(&CardBlastHk), g_cardBlastLink, Part::kCardDamage)) {
 			REX::WARN("The item card will keep printing a worn explosive weapon at full damage.");
 		} else {
 			REX::INFO("The item card prints the blast at the condition the weapon is in.");
@@ -368,9 +370,9 @@ namespace HealthDamage
 		// weapon's stack there counts by a health it carries and reads no wear
 		// list line, and every other number works. The second hands the first
 		// the stack's mods, so it goes in only once the first has.
-		if (!CallPatch::PatchCall(STACK_DAMAGE_SITE, RE::ID::CombatFormulas::GetWeaponDisplayDamage, reinterpret_cast<std::uintptr_t>(&StackDamageHk), g_stackDamageLink)) {
+		if (!hxef::Patch::PatchCall(STACK_DAMAGE_SITE, RE::ID::CombatFormulas::GetWeaponDisplayDamage, reinterpret_cast<std::uintptr_t>(&StackDamageHk), g_stackDamageLink)) {
 			REX::WARN("The HUD's list of a container's items sorts a weapon on a list in NEC/Exclude by its worn damage and reads no wear list line.");
-		} else if (!CallPatch::PatchCall(LIST_STACK_SITE, RE::ID::ExtraDataList::GetHealthPerc, reinterpret_cast<std::uintptr_t>(&ListStackHk), g_listStackLink)) {
+		} else if (!hxef::Patch::PatchCall(LIST_STACK_SITE, RE::ID::ExtraDataList::GetHealthPerc, reinterpret_cast<std::uintptr_t>(&ListStackHk), g_listStackLink)) {
 			REX::WARN("The HUD's list of a container's items reads wear list lines by weapon and keyword only.");
 		} else {
 			REX::INFO("The HUD's list of a container's items sorts weapons by their worn damage and wear list lines.");

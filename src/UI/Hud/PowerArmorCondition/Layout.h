@@ -1,9 +1,9 @@
 #pragma once
 
-#include "Core/Plugin.h"
-
 #include "UI/Hud/HudParts/HudParts.h"
 #include "UI/Hud/PowerArmorCondition/Dash.h"
+
+#include "hxef/Plugin.h"
 
 #include <numbers>
 

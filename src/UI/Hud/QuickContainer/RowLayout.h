@@ -1,9 +1,10 @@
 #pragma once
 
 #include "Core/Settings/Settings.h"
-#include "UI/Flash.h"
 #include "UI/Hud/QuickContainer/Draw.h"
 #include "UI/Hud/QuickContainer/Rows.h"
+
+#include "hxef/Flash.h"
 
 #include <array>
 #include <cstddef>
@@ -133,7 +134,7 @@ namespace QuickContainer
 		// The colour each meter carries, as Recolor last wrote it. A meter
 		// keeps it while hidden, so only a new HUD movie, with new meters
 		// in no colour of their own, forgets it.
-		std::array<Flash::Tint, MAX_ROWS> tints{};
+		std::array<hxef::Flash::Tint, MAX_ROWS> tints{};
 
 		// Whether the trace last said the meters are drawn flipped, see
 		// HudParts::Readout::TellFlipped.

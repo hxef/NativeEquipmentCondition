@@ -2,6 +2,9 @@
 
 #include "Condition/ArmorWear/ArmorWear.h"
 #include "Condition/Materials/Index.h"
+#include "Core/TraceLog/TraceLog.h"
+
+#include "hxef/Forms.h"
 
 #include <algorithm>
 #include <format>
@@ -84,11 +87,11 @@ namespace Materials
 
 			std::string out;
 			for (const auto& [form, recipe] : changed | std::views::take(NAMED)) {
-				const auto name = RE::TESFullName::GetFullName(*form);
+				const Trace::Form name{ form };
 				if (recipe) {
-					out += std::format(" {:s} [{:08X}] now has the scrap recipe {:s}.", name, form->formID, Spell(a_index, recipe));
+					out += std::format(" {:s} now has the scrap recipe {:s}.", name, Spell(a_index, recipe));
 				} else {
-					out += std::format(" {:s} [{:08X}] no longer has a scrap recipe of its own.", name, form->formID);
+					out += std::format(" {:s} no longer has a scrap recipe of its own.", name);
 				}
 			}
 			if (changed.size() > NAMED) {
@@ -112,7 +115,7 @@ namespace Materials
 		const RE::BGSConstructibleObject* MostBorrowed(const Recipes& a_recipes, bool (*a_ofKind)(const Item&))
 		{
 			std::unordered_map<const RE::BGSConstructibleObject*, std::uint32_t> items;
-			for (const auto* item : g_dataHandler->GetFormArray<Item>()) {
+			for (const auto* item : hxef::g_dataHandler->GetFormArray<Item>()) {
 				if (!item || !Condition::KindWearsOut(*item) || !a_ofKind(*item)) {
 					continue;
 				}
@@ -163,8 +166,7 @@ namespace Materials
 	{
 		// The keyword the bench asks for. The game registers the default
 		// object under this name, so the lookup finds the one the bench reads.
-		auto* store = RE::TESForm::GetFormByEditorID<RE::BGSDefaultObject>("WorkbenchScrappableKeyword");
-		auto* scrap = store ? store->GetForm<RE::BGSKeyword>() : nullptr;
+		auto* scrap = hxef::Forms::DefaultForm<RE::BGSKeyword>("WorkbenchScrappableKeyword");
 		if (!scrap) {
 			if (!a_again) {
 				REX::WARN("Fallout 4's default object WorkbenchScrappableKeyword names no keyword, so NEC finds no scrap recipe and repairs go by an item's mods alone.");
@@ -172,7 +174,7 @@ namespace Materials
 			return;
 		}
 
-		for (auto* recipe : g_dataHandler->GetFormArray<RE::BGSConstructibleObject>()) {
+		for (auto* recipe : hxef::g_dataHandler->GetFormArray<RE::BGSConstructibleObject>()) {
 			const auto* list = recipe ? ScrapListOf(*recipe, *scrap) : nullptr;
 			if (!list) {
 				continue;

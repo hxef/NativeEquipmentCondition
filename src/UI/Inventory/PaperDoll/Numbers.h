@@ -1,9 +1,9 @@
 #pragma once
 
-#include "Core/Plugin.h"
-
 #include "UI/Inventory/PaperDoll/Regions.h"
 #include "UI/Inventory/PaperDoll/Room.h"
+
+#include "hxef/Plugin.h"
 
 #include <array>
 #include <optional>

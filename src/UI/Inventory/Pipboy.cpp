@@ -2,10 +2,11 @@
 
 #include "Core/TraceLog/TraceLog.h"
 #include "UI/Inventory/ItemCard/ItemCard.h"
-#include "UI/MenuMovies.h"
+
+#include "hxef/Flash.h"
+#include "hxef/Movies.h"
 
 #include <algorithm>
-#include <array>
 #include <cstdint>
 #include <limits>
 #include <map>
@@ -192,7 +193,7 @@ namespace Pipboy
 						// it shows that every step works.
 						if (faded && !saidFaded) {
 							saidFaded = true;
-							TraceLog::Line("menu", "Pip-Boy faded the name of {:s}, {:#08x} became {:#08x}",
+							Trace::Line("menu", "Pip-Boy faded the name of {:s}, {:#08x} became {:#08x}",
 								TextOf(name), written, Number(name, "textColor"sv, PLAIN_WHITE));
 						}
 					}
@@ -238,7 +239,7 @@ namespace Pipboy
 					}
 				}
 
-				TraceLog::Line("menu", "Pip-Boy list found after {:d} frames, {:d} rows on screen, {:d} items, {:d} worn out items remembered, {:d} of them on show",
+				Trace::Line("menu", "Pip-Boy list found after {:d} frames, {:d} rows on screen, {:d} items, {:d} worn out items remembered, {:d} of them on show",
 					frames, a_clips, items, remembered, matched);
 			}
 
@@ -246,7 +247,7 @@ namespace Pipboy
 			{
 				if (!surveyed) {
 					surveyed = true;
-					TraceLog::Line("menu", "Pip-Boy list found after {:d} frames, {:s}", frames, a_what);
+					Trace::Line("menu", "Pip-Boy list found after {:d} frames, {:s}", frames, a_what);
 				}
 			}
 
@@ -255,7 +256,7 @@ namespace Pipboy
 			bool          surveyed = false;
 		};
 
-		// Lives as long as the plugin, see Flash.h.
+		// Lives as long as the plugin, see hxef/Flash.h.
 		FrameListener g_frameListener;
 	}
 
@@ -334,26 +335,24 @@ namespace Pipboy
 
 	void OnMovieLoaded(Scaleform::GFx::Movie& a_movie, std::string_view a_file)
 	{
-		if (!MenuMovies::IsMovie(a_file, "PipboyMenu.swf"sv)) {
-			return;
-		}
-
-		Value stage;
-		if (!a_movie.GetVariable(&stage, "_root.stage") || !stage.IsObject()) {
-			REX::WARN("The Pip-Boy has no stage to listen on, so broken items read like any other.");
+		if (!hxef::Movies::IsMovie(a_file, "PipboyMenu.swf"sv)) {
 			return;
 		}
 
 		// A new Pip-Boy has logged nothing yet.
 		g_frameListener.Reset();
 
-		Value listener;
-		a_movie.CreateFunction(&listener, &g_frameListener);
-		if (!stage.Invoke("addEventListener", std::array{ Value("enterFrame"), listener })) {
+		switch (hxef::Flash::Listen(a_movie, g_frameListener)) {
+		case hxef::Flash::Heard::kNoStage:
+			REX::WARN("The Pip-Boy has no stage to listen on, so broken items read like any other.");
+			return;
+		case hxef::Flash::Heard::kRefused:
 			REX::WARN("The Pip-Boy refused the frame listener, so broken items read like any other.");
 			return;
+		case hxef::Flash::Heard::kListening:
+			break;
 		}
 
-		TraceLog::Line("menu", "PipboyMenu.swf loaded, a worn out item's name is faded in the list");
+		Trace::Line("menu", "PipboyMenu.swf loaded, a worn out item's name is faded in the list");
 	}
 }

@@ -2,7 +2,9 @@
 
 #include "Condition/Condition.h"
 #include "Core/Text/Text.h"
-#include "UI/MessageBox.h"
+
+#include "hxef/Box.h"
+#include "hxef/Events.h"
 
 #include <algorithm>
 #include <utility>
@@ -11,12 +13,11 @@ namespace RepairPrompt
 {
 	namespace
 	{
-		// Both vanilla words, looked up by the game.
+		// Vanilla's word, looked up by the game. CANCEL is hxef::Box's.
 		constexpr const char* TITLE = "$REPAIR";
-		constexpr const char* CANCEL = "$CANCEL";
 
-		// What the box calls back into, see MessageBox::Callback.
-		class Answered : public MessageBox::Callback
+		// What the box calls back into, see hxef::Box::Callback.
+		class Answered : public hxef::Box::Callback
 		{
 		public:
 			Answered(std::size_t a_rows, std::function<void(std::size_t)> a_chosen, std::function<void()> a_cancelled) :
@@ -28,21 +29,16 @@ namespace RepairPrompt
 				// Any button after the rows means cancel. Without the task
 				// queue the box counts as cancelled at once, which spends
 				// nothing and opens no menu.
-				const auto  index = static_cast<std::size_t>(a_button);
-				const auto* tasks = F4SE::GetTaskInterface();
-				if (!tasks) {
-					if (cancelled) {
+				const auto index = static_cast<std::size_t>(a_button);
+				if (index >= rows) {
+					if (cancelled && !hxef::Events::Later(cancelled)) {
 						cancelled();
 					}
 					return;
 				}
-				if (index >= rows) {
-					if (cancelled) {
-						tasks->AddTask(cancelled);
-					}
-					return;
+				if (!hxef::Events::Later([run = chosen, index] { run(index); }) && cancelled) {
+					cancelled();
 				}
-				tasks->AddTask([run = chosen, index] { run(index); });
 			}
 
 			F4_HEAP_REDEFINE_NEW(Answered);
@@ -69,7 +65,7 @@ namespace RepairPrompt
 		auto start = static_cast<std::uint32_t>(above);
 		switch (a_start) {
 		case Start::kNone:
-			start = MessageBox::NO_ROW;
+			start = hxef::Box::NO_ROW;
 			break;
 		case Start::kTop:
 			start = 0;
@@ -100,7 +96,7 @@ namespace RepairPrompt
 		body += a_question;
 
 		const auto rows = a_rows.size();
-		a_rows.emplace_back(CANCEL);
-		MessageBox::Ask(TITLE, body.c_str(), a_rows, new Answered(rows, std::move(a_chosen), std::move(a_cancelled)), a_start);
+		a_rows.emplace_back(hxef::Box::CANCEL_WORD);
+		hxef::Box::Ask(TITLE, body.c_str(), a_rows, new Answered(rows, std::move(a_chosen), std::move(a_cancelled)), a_start);
 	}
 }

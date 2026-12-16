@@ -1,10 +1,11 @@
 #include "UI/Repair/VendorRepair/SignBlock.h"
 
 #include "Core/Text/Text.h"
-#include "UI/Flash.h"
 #include "UI/Repair/VendorRepair/SignLine.h"
 #include "UI/Roles/Card.h"
 #include "UI/Roles/Roles.h"
+
+#include "hxef/Flash.h"
 
 #include <REX/CONVERT.h>
 #include <REX/W32/KERNEL32.h>
@@ -23,7 +24,7 @@ namespace VendorRepair::Sign
 	namespace
 	{
 		using Scaleform::GFx::Value;
-		using Flash::Box;
+		using hxef::Flash::Box;
 
 		// -------------------------------------------------------------------
 		// Names and sizes
@@ -99,7 +100,7 @@ namespace VendorRepair::Sign
 		[[nodiscard]] std::string Html(const std::string& a_text, const char* a_font, long a_size)
 		{
 			return std::format(R"(<font face="{:s}" size="{:d}" color="#FFFFFF" letterSpacing="0" kerning="0">{:s}</font>)", a_font, a_size,
-				Flash::HtmlEscaped(a_text));
+				hxef::Flash::HtmlEscaped(a_text));
 		}
 
 		// A clip named a_name the mouse passes through.
@@ -107,14 +108,14 @@ namespace VendorRepair::Sign
 		{
 			Value clip;
 			a_movie.CreateObject(&clip, CLIP_CLASS);
-			const auto made = clip.IsDisplayObject() && Flash::Set(clip, "name"sv, Value(a_name)) && Flash::Set(clip, "mouseEnabled"sv, Value(false)) &&
-			                  Flash::Set(clip, "mouseChildren"sv, Value(false));
+			const auto made = clip.IsDisplayObject() && hxef::Flash::Set(clip, "name"sv, Value(a_name)) && hxef::Flash::Set(clip, "mouseEnabled"sv, Value(false)) &&
+			                  hxef::Flash::Set(clip, "mouseChildren"sv, Value(false));
 			return made ? clip : Value();
 		}
 
 		bool Add(Value& a_parent, Value& a_child)
 		{
-			return a_child.IsDisplayObject() && Flash::Call(a_parent, "addChild", std::array{ a_child });
+			return a_child.IsDisplayObject() && hxef::Flash::Call(a_parent, "addChild", std::array{ a_child });
 		}
 
 		// A filled field in a_parent and its box, or nothing.
@@ -128,7 +129,7 @@ namespace VendorRepair::Sign
 			const std::string& a_html)
 		{
 			Field made{ FieldOf(a_movie, a_side, a_name), {} };
-			if (!Add(a_parent, made.field) || !Flash::Set(made.field, "htmlText"sv, Value(a_html.c_str()))) {
+			if (!Add(a_parent, made.field) || !hxef::Flash::Set(made.field, "htmlText"sv, Value(a_html.c_str()))) {
 				return std::nullopt;
 			}
 			const auto own = Roles::BoundsIn(made.field, made.field);
@@ -151,8 +152,8 @@ namespace VendorRepair::Sign
 
 		void Put(Value& a_clip, double a_x, double a_y)
 		{
-			Flash::Set(a_clip, "x"sv, Value(a_x));
-			Flash::Set(a_clip, "y"sv, Value(a_y));
+			hxef::Flash::Set(a_clip, "x"sv, Value(a_x));
+			hxef::Flash::Set(a_clip, "y"sv, Value(a_y));
 		}
 	}
 
@@ -185,7 +186,7 @@ namespace VendorRepair::Sign
 		// The fill only gives the back clip its box, as the list's own
 		// bracket clip holds a hidden outline, so the engine's background is
 		// all that shows there.
-		if (!Add(panel.back, fill) || !Flash::Set(fill, "visible"sv, Value(false)) || !Add(panel.clip, lines)) {
+		if (!Add(panel.back, fill) || !hxef::Flash::Set(fill, "visible"sv, Value(false)) || !Add(panel.clip, lines)) {
 			a_missing = "Shape class"sv;
 			return std::nullopt;
 		}
@@ -194,7 +195,7 @@ namespace VendorRepair::Sign
 		const auto any = std::ranges::any_of(KINDS, [&](const Kind& a_kind) { return a_ceilings.Of(a_kind.trade) > 0; });
 		auto       heading = Add(panel.clip, head) ? FieldIn(a_movie, a_side, head, names.label, Html(Capitals(any ? Text::SignTitle() : Text::SignNone()), NUMBER_FONT, size)) :
 		                                             std::nullopt;
-		const auto first = heading ? Flash::FirstLine(heading->field) : std::nullopt;
+		const auto first = heading ? hxef::Flash::FirstLine(heading->field) : std::nullopt;
 		if (!heading || !first) {
 			a_missing = "text field the sign can fill"sv;
 			return std::nullopt;
@@ -220,7 +221,7 @@ namespace VendorRepair::Sign
 
 		// Across: the title's part of the top line or the widest row,
 		// whichever is wider. A field's letters sit inside its margin.
-		const auto margin = Flash::FIELD_MARGIN;
+		const auto margin = hxef::Flash::FIELD_MARGIN;
 		const auto letters = [&](const Field& a_field) { return a_field.own.right - a_field.own.left - 2.0 * margin; };
 		auto       wide = TITLE_IN * em + (first->right - first->left) + (TITLE_GAP + RIGHT_STUB) * em;
 		for (const auto& row : rows) {
@@ -265,7 +266,7 @@ namespace VendorRepair::Sign
 	std::optional<Spot> UnderOf(Value& a_panel, const Roles::TraderSide::Room& a_room)
 	{
 		const auto own = Roles::BoundsIn(a_panel, a_panel);
-		const auto scale = Flash::Number(a_panel, "scaleX"sv);
+		const auto scale = hxef::Flash::Number(a_panel, "scaleX"sv);
 		if (!own || !std::isfinite(scale) || !(scale > 0.0)) {
 			return std::nullopt;
 		}

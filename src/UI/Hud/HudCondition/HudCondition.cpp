@@ -5,8 +5,9 @@
 #include "UI/Hud/HudCondition/Frame.h"
 #include "UI/Hud/HudCondition/Place.h"
 #include "UI/Hud/HudParts/HudParts.h"
-#include "UI/MenuMovies.h"
 #include "UI/Roles/Hud.h"
+
+#include "hxef/Movies.h"
 
 #include <array>
 #include <string_view>
@@ -53,15 +54,13 @@ namespace HudCondition
 			// A new HUD movie starts with nothing drawn.
 			ResetFrames();
 
-			Value listener;
-			a_movie.CreateFunction(&listener, &Frames());
-			if (!readout.Invoke("addEventListener", std::array{ Value("enterFrame"), listener })) {
+			if (!HudParts::HearFrames(a_movie, readout, Frames())) {
 				REX::WARN("The HUD refused the frame listener, so its CND bar never updates.");
 				return;
 			}
 
 			HudParts::Weapon::Queue();
-			TraceLog::Line("menu", "HUDMenu.swf loaded, CND goes by the ammo counter");
+			Trace::Line("menu", "HUDMenu.swf loaded, CND goes by the ammo counter");
 		}
 
 		HudParts::Waiter g_waiter{ &Settings::iWeaponCnd, &Build };
@@ -69,7 +68,7 @@ namespace HudCondition
 
 	void OnMovieLoaded(Scaleform::GFx::Movie& a_movie, std::string_view a_file)
 	{
-		if (MenuMovies::IsMovie(a_file, "HUDMenu.swf"sv)) {
+		if (hxef::Movies::IsMovie(a_file, "HUDMenu.swf"sv)) {
 			Forget();
 			g_waiter.Watch(a_movie, "the CND bar");
 		}

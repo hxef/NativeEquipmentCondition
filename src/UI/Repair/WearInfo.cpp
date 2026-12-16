@@ -85,7 +85,7 @@ namespace WearInfo
 			lines.emplace_back(a_armor ? "No armor worn that wears out." : "No weapon in hand that wears out.");
 		}
 		for (const auto& line : lines) {
-			TraceLog::Line("wear", "srm wearinfo: {:s}", line);
+			Trace::Line("wear", "srm wearinfo: {:s}", line);
 			if (a_console) {
 				a_console->Log("{:s}", line);
 			}

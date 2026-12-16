@@ -2,12 +2,15 @@
 
 #include "Condition/Condition.h"
 #include "Condition/Equipped.h"
-#include "Core/CallPatch/CallPatch.h"
+#include "Core/Parts.h"
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
 
+#include "hxef/Events.h"
+#include "hxef/Flash.h"
+#include "hxef/Patch/Patch.h"
+
 #include <algorithm>
-#include <array>
 #include <atomic>
 #include <memory>
 #include <mutex>
@@ -46,7 +49,7 @@ namespace HudParts
 		// on, which may still skip it now and then, see ForgetOldTargets. Once
 		// a recheck finds a DLL there that skips NEC, the hook never runs
 		// again, see DropTargets.
-		CallPatch::LinkBase g_deleteLink;
+		hxef::Patch::LinkBase g_deleteLink;
 
 		// Runs before the menu's own destructor, so the movie still exists when
 		// a target releases its clip. The last reference to a menu can be
@@ -76,7 +79,7 @@ namespace HudParts
 						}
 					}
 				}
-				TraceLog::Line("menu", "HUD menu goes, and the {:d} colour targets of its CND parts with it", gone.size());
+				Trace::Line("menu", "HUD menu goes, and the {:d} colour targets of its CND parts with it", gone.size());
 				gone.clear();
 			}
 			return _DeleteMenu(a_menu, a_flags);
@@ -120,7 +123,7 @@ namespace HudParts
 					list.erase(it);
 				}
 			}
-			TraceLog::Line("menu", "HUD menu delete is with another mod, so the {:d} colour targets of the CND parts go now", all.size());
+			Trace::Line("menu", "HUD menu delete is with another mod, so the {:d} colour targets of the CND parts go now", all.size());
 		}
 
 		// The sweep runs again a frame after a HUD menu closes, at a save load
@@ -137,9 +140,7 @@ namespace HudParts
 			RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent& a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
 			{
 				if (!a_event.opening && a_event.menuName == RE::HUDMenu::MENU_NAME) {
-					if (const auto* tasks = F4SE::GetTaskInterface()) {
-						tasks->AddTask([] { ForgetOldTargets(); });
-					}
+					hxef::Events::Later([] { ForgetOldTargets(); });
 				}
 				return RE::BSEventNotifyControl::kContinue;
 			}
@@ -197,7 +198,7 @@ namespace HudParts
 			}
 			static_cast<void>(target.target.release());
 		}
-		TraceLog::Line("menu", "HUD menu went without NEC's delete, so the {:d} colour targets of its CND parts are let go of", old.size());
+		Trace::Line("menu", "HUD menu went without NEC's delete, so the {:d} colour targets of its CND parts are let go of", old.size());
 	}
 
 	namespace Weapon
@@ -225,13 +226,7 @@ namespace HudParts
 				g_tenths = NONE;
 				return;
 			}
-			if ((Settings::iWeaponCnd.Form() == Settings::Cnd::kOff && Settings::iPowerArmorCnd.Form() == Settings::Cnd::kOff) || g_queued.exchange(true)) {
-				return;
-			}
-
-			const auto* tasks = F4SE::GetTaskInterface();
-			if (!tasks) {
-				g_queued = false;
+			if (Settings::iWeaponCnd.Form() == Settings::Cnd::kOff && Settings::iPowerArmorCnd.Form() == Settings::Cnd::kOff) {
 				return;
 			}
 
@@ -239,19 +234,19 @@ namespace HudParts
 			// so the inventory can change under it. Equipped::TryWeaponHealth
 			// holds the inventory lock while it reads and returns nothing while
 			// the inventory is busy, which keeps the last condition for a
-			// frame.
-			tasks->AddTask([] {
+			// frame. The flag stays taken until the task ends, so 1 check runs
+			// at a time.
+			hxef::Events::LaterOnce(g_queued, [] {
 				auto*      player = RE::PlayerCharacter::GetSingleton();
 				const auto health = Equipped::TryWeaponHealth(player);
 				if (health) {
 					g_percent = *health < 0.0F ? NONE : static_cast<std::int32_t>(Condition::WholePercent(*health));
 					g_tenths = *health < 0.0F ? NONE : static_cast<std::int32_t>(Condition::CardTenths(*health, true));
 				} else {
-					TraceLog::Once("menu", "HUD CND kept its last reading, another thread had the player's inventory");
+					Trace::Once("menu", "HUD CND kept its last reading, another thread had the player's inventory");
 				}
 				g_drawn = player && player->GetWeaponMagicDrawn();
-				g_queued = false;
-			});
+			}, hxef::Events::Next::kAsItEnds);
 		}
 
 		std::int32_t Percent(Settings::Gate a_on)
@@ -292,19 +287,12 @@ namespace HudParts
 		// and the sweep lets go of them, see ForgetOldTargets. So the place
 		// stands alone, shared while the call still reaches NEC.
 		const auto& menu = RE::HUDMenu::VTABLE[0];
-		_DeleteMenu = CallPatch::PatchSlot(menu, { 0x00, 0x00 }, DeleteMenuHk, "HUD menu delete", Part::kNone, true, &g_deleteLink).value_or(0);
+		_DeleteMenu = hxef::Patch::PatchSlot(menu, { 0x00, 0x00 }, DeleteMenuHk, "HUD menu delete", NO_PART, true, &g_deleteLink).value_or(0);
 	}
 
 	void Load()
 	{
-		// Once, since UI lasts as long as the game.
-		static bool registered = false;
-		auto*       ui = RE::UI::GetSingleton();
-		if (registered || !ui) {
-			return;
-		}
-		ui->RegisterSink<RE::MenuOpenCloseEvent>(new CloseSink());
-		registered = true;
+		hxef::Events::WatchOnce<CloseSink>(RE::UI::GetSingleton());
 	}
 
 	const RE::BSGFxShaderFXTarget* AddColorTarget(RE::HUDMenu& a_menu, const Value& a_clip)
@@ -356,20 +344,18 @@ namespace HudParts
 			return;
 		}
 
-		Value stage;
-		if (!a_movie.GetVariable(&stage, "_root.stage") || !stage.IsObject()) {
+		switch (hxef::Flash::Listen(a_movie, *this)) {
+		case hxef::Flash::Heard::kNoStage:
 			REX::WARN("The HUD has no stage to listen on, so {:s} stays off until the next save load.", a_what);
 			return;
-		}
-
-		Value listener;
-		a_movie.CreateFunction(&listener, this);
-		if (!stage.Invoke("addEventListener", std::array{ Value("enterFrame"), listener })) {
+		case hxef::Flash::Heard::kRefused:
 			REX::WARN("The HUD refused a frame listener, so {:s} stays off until the next save load.", a_what);
 			return;
+		case hxef::Flash::Heard::kListening:
+			break;
 		}
 		waiting = &a_movie;
-		TraceLog::Line("menu", "HUDMenu.swf loaded, {:s} waits for its switch", a_what);
+		Trace::Line("menu", "HUDMenu.swf loaded, {:s} waits for its switch", a_what);
 	}
 
 	void Waiter::Call(const Params& a_params)

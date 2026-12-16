@@ -19,13 +19,13 @@ namespace ArmorWear
 	void MeasureSkins()
 	{
 		Skins fresh;
-		if (g_dataHandler) {
-			for (const auto* race : g_dataHandler->GetFormArray<RE::TESRace>()) {
+		if (hxef::g_dataHandler) {
+			for (const auto* race : hxef::g_dataHandler->GetFormArray<RE::TESRace>()) {
 				if (race && race->formSkin) {
 					fresh.insert(race->formSkin);
 				}
 			}
-			for (const auto* npc : g_dataHandler->GetFormArray<RE::TESNPC>()) {
+			for (const auto* npc : hxef::g_dataHandler->GetFormArray<RE::TESNPC>()) {
 				if (npc && npc->formSkin) {
 					fresh.insert(npc->formSkin);
 				}

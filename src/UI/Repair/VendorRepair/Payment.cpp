@@ -3,10 +3,12 @@
 #include "Condition/Condition.h"
 #include "Core/Text/Text.h"
 #include "Core/TraceLog/TraceLog.h"
-#include "UI/Flash.h"
 #include "UI/Repair/Restore.h"
 #include "UI/Repair/VendorRepair/Button.h"
 #include "UI/Repair/VendorRepair/Stock.h"
+
+#include "hxef/Flash.h"
+#include "hxef/Hud.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -59,7 +61,7 @@ namespace VendorRepair
 			a_menu->UpdateList(true);
 
 			const auto copy = a_menu->containerRef.get();
-			TraceLog::Line("menu", "{:s}'s half was built again and shows {:d} caps",
+			Trace::Line("menu", "{:s}'s half was built again and shows {:d} caps",
 				Trader(a_menu), copy ? copy->GetGoldAmount() : 0);
 		}
 	}
@@ -84,7 +86,7 @@ namespace VendorRepair
 		if (!menu || !player || !purse || !caps || !selection.Worn() || TradePending(menu) ||
 			selection.handle != a_handle || selection.stack != a_stack ||
 			a_quote.level <= selection.percent || a_quote.level > Ceiling(menu, selection)) {
-			TraceLog::Line("menu", "{:s} dropped the repair, the trade or the item is gone",
+			Trace::Line("menu", "{:s} dropped the repair, the trade or the item is gone",
 				Trader(menu));
 			Release();
 			return;
@@ -92,7 +94,7 @@ namespace VendorRepair
 
 		const auto pocketHeld = player->GetGoldAmount();
 		if (pocketHeld < static_cast<std::int64_t>(a_quote.price)) {
-			TraceLog::Line("menu", "{:s} wanted {:d} caps for {:s} and the player had {:d}",
+			Trace::Line("menu", "{:s} wanted {:d} caps for {:s} and the player had {:d}",
 				Trader(menu), a_quote.price, selection.Name(), pocketHeld);
 			Release();
 			return;
@@ -123,9 +125,9 @@ namespace VendorRepair
 		Restore::Write(*player, *selection.object, find, a_quote.level, ScriptEvents::Cause::kRepair);
 
 		const auto said = Text::RepairPaid(a_quote.level, a_quote.price);
-		TraceLog::Line("menu", "{:s} repaired {:s} from {:s}% to {:d}%, one of a stack of {:d}, for {:d} of the {:d} caps the player had, saying \"{:s}\"",
+		Trace::Line("menu", "{:s} repaired {:s} from {:s}% to {:d}%, one of a stack of {:d}, for {:d} of the {:d} caps the player had, saying \"{:s}\"",
 			Trader(menu), name, Condition::CardText(selection.tenths), a_quote.level, selection.count, a_quote.price, pocketHeld, said);
-		TraceLog::Line("menu", "{:s} was paid into {:08X}, which held {:d} caps and now holds {:d}",
+		Trace::Line("menu", "{:s} was paid into {:08X}, which held {:d} caps and now holds {:d}",
 			Trader(menu), purse->GetFormID(), purseHeld, purse->GetGoldAmount());
 
 		// Brings the screen up to date. The trader's side is built again for
@@ -139,7 +141,7 @@ namespace VendorRepair
 		Recopy(menu);
 		menu->partialPlayerUpdateList.push_back(selection.object);
 		menu->UpdateList(false);
-		Flash::Set(menu->menuObj, "canInvest"sv, Value(menu->GetInvestmentAmount() > 0));
+		hxef::Flash::Set(menu->menuObj, "canInvest"sv, Value(menu->GetInvestmentAmount() > 0));
 
 		// The Pip-Boy's cards wait for the barter screen to close, see
 		// Payment.h and ItemCards.h. The item's own kind of card.
@@ -149,7 +151,7 @@ namespace VendorRepair
 		}
 
 		RE::UIUtils::PlayMenuSound(PAID_SOUND);
-		RE::SendHUDMessage::ShowHUDMessage(said.c_str(), nullptr, true, true);
+		hxef::Hud::Line(said);
 	}
 
 	std::vector<RE::ENUM_FORM_ID> TakeCardsOwed()

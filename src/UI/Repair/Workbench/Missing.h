@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Core/Plugin.h"
-
 #include "UI/Repair/Workbench/Job.h"
+
+#include "hxef/Plugin.h"
 
 // A repair the bench cannot pay for. Private to this folder.
 //

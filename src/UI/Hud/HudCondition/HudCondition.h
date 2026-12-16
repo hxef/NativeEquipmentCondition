@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Core/Plugin.h"
-#include "UI/Flash.h"
+#include "hxef/Flash.h"
+#include "hxef/Plugin.h"
 
 #include <optional>
 
@@ -98,8 +98,8 @@ namespace HudCondition
 	// and the visible frame, the part of the HUD's stage the screen shows.
 	struct Measure
 	{
-		Flash::Box box;
-		Flash::Box frame;
+		hxef::Flash::Box box;
+		hxef::Flash::Box frame;
 	};
 
 	// From the HUD's last place with its counter on screen or the bar

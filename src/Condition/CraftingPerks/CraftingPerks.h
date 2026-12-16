@@ -1,7 +1,8 @@
 #pragma once
 
 #include "Condition/Materials/Materials.h"
-#include "Core/Plugin.h"
+
+#include "hxef/Plugin.h"
 
 #include <optional>
 #include <span>

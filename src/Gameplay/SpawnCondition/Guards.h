@@ -1,50 +1,21 @@
 #pragma once
 
-#include "Core/Plugin.h"
-
 #include "Gameplay/SpawnCondition/SpawnCondition.h"
 
-#include <utility>
+#include "hxef/Plugin.h"
+#include "hxef/Save.h"
 
 // What marks a save being applied, a game recording no change, a console
 // command, a script giving an item and a restock, and the scope that raises
 // such a mark. Private to this folder.
 namespace SpawnCondition
 {
-	// Sets a thread local while alive and puts back what it held, however the
-	// call ends, so an inner call cannot clear an outer one's. A mark left up
-	// would change what every weapon on that thread gets for the rest of the
-	// session.
-	template <class T>
-	class Scoped
-	{
-	public:
-		Scoped(T& a_slot, T a_value) :
-			_slot(a_slot), _was(std::exchange(a_slot, a_value))
-		{}
-		~Scoped() { _slot = _was; }
-
-		Scoped(const Scoped&) = delete;
-		Scoped(Scoped&&) = delete;
-		Scoped& operator=(const Scoped&) = delete;
-		Scoped& operator=(Scoped&&) = delete;
-
-	private:
-		T&      _slot;
-		const T _was;
-	};
-
-	// Whether a save is being applied: the engine's loading flag, up for a
-	// whole load, or this thread's bit, up while a form the save holds is read
-	// in play. What arrives then is what the save holds, so nothing rolls. Read
-	// live, 2 plain reads.
-	bool Loading();
-
-	// Whether the game records no change now, by its own flag or this thread's
-	// bit, as while a new game sets up its world. A change written then is not
-	// saved. With no save and load object the game records nothing, so that
-	// counts too.
-	bool NotRecording();
+	// The scope that raises a thread's mark, whether a save is being applied,
+	// so nothing rolls, and whether the game records no change now: Hxef
+	// Core's, see hxef/Save.h.
+	using hxef::Save::Loading;
+	using hxef::Save::NotRecording;
+	using hxef::Save::Scoped;
 
 	// Whether this thread is part way through a console command, see
 	// g_runningConsoleCommand in Guards.cpp.

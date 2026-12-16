@@ -8,7 +8,7 @@ namespace Settings
 	// Features. Each is the switch on a row of Features.cpp.
 
 	// All of NEC, switched on NEC's main MCM page. While it is off every hook
-	// gives the vanilla result, see Core/CallPatch/Sets.cpp, and weapons and
+	// gives the vanilla result, see MasterSwitch in Hooks.cpp, and weapons and
 	// armor keep their condition. No feature's row. On by default.
 	inline Live<bool> bNecOn{ "Features", "bNecOn", true };
 

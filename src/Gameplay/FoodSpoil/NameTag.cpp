@@ -116,13 +116,12 @@ namespace FoodSpoil
 		if (!a_extra.RemoveByType(static_cast<std::uint8_t>(RE::EXTRA_DATA_TYPE::kTextDisplayData))) {
 			return false;
 		}
-		const auto name = RE::TESFullName::GetFullName(a_object);
+		const Trace::Form name{ &a_object };
 		if (a_holder) {
-			TraceLog::Line("food", "{:s} [{:08X}] x{:d} in the inventory of [{:08X}] lost a name tag that only repeated its name, {:s}", name,
-				a_object.formID, a_count, a_holder, a_when);
+			Trace::Line("food", "{:s} x{:d} in the inventory of [{:08X}] lost a name tag that only repeated its name, {:s}", name,
+				a_count, a_holder, a_when);
 		} else {
-			TraceLog::Line("food", "{:s} [{:08X}] x{:d} lost a name tag that only repeated its name, {:s}", name, a_object.formID, a_count,
-				a_when);
+			Trace::Line("food", "{:s} x{:d} lost a name tag that only repeated its name, {:s}", name, a_count, a_when);
 		}
 		return true;
 	}

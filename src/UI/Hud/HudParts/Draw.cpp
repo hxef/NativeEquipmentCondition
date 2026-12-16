@@ -1,6 +1,6 @@
 #include "UI/Hud/HudParts/HudParts.h"
 
-#include "UI/Flash.h"
+#include "hxef/Flash.h"
 
 #include <algorithm>
 #include <array>
@@ -13,14 +13,14 @@ namespace HudParts
 	void SetStyledText(Value& a_field, std::string_view a_text, std::int32_t a_size)
 	{
 		const auto html = std::format(R"(<font face="{:s}" size="{}" color="#FFFFFF">{:s}</font>)", FONT_NAME, a_size,
-			Flash::HtmlEscaped(a_text));
+			hxef::Flash::HtmlEscaped(a_text));
 		a_field.SetMember("htmlText"sv, Value(std::string_view{ html }));
 	}
 
 	std::string Translated(Value& a_field, const char* a_key)
 	{
 		a_field.SetMember("text"sv, Value(a_key));
-		return Flash::String(a_field, "text"sv);
+		return hxef::Flash::String(a_field, "text"sv);
 	}
 
 	void SetTranslatedText(Value& a_field, const char* a_key, std::int32_t a_size)
@@ -87,6 +87,13 @@ namespace HudParts
 
 		box.SetMember("name"sv, Value(a_name));
 		return a_parent.Invoke("addChild", std::array{ box });
+	}
+
+	bool HearFrames(Scaleform::GFx::Movie& a_movie, Value& a_clip, Scaleform::GFx::FunctionHandler& a_handler)
+	{
+		Value listener;
+		a_movie.CreateFunction(&listener, &a_handler);
+		return a_clip.Invoke("addEventListener", std::array{ Value("enterFrame"), listener });
 	}
 
 	bool AddField(Scaleform::GFx::Movie& a_movie, Value& a_parent, const char* a_name)

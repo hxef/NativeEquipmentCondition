@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 // Everything that wears a weapon down as it is used, the player's and every
 // NPC's. A gun wears once per shot, as the engine's own fire call returns, by

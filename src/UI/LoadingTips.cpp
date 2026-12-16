@@ -1,7 +1,5 @@
 #include "UI/LoadingTips.h"
 
-#include "Core/CallPatch/CallPatch.h"
-#include "Core/Runtime.h"
 #include "Core/Settings/Settings.h"
 #include "Core/Text/Text.h"
 #include "Core/TraceLog/TraceLog.h"
@@ -9,6 +7,9 @@
 #include "Gameplay/ItemValue.h"
 #include "Gameplay/Jam.h"
 #include "UI/Repair/Workbench/Workbench.h"
+
+#include "hxef/Patch/Patch.h"
+#include "hxef/Runtime.h"
 
 #include <algorithm>
 #include <array>
@@ -45,14 +46,14 @@ namespace LoadingTips
 		// hang.
 		bool WearWorks()
 		{
-			return ItemValue::Works() && !CallPatch::LossOf(Part::kDamage) && !CallPatch::LossOf(Part::kArmor);
+			return ItemValue::Works() && !hxef::Patch::LossOf(Part::kDamage) && !hxef::Patch::LossOf(Part::kArmor);
 		}
 
 		// The jam tip shows while guns can jam and no piece of Jamming is off
 		// for another mod, as the wear tip does.
 		bool JamWorks()
 		{
-			return Jam::Jams() && !CallPatch::LossOf(Part::kJam);
+			return Jam::Jams() && !hxef::Patch::LossOf(Part::kJam);
 		}
 
 		// The bench tip with the mod lock as it stands, and the supplies while
@@ -92,16 +93,16 @@ namespace LoadingTips
 		// LoadingMenu::PopulateLoadScreens, which gathers every loading screen
 		// that may show, straight before one is picked. OG has that call
 		// inline, see COLLECT_FORM_SITE.
-		constexpr CallPatch::CallSite COLLECT_SITE{ CallPatch::AE{ RE::ID::LoadingMenu::PopulateLoadScreens.ae(), 0xB6 }, CallPatch::NO_OG_COVERED, "loading screens" };
+		constexpr hxef::Patch::CallSite COLLECT_SITE{ hxef::Patch::AE{ RE::ID::LoadingMenu::PopulateLoadScreens.ae(), 0xB6 }, hxef::Patch::NO_OG_COVERED, "loading screens" };
 
 		// OG's PopulateLoadScreens walks the loading screens itself and
 		// calls this for each one that is not empty, with the same candidates
 		// as CollectLoadScreens takes. It always returns 1, which keeps the
 		// walk going.
-		constexpr CallPatch::CallSite COLLECT_FORM_SITE{ CallPatch::NO_AE, CallPatch::OG{ RE::ID::LoadingMenu::PopulateLoadScreens.og(), 0xEC }, "loading screen forms" };
+		constexpr hxef::Patch::CallSite COLLECT_FORM_SITE{ hxef::Patch::NO_AE, hxef::Patch::OG{ RE::ID::LoadingMenu::PopulateLoadScreens.og(), 0xEC }, "loading screen forms" };
 
-		CallPatch::Link<void(RE::TESDataHandler*, RE::ENUM_FORM_ID, RE::LoadingMenu::LoadScreenCandidates*)> g_collectLink;
-		CallPatch::Link<std::int32_t(RE::LoadingMenu::LoadScreenCandidates*, RE::TESForm*)> g_collectFormLink;
+		hxef::Patch::Link<void(RE::TESDataHandler*, RE::ENUM_FORM_ID, RE::LoadingMenu::LoadScreenCandidates*)> g_collectLink;
+		hxef::Patch::Link<std::int32_t(RE::LoadingMenu::LoadScreenCandidates*, RE::TESForm*)> g_collectFormLink;
 
 		// A loading screen of the plugin's own for every row of TIPS, made once
 		// and kept until the game shuts down. One without a borrowed picture is
@@ -165,7 +166,7 @@ namespace LoadingTips
 				if (TIPS[i].IsOn() && screen && screen->loadNIFData) {
 					if (const auto words = TIPS[i].words(); static_cast<std::string_view>(screen->loadingText) != words) {
 						screen->loadingText = words;
-						TraceLog::Line("menu", "loading screen tip {:08X} reworded, catalogue number {:d}, {:d} bytes",
+						Trace::Line("menu", "loading screen tip {:08X} reworded, catalogue number {:d}, {:d} bytes",
 							screen->formID, CatalogueNumber(*screen), words.size());
 					}
 					a_candidates->artCandidates->push_back(screen);
@@ -177,7 +178,7 @@ namespace LoadingTips
 				return;
 			}
 
-			TraceLog::Line("menu", "loading screen picks from {:d} pictures, {:d} of them tips and {:d} with conditions",
+			Trace::Line("menu", "loading screen picks from {:d} pictures, {:d} of them tips and {:d} with conditions",
 				a_candidates->artCandidates->size(), added, a_candidates->numNonDefaultArtCandidates);
 		}
 
@@ -229,17 +230,17 @@ namespace LoadingTips
 		{
 			const bool shown = a_menu->loadScreenShown;
 			const auto result = _ProcessMessage(a_menu, a_message);
-			if (!TraceLog::IsOpen() || shown || !a_menu->loadScreenShown) {
+			if (!Trace::IsOpen() || shown || !a_menu->loadScreenShown) {
 				return result;
 			}
 
 			const auto* screen = a_menu->artScreen;
 			if (!screen) {
-				TraceLog::Line("menu", "loading screen shows no picture");
+				Trace::Line("menu", "loading screen shows no picture");
 				return result;
 			}
 			const bool tip = std::find(g_tips.begin(), g_tips.end(), screen) != g_tips.end();
-			TraceLog::Line("menu", "loading screen shows {:s} {:08X}, catalogue number {:d}",
+			Trace::Line("menu", "loading screen shows {:s} {:08X}, catalogue number {:d}",
 				tip ? "tip" : "screen", screen->formID, CatalogueNumber(*screen));
 			return result;
 		}
@@ -247,9 +248,9 @@ namespace LoadingTips
 
 	void Install()
 	{
-		const auto collecting = Runtime::OldGen() ?
-		                            CallPatch::PatchCall(COLLECT_FORM_SITE, RE::ID::LoadingMenu::CollectLoadScreen, reinterpret_cast<std::uintptr_t>(&CollectFormHk), g_collectFormLink) :
-		                            CallPatch::PatchCall(COLLECT_SITE, RE::ID::LoadingMenu::CollectLoadScreens, reinterpret_cast<std::uintptr_t>(&CollectHk), g_collectLink);
+		const auto collecting = hxef::Runtime::OldGen() ?
+		                            hxef::Patch::PatchCall(COLLECT_FORM_SITE, RE::ID::LoadingMenu::CollectLoadScreen, reinterpret_cast<std::uintptr_t>(&CollectFormHk), g_collectFormLink) :
+		                            hxef::Patch::PatchCall(COLLECT_SITE, RE::ID::LoadingMenu::CollectLoadScreens, reinterpret_cast<std::uintptr_t>(&CollectHk), g_collectLink);
 		if (collecting) {
 			REX::INFO("Loading screen tips join the screens the game picks from.");
 		} else {
@@ -257,7 +258,7 @@ namespace LoadingTips
 		}
 
 		const auto& menu = RE::LoadingMenu::VTABLE[0];
-		_ProcessMessage = CallPatch::PatchSlot(menu, { 0x03, 0x03 }, ProcessMessageHk, "loading screen messages", Part::kTrace).value_or(0);
+		_ProcessMessage = hxef::Patch::PatchSlot(menu, { 0x03, 0x03 }, ProcessMessageHk, "loading screen messages", Part::kTrace).value_or(0);
 	}
 
 	void Load()

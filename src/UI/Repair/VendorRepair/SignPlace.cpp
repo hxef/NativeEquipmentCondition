@@ -1,10 +1,11 @@
 #include "UI/Repair/VendorRepair/SignPlace.h"
 
 #include "Core/TraceLog/TraceLog.h"
-#include "UI/Flash.h"
 #include "UI/Repair/VendorRepair/SignBack.h"
 #include "UI/Repair/VendorRepair/SignBlock.h"
 #include "UI/Repair/VendorRepair/Stock.h"
+
+#include "hxef/Flash.h"
 
 #include <algorithm>
 #include <array>
@@ -62,11 +63,11 @@ namespace VendorRepair::Sign
 		// Only the side and that clip ever hold it, and their names differ.
 		void Put(Value& a_into, Value& a_clip, const Spot& a_spot)
 		{
-			Flash::Set(a_clip, "x"sv, Value(a_spot.x));
-			Flash::Set(a_clip, "y"sv, Value(a_spot.y));
-			const auto parent = Flash::Member(a_clip, "parent"sv);
-			if (!parent.IsDisplayObject() || Flash::String(parent, "name"sv) != Flash::String(a_into, "name"sv)) {
-				Flash::Call(a_into, "addChild", std::array{ a_clip });
+			hxef::Flash::Set(a_clip, "x"sv, Value(a_spot.x));
+			hxef::Flash::Set(a_clip, "y"sv, Value(a_spot.y));
+			const auto parent = hxef::Flash::Member(a_clip, "parent"sv);
+			if (!parent.IsDisplayObject() || hxef::Flash::String(parent, "name"sv) != hxef::Flash::String(a_into, "name"sv)) {
+				hxef::Flash::Call(a_into, "addChild", std::array{ a_clip });
 			}
 		}
 
@@ -115,7 +116,7 @@ namespace VendorRepair::Sign
 			std::optional<double> need;
 			for (const auto& form : g_line.forms) {
 				if (form.size == a_size && form.frame) {
-					const auto wide = form.own.right - form.own.left - 2.0 * Flash::FIELD_MARGIN;
+					const auto wide = form.own.right - form.own.left - 2.0 * hxef::Flash::FIELD_MARGIN;
 					need = std::min(need.value_or(wide), wide);
 				}
 			}
@@ -142,8 +143,8 @@ namespace VendorRepair::Sign
 
 	Clips ClipsOf(RE::BarterMenu& a_menu)
 	{
-		return { Flash::Member(a_menu.menuObj, SIGN_MEMBER), Flash::Member(a_menu.menuObj, BACK_MEMBER), Flash::Member(a_menu.menuObj, LINE_MEMBER),
-			Flash::Member(a_menu.menuObj, FRAME_MEMBER) };
+		return { hxef::Flash::Member(a_menu.menuObj, SIGN_MEMBER), hxef::Flash::Member(a_menu.menuObj, BACK_MEMBER), hxef::Flash::Member(a_menu.menuObj, LINE_MEMBER),
+			hxef::Flash::Member(a_menu.menuObj, FRAME_MEMBER) };
 	}
 
 	void Keep(RE::BarterMenu& a_menu, const Clips& a_clips, Forms a_line)
@@ -168,7 +169,7 @@ namespace VendorRepair::Sign
 			return;
 		}
 		for (const auto member : MEMBERS) {
-			if (auto clip = Flash::Member(a_menu.menuObj, member); clip.IsDisplayObject()) {
+			if (auto clip = hxef::Flash::Member(a_menu.menuObj, member); clip.IsDisplayObject()) {
 				Off(clip);
 				a_menu.menuObj.SetMember(member, Value());
 			}
@@ -179,8 +180,8 @@ namespace VendorRepair::Sign
 	// part.
 	void Off(Value& a_clip)
 	{
-		if (auto parent = Flash::Member(a_clip, "parent"sv); parent.IsDisplayObject()) {
-			Flash::Call(parent, "removeChild", std::array{ a_clip });
+		if (auto parent = hxef::Flash::Member(a_clip, "parent"sv); parent.IsDisplayObject()) {
+			hxef::Flash::Call(parent, "removeChild", std::array{ a_clip });
 		}
 	}
 
@@ -194,7 +195,7 @@ namespace VendorRepair::Sign
 	{
 		if (g_placed != a_where) {
 			g_placed = a_where;
-			TraceLog::Line("menu", "{:s}'s sign {:s}", Trader(a_menu), a_where);
+			Trace::Line("menu", "{:s}'s sign {:s}", Trader(a_menu), a_where);
 		}
 	}
 
@@ -248,7 +249,7 @@ namespace VendorRepair::Sign
 		}
 		const auto& pick = *a_choice.pick;
 		const auto& form = g_line.forms[pick.form];
-		if (!(g_held && g_held->form == pick.form) && !Flash::Set(a_clips.line, "htmlText"sv, Value(form.html.c_str()))) {
+		if (!(g_held && g_held->form == pick.form) && !hxef::Flash::Set(a_clips.line, "htmlText"sv, Value(form.html.c_str()))) {
 			return std::nullopt;
 		}
 		// The field holds the new form's text from here, so a refused frame

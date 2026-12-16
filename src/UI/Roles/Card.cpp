@@ -1,8 +1,9 @@
 #include "UI/Roles/Card.h"
 
 #include "Condition/Condition.h"
-#include "UI/Flash.h"
-#include "UI/MenuMovies.h"
+
+#include "hxef/Flash.h"
+#include "hxef/Movies.h"
 
 #include <algorithm>
 #include <cctype>
@@ -33,7 +34,7 @@ namespace Roles::Card
 		// null, so only this test tells the rows apart.
 		[[nodiscard]] bool Holds(Value& a_clip, std::string_view a_name)
 		{
-			return Flash::Member(a_clip, a_name).IsDisplayObject();
+			return hxef::Flash::Member(a_clip, a_name).IsDisplayObject();
 		}
 
 		[[nodiscard]] bool IsRow(Value& a_child)
@@ -47,7 +48,9 @@ namespace Roles::Card
 			return Holds(a_row, "EntryHolder_mc"sv);
 		}
 
-		[[nodiscard]] std::string_view Trimmed(std::string_view a_text)
+		// a_text with no spaces, tabs or line ends at either end. A movie's
+		// text can end in a line break, which IniText::Trimmed keeps.
+		[[nodiscard]] std::string_view TrimmedLines(std::string_view a_text)
 		{
 			constexpr auto SPACE = " \t\r\n"sv;
 			const auto     first = a_text.find_first_not_of(SPACE);
@@ -58,12 +61,12 @@ namespace Roles::Card
 		// nothing when the row has no such field.
 		[[nodiscard]] std::optional<std::string> Printed(Value& a_row, std::string_view a_field)
 		{
-			auto  field = Flash::Member(a_row, a_field);
+			auto  field = hxef::Flash::Member(a_row, a_field);
 			Value text;
 			if (!field.IsDisplayObject() || !field.GetMember("text"sv, &text) || !text.IsString()) {
 				return std::nullopt;
 			}
-			return std::string{ Trimmed(text.GetString()) };
+			return std::string{ TrimmedLines(text.GetString()) };
 		}
 
 		// Case is ignored, since a card may print its labels in capitals.
@@ -108,8 +111,8 @@ namespace Roles::Card
 			if (!label || !SameWord(*label, a_label)) {
 				return false;
 			}
-			const auto drawing = Flash::Child(a_row, a_drawing);
-			return drawing.IsDisplayObject() && Flash::Opacity(drawing) > 0.0;
+			const auto drawing = hxef::Flash::Child(a_row, a_drawing);
+			return drawing.IsDisplayObject() && hxef::Flash::Opacity(drawing) > 0.0;
 		}
 
 		// -------------------------------------------------------------------
@@ -122,7 +125,7 @@ namespace Roles::Card
 		// Whether a child of a row is one of the 2 fields every entry declares.
 		[[nodiscard]] bool IsOwnField(const Value& a_child)
 		{
-			const auto name = Flash::String(a_child, "name"sv);
+			const auto name = hxef::Flash::String(a_child, "name"sv);
 			return name == "Label_tf"sv || name == "Value_tf"sv;
 		}
 
@@ -130,19 +133,19 @@ namespace Roles::Card
 		// the CND bar, and none takes room from the row's text.
 		[[nodiscard]] bool IsNecPart(const Value& a_child)
 		{
-			return Flash::String(a_child, "name"sv).starts_with("NEC_"sv);
+			return hxef::Flash::String(a_child, "name"sv).starts_with("NEC_"sv);
 		}
 
 		// Whether a child is a text field, by the text it holds.
 		[[nodiscard]] bool IsTextField(const Value& a_child)
 		{
-			return Flash::Member(a_child, "text"sv).IsString();
+			return hxef::Flash::Member(a_child, "text"sv).IsString();
 		}
 
 		[[nodiscard]] bool PrintsNothing(const Value& a_child)
 		{
-			const auto text = Flash::Member(a_child, "text"sv);
-			return text.IsString() && Trimmed(text.GetString()).empty();
+			const auto text = hxef::Flash::Member(a_child, "text"sv);
+			return text.IsString() && TrimmedLines(text.GetString()).empty();
 		}
 	}
 
@@ -153,7 +156,7 @@ namespace Roles::Card
 	const Place* For(std::string_view a_file)
 	{
 		for (const auto& place : PLACES) {
-			if (MenuMovies::IsMovie(a_file, place.movie)) {
+			if (hxef::Movies::IsMovie(a_file, place.movie)) {
 				return &place;
 			}
 		}
@@ -167,7 +170,7 @@ namespace Roles::Card
 	std::optional<Value> Find(Scaleform::GFx::Movie& a_movie, const Place& a_place)
 	{
 		Value card;
-		if (!a_movie.GetVariable(&card, a_place.path) || !card.IsDisplayObject() || !Flash::Member(card, "InfoObj"sv).IsArray()) {
+		if (!a_movie.GetVariable(&card, a_place.path) || !card.IsDisplayObject() || !hxef::Flash::Member(card, "InfoObj"sv).IsArray()) {
 			if (a_place.always) {
 				Missing(a_movie, "item card"sv, "no CND row is raised"sv);
 			} else {
@@ -184,18 +187,18 @@ namespace Roles::Card
 	std::vector<Value> Beside(Scaleform::GFx::Movie& a_movie, Value& a_card)
 	{
 		std::vector<Value> cards;
-		auto               parent = Flash::Member(a_card, "parent"sv);
+		auto               parent = hxef::Flash::Member(a_card, "parent"sv);
 		Value              own;
-		if (!parent.IsDisplayObject() || !parent.Invoke("getChildIndex", &own, &a_card, 1) || !Flash::IsAnyNumber(own)) {
+		if (!parent.IsDisplayObject() || !parent.Invoke("getChildIndex", &own, &a_card, 1) || !hxef::Flash::IsAnyNumber(own)) {
 			return cards;
 		}
-		const auto children = Flash::Number(parent, "numChildren"sv);
+		const auto children = hxef::Flash::Number(parent, "numChildren"sv);
 		for (std::uint32_t i = 0; i < children; i++) {
-			if (static_cast<double>(i) == Flash::AsNumber(own)) {
+			if (static_cast<double>(i) == hxef::Flash::AsNumber(own)) {
 				continue;
 			}
-			auto child = Flash::ChildAt(parent, i);
-			if (child.IsDisplayObject() && Flash::Member(child, "InfoObj"sv).IsArray() && OnScreen(a_movie, child)) {
+			auto child = hxef::Flash::ChildAt(parent, i);
+			if (child.IsDisplayObject() && hxef::Flash::Member(child, "InfoObj"sv).IsArray() && OnScreen(a_movie, child)) {
 				cards.push_back(std::move(child));
 			}
 		}
@@ -204,13 +207,13 @@ namespace Roles::Card
 
 	std::string FirstRowName(Value& a_card)
 	{
-		const auto children = Flash::Number(a_card, "numChildren"sv);
+		const auto children = hxef::Flash::Number(a_card, "numChildren"sv);
 		for (std::uint32_t i = 0; i < children; i++) {
-			if (auto child = Flash::ChildAt(a_card, i); IsRow(child)) {
-				return Flash::String(child, "name"sv);
+			if (auto child = hxef::Flash::ChildAt(a_card, i); IsRow(child)) {
+				return hxef::Flash::String(child, "name"sv);
 			}
 		}
-		return children >= 1.0 ? Flash::String(Flash::ChildAt(a_card, 0), "name"sv) : std::string{};
+		return children >= 1.0 ? hxef::Flash::String(hxef::Flash::ChildAt(a_card, 0), "name"sv) : std::string{};
 	}
 
 	// -------------------------------------------------------------------
@@ -220,8 +223,8 @@ namespace Roles::Card
 	std::optional<Row> ConditionRow(Scaleform::GFx::Movie& a_movie, Value& a_card, std::uint32_t a_index,
 		std::string_view a_label, std::uint32_t a_tenths, bool a_redrawn, const char* a_drawing)
 	{
-		const auto children = Flash::Number(a_card, "numChildren"sv);
-		const auto label = Trimmed(a_label);
+		const auto children = hxef::Flash::Number(a_card, "numChildren"sv);
+		const auto label = TrimmedLines(a_label);
 		const auto number = Condition::CardText(a_tenths);
 
 		// The data order child first, then every other child, so a second
@@ -231,7 +234,7 @@ namespace Roles::Card
 		std::uint32_t                matches = 0;
 
 		const auto test = [&](std::uint32_t a_child) {
-			auto child = Flash::ChildAt(a_card, a_child);
+			auto child = hxef::Flash::ChildAt(a_card, a_child);
 			if (!IsRow(child)) {
 				return;
 			}
@@ -274,7 +277,7 @@ namespace Roles::Card
 		// above the card, is passed over.
 		std::size_t combined = 0;
 		for (auto i = *at + 1; i < children; i++) {
-			auto child = Flash::ChildAt(a_card, i);
+			auto child = hxef::Flash::ChildAt(a_card, i);
 			if (!IsRow(child) || !OnScreen(a_movie, child)) {
 				continue;
 			}
@@ -295,23 +298,23 @@ namespace Roles::Card
 
 	void HideOnOtherRows(Value& a_card, std::string_view a_label, const char* a_drawing)
 	{
-		const auto label = Trimmed(a_label);
-		for (auto& child : Flash::Children(a_card)) {
+		const auto label = TrimmedLines(a_label);
+		for (auto& child : hxef::Flash::Children(a_card)) {
 			if (!IsRow(child)) {
 				continue;
 			}
 			if (const auto printed = Printed(child, "Label_tf"sv); printed && SameWord(*printed, label)) {
 				continue;
 			}
-			if (auto drawing = Flash::Child(child, a_drawing); drawing.IsDisplayObject()) {
-				Flash::Set(drawing, "visible"sv, Value(false));
+			if (auto drawing = hxef::Flash::Child(child, a_drawing); drawing.IsDisplayObject()) {
+				hxef::Flash::Set(drawing, "visible"sv, Value(false));
 			}
 		}
 	}
 
 	Value NumberField(Value& a_row)
 	{
-		auto field = Flash::Member(a_row, "Value_tf"sv);
+		auto field = hxef::Flash::Member(a_row, "Value_tf"sv);
 		return field.IsDisplayObject() ? field : Value{};
 	}
 
@@ -322,7 +325,7 @@ namespace Roles::Card
 
 	Value LabelField(Value& a_row)
 	{
-		auto field = Flash::Member(a_row, "Label_tf"sv);
+		auto field = hxef::Flash::Member(a_row, "Label_tf"sv);
 		return field.IsDisplayObject() ? field : Value{};
 	}
 
@@ -339,8 +342,8 @@ namespace Roles::Card
 		if (!labelBox || !numberBox) {
 			return true;
 		}
-		for (auto& child : Flash::Children(a_row)) {
-			if (IsOwnField(child) || IsNecPart(child) || Flash::Opacity(child) <= 0.0 || PrintsNothing(child)) {
+		for (auto& child : hxef::Flash::Children(a_row)) {
+			if (IsOwnField(child) || IsNecPart(child) || hxef::Flash::Opacity(child) <= 0.0 || PrintsNothing(child)) {
 				continue;
 			}
 			// A child with no size draws nothing.
@@ -365,8 +368,8 @@ namespace Roles::Card
 		}
 		Value  nearest;
 		double nearestLeft = 0.0;
-		for (auto& child : Flash::Children(a_row)) {
-			if (IsOwnField(child) || !IsTextField(child) || Flash::Opacity(child) <= 0.0) {
+		for (auto& child : hxef::Flash::Children(a_row)) {
+			if (IsOwnField(child) || !IsTextField(child) || hxef::Flash::Opacity(child) <= 0.0) {
 				continue;
 			}
 			const auto box = BoundsIn(child, a_row);

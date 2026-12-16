@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 // The frame listener on the readout. Every HUD frame it follows the counter,
 // lays the bar out at its spot and size, places it, draws the level and fades

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 // The plugin's own tips on the loading screen. Every time a loading screen
 // opens, the game collects the loading screen records whose conditions pass and

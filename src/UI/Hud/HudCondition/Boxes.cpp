@@ -10,7 +10,7 @@ namespace HudCondition
 {
 	namespace
 	{
-		using Flash::Point;
+		using hxef::Flash::Point;
 		using Roles::Box;
 		using Roles::Hud::Part;
 	}

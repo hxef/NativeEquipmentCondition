@@ -5,7 +5,8 @@
 #include "Condition/Provenance/Rank.h"
 #include "Condition/Provenance/Supply.h"
 #include "Core/Settings/Settings.h"
-#include "Core/Snapshot.h"
+
+#include "hxef/Snapshot.h"
 
 #include <algorithm>
 #include <cmath>
@@ -38,7 +39,7 @@ namespace Provenance
 		// Both halves of 1 measure, and the areas measured from the supply
 		// half. The spawn hook is live from the moment the plugin loads and
 		// several threads build inventories at once, so every reader takes the
-		// ranking whole, see Core/Snapshot.h, and with none rolls the item at
+		// ranking whole, see hxef/Snapshot.h, and with none rolls the item at
 		// the plain middle. The 3 are shared, so a move of fLootAreaEffect to
 		// or from off swaps in a ranking with new areas or none and keeps both
 		// halves.
@@ -48,16 +49,15 @@ namespace Provenance
 			std::shared_ptr<const Care>   care;
 			std::shared_ptr<const Areas>  areas;  // nothing while fLootAreaEffect is off
 		};
-		Snapshot<Ranking> g_ranking;
+		hxef::Snapshot<Ranking> g_ranking;
 
 		// Held from reading the last ranking to publishing the next, so a
 		// save load's measure and a move of the slider on the MCM page never
 		// build on the same ranking and drop the other's work.
 		std::mutex g_measuring;
 
-		// fLootAreaEffect multiplies the built rule, 1 is the rule as built
-		// and 5 the most it counts.
-		constexpr float MOST_AREA_EFFECT = 5.0F;
+		// fLootAreaEffect multiplies the built rule, and 1 is the rule as
+		// built.
 		constexpr float BUILT_AREA_EFFECT = 1.0F;
 
 		// The slider moves in steps of 0.1, so a value under 0.05 shows as 0
@@ -69,8 +69,8 @@ namespace Provenance
 		// so the areas, the roll and NEC.log agree.
 		float AreaEffect()
 		{
-			const auto effect = Settings::fLootAreaEffect.GetValue();
-			return effect >= LEAST_AREA_EFFECT ? std::min(effect, MOST_AREA_EFFECT) : 0.0F;
+			const auto effect = Settings::fLootAreaEffect.Held();
+			return effect >= LEAST_AREA_EFFECT ? effect : 0.0F;
 		}
 
 		// The areas measured against a_supply, or nothing while
@@ -142,7 +142,7 @@ namespace Provenance
 	void Load()
 	{
 		Unload();
-		if (!g_dataHandler) {
+		if (!hxef::g_dataHandler) {
 			return;
 		}
 
@@ -238,10 +238,10 @@ namespace Provenance
 		// What went into the ranks and not the ranks, since 1 list or
 		// character that moves shifts the place of every one ranked between.
 		std::vector<std::string> moved;
-		if (const auto lists = ChangedKeys(was->supply->hauls, now->supply->hauls); lists > 0) {
+		if (const auto lists = hxef::ChangedKeys(was->supply->hauls, now->supply->hauls); lists > 0) {
 			moved.push_back(std::format("what {:d} {:s}", lists, lists == 1 ? "leveled list hands out" : "leveled lists hand out"));
 		}
-		if (const auto characters = ChangedKeys(was->care->issued, now->care->issued); characters > 0) {
+		if (const auto characters = hxef::ChangedKeys(was->care->issued, now->care->issued); characters > 0) {
 			moved.push_back(std::format("what {:d} {:s}", characters, characters == 1 ? "character is issued" : "characters are issued"));
 		}
 		g_ranking.Publish(std::move(now));

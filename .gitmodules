@@ -4,3 +4,6 @@
 [submodule "contrib/linux-cross"]
 	path = contrib/linux-cross
 	url = https://github.com/hxef/commonlibf4-linux-cross.git
+[submodule "lib/hxefcore"]
+	path = lib/hxefcore
+	url = https://github.com/hxef/HxefCoreFO4.git

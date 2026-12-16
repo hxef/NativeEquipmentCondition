@@ -1,8 +1,9 @@
 #include "UI/Hud/PowerArmorCondition/Lines.h"
 
 #include "Core/TraceLog/TraceLog.h"
-#include "UI/Flash.h"
 #include "UI/Hud/HudParts/Readout.h"
+
+#include "hxef/Flash.h"
 
 #include <array>
 #include <cmath>
@@ -29,15 +30,15 @@ namespace PowerArmorCondition
 		// A point in the movie's units in the readout's own, the readout
 		// standing at a_origin turned a_turn radians clockwise, as Flash
 		// turns a clip.
-		[[nodiscard]] Flash::Point Inside(const Point& a_point, const Point& a_origin, double a_turn)
+		[[nodiscard]] hxef::Flash::Point Inside(const Point& a_point, const Point& a_origin, double a_turn)
 		{
 			const auto x = a_point.x - a_origin.x;
 			const auto y = a_point.y - a_origin.y;
-			return Flash::Point{ (x * std::cos(a_turn)) + (y * std::sin(a_turn)), (y * std::cos(a_turn)) - (x * std::sin(a_turn)) };
+			return hxef::Flash::Point{ (x * std::cos(a_turn)) + (y * std::sin(a_turn)), (y * std::cos(a_turn)) - (x * std::sin(a_turn)) };
 		}
 
 		// The other way round.
-		[[nodiscard]] Point Outside(const Flash::Point& a_point, const Point& a_origin, double a_turn)
+		[[nodiscard]] Point Outside(const hxef::Flash::Point& a_point, const Point& a_origin, double a_turn)
 		{
 			return Point{ a_origin.x + (a_point.x * std::cos(a_turn)) - (a_point.y * std::sin(a_turn)),
 				a_origin.y + (a_point.x * std::sin(a_turn)) + (a_point.y * std::cos(a_turn)), true };
@@ -54,8 +55,8 @@ namespace PowerArmorCondition
 			const auto top = at.y - (a_at.field.bottom / 2.0);
 			Readout::MoveField(a_field, left, top);
 			const auto box = a_at.field.Moved(left, top);
-			const std::array corners{ Flash::Point{ box.left, box.top }, Flash::Point{ box.right, box.top }, Flash::Point{ box.left, box.bottom },
-				Flash::Point{ box.right, box.bottom } };
+			const std::array corners{ hxef::Flash::Point{ box.left, box.top }, hxef::Flash::Point{ box.right, box.top }, hxef::Flash::Point{ box.left, box.bottom },
+				hxef::Flash::Point{ box.right, box.bottom } };
 			for (const auto& corner : corners) {
 				if (!a_frame.Holds(Outside(corner, a_origin, a_turn))) {
 					return false;
@@ -101,8 +102,8 @@ namespace PowerArmorCondition
 		// nothing while it fades.
 		if (worded != a_worded) {
 			worded = a_worded;
-			Flash::Set(upper, "visible"sv, Value(a_worded));
-			TraceLog::Line("menu", "Power armor CND word {:s}", a_worded ? "shows over the percent" : "hides, the percent stands alone between the 2 rows");
+			hxef::Flash::Set(upper, "visible"sv, Value(a_worded));
+			Trace::Line("menu", "Power armor CND word {:s}", a_worded ? "shows over the percent" : "hides, the percent stands alone between the 2 rows");
 		}
 		if (!a_upper.ok || !a_lower.ok || !(size > 0.0) || number.empty()) {
 			return false;
@@ -120,8 +121,8 @@ namespace PowerArmorCondition
 	{
 		auto upper = Readout::ExtraIn(a_readout, Readout::Extra::kWord);
 		auto lower = Readout::ExtraIn(a_readout, Readout::Extra::kNumber);
-		Flash::Set(upper, "visible"sv, Value(a_shown));
-		Flash::Set(lower, "visible"sv, Value(a_shown));
+		hxef::Flash::Set(upper, "visible"sv, Value(a_shown));
+		hxef::Flash::Set(lower, "visible"sv, Value(a_shown));
 		worded.reset();
 		Readout::ShowBar(a_readout, !a_shown);
 		if (a_shown) {

@@ -6,6 +6,9 @@
 #include "Core/TraceLog/TraceLog.h"
 #include "Gameplay/FireRate/FireRate.h"
 
+#include "hxef/Events.h"
+#include "hxef/Forms.h"
+
 #include <string>
 #include <string_view>
 #include <utility>
@@ -135,16 +138,16 @@ namespace WeaponEvents
 			if (weaponName.empty()) {
 				weaponName = a_byHand ? "fists"sv : "?"sv;
 			}
-			const auto weaponID = a_weapon ? a_weapon->formID : 0;
+			const auto weaponID = hxef::Forms::IdOf(a_weapon);
 
 			// A blow by hand is the first event the plugin gets for the swing,
 			// so it opens a block. A round joins the block its shot opened.
 			if (a_byHand) {
-				TraceLog::Begin(a_bash ? "BASH"sv : "MELEE"sv, "{:s} [{:08X}] on {:s}",
+				Trace::Begin(a_bash ? "BASH"sv : "MELEE"sv, "{:s} [{:08X}] on {:s}",
 					weaponName, weaponID, targetName ? targetName : "?");
 			}
 
-			TraceLog::Line("hit", "{:s} with {:s} [{:08X}]  physical {:.2f}  resisted {:.2f}  health {:.2f}  total {:.2f}  {:s} [{:05X}]",
+			Trace::Line("hit", "{:s} with {:s} [{:08X}]  physical {:.2f}  resisted {:.2f}  health {:.2f}  total {:.2f}  {:s} [{:05X}]",
 				targetName ? targetName : "?", weaponName, weaponID,
 				a_hit.physicalDamage, a_hit.resistedPhysicalDamage, a_hit.healthDamage, a_hit.totalDamage,
 				Marks(a_hit), a_hit.flags.underlying());
@@ -156,23 +159,23 @@ namespace WeaponEvents
 		// file first.
 		void LogNpcHit(const RE::HitData& a_hit, const RE::Actor& a_attacker, const RE::TESObjectWEAP* a_weapon, bool a_bash)
 		{
-			if (!TraceLog::IsOpen() || !a_weapon || !Condition::WearsOut(*a_weapon)) {
+			if (!Trace::IsOpen() || !a_weapon || !Condition::WearsOut(*a_weapon)) {
 				return;
 			}
 			const auto& weapon = *a_weapon;
 
 			const auto          target = a_hit.target.get();
-			const TraceLog::Who who{ &a_attacker };
-			const TraceLog::Who whom{ target.get() };
-			const auto          name = RE::TESFullName::GetFullName(weapon);
+			const Trace::Who who{ &a_attacker };
+			const Trace::Who whom{ target.get() };
+			const Trace::Form   name{ &weapon };
 
 			if (ByHand(a_hit)) {
-				TraceLog::Npc::Begin(a_bash ? "BASH"sv : "MELEE"sv, "{:s} with {:s} [{:08X}] on {:s}",
-					who, name, weapon.formID, whom);
+				Trace::Npc::Begin(a_bash ? "BASH"sv : "MELEE"sv, "{:s} with {:s} on {:s}",
+					who, name, whom);
 			}
 
-			TraceLog::Npc::Line("hit", "{:s} on {:s} with {:s} [{:08X}]  physical {:.2f}  resisted {:.2f}  health {:.2f}  total {:.2f}  {:s} [{:05X}]",
-				who, whom, name, weapon.formID,
+			Trace::Npc::Line("hit", "{:s} on {:s} with {:s}  physical {:.2f}  resisted {:.2f}  health {:.2f}  total {:.2f}  {:s} [{:05X}]",
+				who, whom, name,
 				a_hit.physicalDamage, a_hit.resistedPhysicalDamage, a_hit.healthDamage, a_hit.totalDamage,
 				Marks(a_hit), a_hit.flags.underlying());
 		}
@@ -215,7 +218,7 @@ namespace WeaponEvents
 			auto* player = RE::PlayerCharacter::GetSingleton();
 			if (aggressor.get() != player) {
 				const auto wears = byHand && WeaponWear::TheirsWear();
-				auto*      weapon = wears || TraceLog::IsOpen() ? AsWeapon(StruckWith(hit, *aggressor)) : nullptr;
+				auto*      weapon = wears || Trace::IsOpen() ? AsWeapon(StruckWith(hit, *aggressor)) : nullptr;
 				const auto bash = byHand && weapon && IsBash(hit, *weapon);
 				LogNpcHit(hit, *aggressor, weapon, bash);
 				if (byHand) {
@@ -250,19 +253,8 @@ namespace WeaponEvents
 
 	void RegisterHitSink()
 	{
-		// Once only. The game keeps the hit event source through every reload
-		// and full reset, and a second sink would count every hit twice.
-		static bool registered = false;
-		if (registered) {
-			return;
-		}
-
-		auto* source = RE::TESHitEvent::GetEventSource();
-		if (!source) {
+		if (hxef::Events::WatchOnce<HitSink>(RE::TESHitEvent::GetEventSource()) == hxef::Events::Watched::kNoSource) {
 			REX::ERROR("No hit event source, so melee weapons will not wear down.");
-			return;
 		}
-		source->RegisterSink(new HitSink());
-		registered = true;
 	}
 }

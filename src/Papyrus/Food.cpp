@@ -43,7 +43,7 @@ namespace Papyrus
 		{
 			const auto* why = WhyNotSpoiling(a_found);
 			if (why) {
-				TraceLog::Papyrus::Line("untracked", "{:s}", why);
+				Trace::Papyrus::Line("untracked", "{:s}", why);
 			}
 			return !why;
 		}
@@ -134,7 +134,7 @@ namespace Papyrus
 			Done done{ .holder = a_found.holder, .base = a_found.base };
 			if (!a_share && FoodSpoil::IsSpoiled(a_found.extra)) {
 				done.ok = true;
-				TraceLog::Papyrus::Line("write", "none, it is spoiled already");
+				Trace::Papyrus::Line("write", "none, it is spoiled already");
 				return done;
 			}
 			const auto fridge = Chilled(a_found);
@@ -143,7 +143,7 @@ namespace Papyrus
 			WholeStack          write{ a_share, fridge };
 			const auto written = Equipped::WriteStack(*a_found.holder, *a_found.base, find, write);
 			if (!written.list || !write.ok) {
-				TraceLog::Papyrus::Line("refused", "the game has no calendar yet");
+				Trace::Papyrus::Line("refused", "the game has no calendar yet");
 				return done;
 			}
 
@@ -156,10 +156,10 @@ namespace Papyrus
 			done.ok = done.written = true;
 			done.count = written.count;
 			const auto after = FoodSpoil::StackFreshness(*a_found.base, written.held.get(), fridge).value_or(-1.0F);
-			TraceLog::Papyrus::Line("write", "whole stack count={:d} fridge={:s} before={:.4f} after={:.4f}", done.count,
+			Trace::Papyrus::Line("write", "whole stack count={:d} fridge={:s} before={:.4f} after={:.4f}", done.count,
 				fridge ? "yes" : "no", before * 100.0F, after * 100.0F);
-			if (TraceLog::IsOpen()) {
-				TraceLog::Papyrus::Line("rows", "{:s}", RowsOf(inv, *a_found.base));
+			if (Trace::IsOpen()) {
+				Trace::Papyrus::Line("rows", "{:s}", RowsOf(inv, *a_found.base));
 			}
 			return done;
 		}
@@ -173,27 +173,27 @@ namespace Papyrus
 			done.base = a_found.base;
 			auto* extra = a_found.extra;
 			if (!extra) {
-				TraceLog::Papyrus::Line("refused", "the reference has no extra data list");
+				Trace::Papyrus::Line("refused", "the reference has no extra data list");
 				return done;
 			}
 			if (!a_share && FoodSpoil::IsSpoiled(extra)) {
 				done.ok = true;
-				TraceLog::Papyrus::Line("write", "none, it is spoiled already");
+				Trace::Papyrus::Line("write", "none, it is spoiled already");
 				return done;
 			}
 			const auto before = FoodSpoil::StackFreshness(*a_found.base, extra, false).value_or(-1.0F);
 			if (!a_found.world->AddChange(RE::CHANGE_TYPES::kObjectExtraItemData)) {
-				TraceLog::Papyrus::Line("refused", "the game records no change right now");
+				Trace::Papyrus::Line("refused", "the game records no change right now");
 				return done;
 			}
 			if (!Put(*extra, *a_found.base, a_share, false)) {
-				TraceLog::Papyrus::Line("refused", "the game has no calendar yet");
+				Trace::Papyrus::Line("refused", "the game has no calendar yet");
 				return done;
 			}
 			done.ok = done.written = true;
 			done.count = a_found.count;
 			const auto after = FoodSpoil::StackFreshness(*a_found.base, extra, false).value_or(-1.0F);
-			TraceLog::Papyrus::Line("write", "world count={:d} before={:.4f} after={:.4f}", done.count, before * 100.0F, after * 100.0F);
+			Trace::Papyrus::Line("write", "world count={:d} before={:.4f} after={:.4f}", done.count, before * 100.0F, after * 100.0F);
 			return done;
 		}
 
@@ -206,7 +206,7 @@ namespace Papyrus
 			if (a_spoiled) {
 				ScriptEvents::Spoiled(a_done.holder.get(), *a_done.base, a_done.count);
 			}
-			TraceLog::Papyrus::Line("after", "work={:s} notes={:s}", mine ? "cards" : "none", a_spoiled ? "FoodSpoiled" : "none");
+			Trace::Papyrus::Line("after", "work={:s} notes={:s}", mine ? "cards" : "none", a_spoiled ? "FoodSpoiled" : "none");
 			if (mine) {
 				Queue({ .game = a_game,
 					.holder = a_done.holder->GetHandle(),
@@ -222,7 +222,7 @@ namespace Papyrus
 		bool Write(const Item& a_item, std::optional<float> a_share)
 		{
 			if (!Settings::NecOn()) {
-				TraceLog::Papyrus::Line("refused", "all of NEC is off");
+				Trace::Papyrus::Line("refused", "all of NEC is off");
 				return Answer(false);
 			}
 			const auto game = ScriptEvents::Game();
@@ -234,7 +234,7 @@ namespace Papyrus
 					return Answer(false);
 				}
 				if (!Spoiling(*found)) {
-					held.WarnLater(Log::Warning::kUntracked, std::format("{:s}, which NEC does not spoil ({:s})", FormName(*found->base),
+					held.WarnLater(Log::Warning::kUntracked, std::format("{:s}, which NEC does not spoil ({:s})", Trace::Form{ found->base },
 						WhyNotSpoiling(*found)));
 					return Answer(false);
 				}
@@ -254,54 +254,54 @@ namespace Papyrus
 	std::int32_t GetFoodKind(std::monostate, RE::TESForm* a_food)
 	{
 		Log::Calling("GetFoodKind");
-		TraceLog::Papyrus::Begin("CALL", "NEC.GetFoodKind base={:s}", Hex(a_food));
+		Trace::Papyrus::Begin("CALL", "NEC.GetFoodKind base={:s}", Hex(a_food));
 		auto*      food = RecordOf(a_food);
 		const auto kind = food ? FoodSpoil::KindNumber(*food) : -1;
-		TraceLog::Papyrus::Line("result", "{:d}", kind);
+		Trace::Papyrus::Line("result", "{:d}", kind);
 		return kind;
 	}
 
 	float GetSpoilDays(std::monostate, RE::TESForm* a_food)
 	{
 		Log::Calling("GetSpoilDays");
-		TraceLog::Papyrus::Begin("CALL", "NEC.GetSpoilDays base={:s}", Hex(a_food));
+		Trace::Papyrus::Begin("CALL", "NEC.GetSpoilDays base={:s}", Hex(a_food));
 		auto*      food = RecordOf(a_food);
 		const auto days = food ? FoodSpoil::DaysFor(*food).value_or(-1.0F) : -1.0F;
-		TraceLog::Papyrus::Line("result", "{:.4f}", days);
+		Trace::Papyrus::Line("result", "{:.4f}", days);
 		return days;
 	}
 
 	float GetFreshness(std::monostate, Item a_item)
 	{
 		Log::Calling("GetFreshness");
-		TraceLog::Papyrus::Begin("CALL", "NEC.GetFreshness item={:s}", Shown(a_item));
+		Trace::Papyrus::Begin("CALL", "NEC.GetFreshness item={:s}", Shown(a_item));
 		const auto fresh = FreshOf(a_item);
 		const auto percent = fresh ? fresh->share * 100.0F : -1.0F;
-		TraceLog::Papyrus::Line("result", "{:.4f}", percent);
+		Trace::Papyrus::Line("result", "{:.4f}", percent);
 		return percent;
 	}
 
 	float GetDaysLeft(std::monostate, Item a_item)
 	{
 		Log::Calling("GetDaysLeft");
-		TraceLog::Papyrus::Begin("CALL", "NEC.GetDaysLeft item={:s}", Shown(a_item));
+		Trace::Papyrus::Begin("CALL", "NEC.GetDaysLeft item={:s}", Shown(a_item));
 		const auto fresh = FreshOf(a_item);
 		const auto days = fresh ? fresh->share * fresh->days : -1.0F;
-		TraceLog::Papyrus::Line("result", "{:.4f}", days);
+		Trace::Papyrus::Line("result", "{:.4f}", days);
 		return days;
 	}
 
 	bool SetFreshness(std::monostate, Item a_item, float a_percent)
 	{
 		Log::Calling("SetFreshness");
-		TraceLog::Papyrus::Begin("CALL", "NEC.SetFreshness item={:s} value={:.4f}", Shown(a_item), a_percent);
+		Trace::Papyrus::Begin("CALL", "NEC.SetFreshness item={:s} value={:.4f}", Shown(a_item), a_percent);
 		if (!std::isfinite(a_percent) || a_percent <= 0.0F) {
-			TraceLog::Papyrus::Line("refused", "the value is not a number, or 0 or below, which Spoil writes");
+			Trace::Papyrus::Line("refused", "the value is not a number, or 0 or below, which Spoil writes");
 			Log::Warn(Log::Warning::kRefused, std::format("{:.4f}", a_percent));
 			return Answer(false);
 		}
 		if (a_percent > 100.0F) {
-			TraceLog::Papyrus::Line("clamped", "{:.4f} is kept at 100", a_percent);
+			Trace::Papyrus::Line("clamped", "{:.4f} is kept at 100", a_percent);
 			Log::Warn(Log::Warning::kClamped, std::format("{:.4f}, so it used 100", a_percent));
 		}
 		return Write(a_item, std::fmin(a_percent, 100.0F) / 100.0F);
@@ -310,14 +310,14 @@ namespace Papyrus
 	bool Spoil(std::monostate, Item a_item)
 	{
 		Log::Calling("Spoil");
-		TraceLog::Papyrus::Begin("CALL", "NEC.Spoil item={:s}", Shown(a_item));
+		Trace::Papyrus::Begin("CALL", "NEC.Spoil item={:s}", Shown(a_item));
 		return Write(a_item, std::nullopt);
 	}
 
 	bool IsSpoiled(std::monostate, Item a_item)
 	{
 		Log::Calling("IsSpoiled");
-		TraceLog::Papyrus::Begin("CALL", "NEC.IsSpoiled item={:s}", Shown(a_item));
+		Trace::Papyrus::Begin("CALL", "NEC.IsSpoiled item={:s}", Shown(a_item));
 		const auto fresh = FreshOf(a_item);
 		return Answer(fresh && fresh->share <= 0.0F);
 	}
@@ -325,7 +325,7 @@ namespace Papyrus
 	bool IsFridge(std::monostate, RE::TESObjectREFR* a_container)
 	{
 		Log::Calling("IsFridge");
-		TraceLog::Papyrus::Begin("CALL", "NEC.IsFridge container={:s}", Hex(a_container));
+		Trace::Papyrus::Begin("CALL", "NEC.IsFridge container={:s}", Hex(a_container));
 		return Answer(FoodSpoil::IsFridgeRef(a_container));
 	}
 
@@ -334,16 +334,16 @@ namespace Papyrus
 	{
 		using FoodSpoil::Switched;
 		Log::Calling("SetFridge");
-		TraceLog::Papyrus::Begin("CALL", "NEC.SetFridge container={:s} on={:s}", Hex(a_container), a_on ? "yes" : "no");
+		Trace::Papyrus::Begin("CALL", "NEC.SetFridge container={:s} on={:s}", Hex(a_container), a_on ? "yes" : "no");
 		if (!Settings::NecOn()) {
-			TraceLog::Papyrus::Line("refused", "all of NEC is off");
+			Trace::Papyrus::Line("refused", "all of NEC is off");
 			return Answer(false);
 		}
 		if (!Answering()) {
 			return Answer(false);
 		}
 		if (!a_container) {
-			TraceLog::Papyrus::Line("none", "no container");
+			Trace::Papyrus::Line("none", "no container");
 			Log::Warn(Log::Warning::kNone);
 			return Answer(false);
 		}
@@ -354,36 +354,36 @@ namespace Papyrus
 		ScriptEvents::KickIfWaiting();
 		switch (done.result) {
 		case Switched::kDone:
-			TraceLog::Papyrus::Line("write", "switched {:s}, {:d} stacks restamped", state, done.stacks);
+			Trace::Papyrus::Line("write", "switched {:s}, {:d} stacks restamped", state, done.stacks);
 			return Answer(true);
 		case Switched::kAlready:
-			TraceLog::Papyrus::Line("write", "none, it is {:s} already", state);
+			Trace::Papyrus::Line("write", "none, it is {:s} already", state);
 			return Answer(true);
 		case Switched::kNotContainer:
 			if (base) {
-				TraceLog::Papyrus::Line("untracked", "{:s} is no container", FormName(*base));
-				Log::Warn(Log::Warning::kUntracked, std::format("ref {:08X} of {:s}, which is no container", id, FormName(*base)));
+				Trace::Papyrus::Line("untracked", "{:s} is no container", Trace::Form{ base });
+				Log::Warn(Log::Warning::kUntracked, std::format("ref {:08X} of {:s}, which is no container", id, Trace::Form{ base }));
 			} else {
-				TraceLog::Papyrus::Line("untracked", "ref {:08X} has no base form", id);
+				Trace::Papyrus::Line("untracked", "ref {:08X} has no base form", id);
 				Log::Warn(Log::Warning::kUntracked, std::format("ref {:08X}, which has no base form", id));
 			}
 			break;
 		case Switched::kGone:
-			TraceLog::Papyrus::Line("gone", "ref {:08X} is deleted", id);
+			Trace::Papyrus::Line("gone", "ref {:08X} is deleted", id);
 			Log::Warn(Log::Warning::kGone, std::format("ref {:08X}", id));
 			break;
 		case Switched::kNotLoaded:
-			TraceLog::Papyrus::Line("gone", "its cell is not loaded");
+			Trace::Papyrus::Line("gone", "its cell is not loaded");
 			break;
 		case Switched::kNoCalendar:
-			TraceLog::Papyrus::Line("refused", "the game has no calendar yet");
+			Trace::Papyrus::Line("refused", "the game has no calendar yet");
 			break;
 		case Switched::kNotRecorded:
-			TraceLog::Papyrus::Line("refused", "the game records no change right now");
+			Trace::Papyrus::Line("refused", "the game records no change right now");
 			break;
 		case Switched::kTaken:
-			TraceLog::Papyrus::Line("refused", "the container carries a time left that is not NEC's");
-			Log::Warn(Log::Warning::kRefused, std::format("ref {:08X} of {:s} with a time left that is not NEC's", id, FormName(*base)));
+			Trace::Papyrus::Line("refused", "the container carries a time left that is not NEC's");
+			Log::Warn(Log::Warning::kRefused, std::format("ref {:08X} of {:s} with a time left that is not NEC's", id, Trace::Form{ base }));
 			break;
 		case Switched::kBusy:
 			Waiting::Locked(*done.busy);

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 #include <cstdint>
 #include <optional>
@@ -69,10 +69,6 @@ namespace FoodSpoil
 	// What eating spoiled food is like, for the menus that show it. Each is
 	// read live, so a change of difficulty shows at once.
 
-	// Whether Survival is on: the difficulty setting, as its Survival
-	// script reads it.
-	[[nodiscard]] bool InSurvival();
-
 	// What spoiled food gives of the food's own healing and bonuses:
 	// iSpoiledHealing %, and none in Survival.
 	[[nodiscard]] float SpoiledShare();
@@ -94,7 +90,8 @@ namespace FoodSpoil
 	// is 0.
 	[[nodiscard]] float ExtraRads(const RE::MagicItem& a_food);
 
-	// The Rads actor value, found by its editor ID once game data loaded.
+	// The Rads actor value, hxef::Vanilla::RadsValue, kept with the rads
+	// table from game data loaded to its Unload.
 	[[nodiscard]] const RE::ActorValueInfo* RadsValue();
 
 	// The share of their strength the player's running effects of a_food

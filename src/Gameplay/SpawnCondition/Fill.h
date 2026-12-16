@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Core/Plugin.h"
-
 #include "Gameplay/SpawnCondition/Roll.h"
+
+#include "hxef/Plugin.h"
 
 #include <cstdint>
 #include <optional>

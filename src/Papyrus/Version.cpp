@@ -4,8 +4,10 @@
 #include "Papyrus/Log.h"
 #include "Papyrus/Natives.h"
 
+#include "hxef/Plugin.h"
+#include "hxef/Scripts.h"
+
 #include <cstdint>
-#include <format>
 #include <optional>
 #include <string>
 #include <variant>
@@ -48,8 +50,7 @@ namespace Papyrus
 	std::string GetVersionString(std::monostate)
 	{
 		Log::Calling("GetVersionString");
-		const auto version = F4SE::GetPluginVersion();
-		return std::format("{}.{}.{}", version.major(), version.minor(), version.patch());
+		return hxef::PluginVersion();
 	}
 
 	void Load()
@@ -58,8 +59,7 @@ namespace Papyrus
 
 		// The VM runs the call at its next update, which comes at the main
 		// menu too.
-		auto*      game = RE::GameVM::GetSingleton();
-		const auto vm = game ? game->GetVM() : nullptr;
+		const auto vm = hxef::Scripts::Vm();
 		if (!vm) {
 			REX::WARN("Papyrus: the game has no script VM, so NEC cannot ask NEC.pex its version.");
 			return;

@@ -1,9 +1,9 @@
 #pragma once
 
-#include "Core/Plugin.h"
-
 #include "Condition/Condition.h"
 #include "UI/FridgeIcon.h"
+
+#include "hxef/Plugin.h"
 
 #include <cstdint>
 #include <optional>

@@ -8,7 +8,8 @@
 #include "UI/Repair/Gains.h"
 #include "UI/Repair/VendorRepair/VendorRepair.h"
 
-#include <algorithm>
+#include "hxef/Vanilla.h"
+
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -22,10 +23,6 @@ namespace VendorRepair
 		// load order that replaces the currency says so in that list.
 		constexpr RE::TESFormID CAPS_FORM = 0x0000000F;
 
-		// The most fTraderPriceMult counts for, as the MCM slider allows. A
-		// multiple in the millions overflows the price rounding and would sell
-		// steps for 1 cap.
-		constexpr float MAX_PRICE_MULT = 10.0F;
 	}
 
 	RE::TESBoundObject* Caps()
@@ -37,13 +34,13 @@ namespace VendorRepair
 		if (named) {
 			return named;
 		}
-		auto* form = RE::TESForm::GetFormByID(CAPS_FORM);
+		auto* form = hxef::FormIn<RE::TESForm>(CAPS_FORM, hxef::Vanilla::MASTER);
 		return form ? form->As<RE::TESBoundObject>() : nullptr;
 	}
 
 	float Scaled(float a_multiple)
 	{
-		return a_multiple * std::min(Settings::fTraderPriceMult.GetValue(), MAX_PRICE_MULT);
+		return a_multiple * Settings::fTraderPriceMult.Held();
 	}
 
 	std::vector<Quote> Quotes(const Selection& a_selection, std::uint32_t a_ceiling)
@@ -113,7 +110,7 @@ namespace VendorRepair
 		for (std::size_t i = 0; i < a_quotes.size(); i++) {
 			const auto& quote = a_quotes[i];
 			Gains::AddRow(table, { Repair::NameOf(quote.level), Text::RepairCaps(quote.price) }, gains, i);
-			TraceLog::Line("menu", "{:s} offers {:d}% of {:s}, its card {:s}", Trader(a_menu), quote.level, a_selection.Name(),
+			Trace::Line("menu", "{:s} offers {:d}% of {:s}, its card {:s}", Trader(a_menu), quote.level, a_selection.Name(),
 				Gains::Spelled(gains, i));
 		}
 		return Columns::Lay(a_menu ? a_menu->uiMovie.get() : nullptr, table, Trader(a_menu) + "'s repair box");

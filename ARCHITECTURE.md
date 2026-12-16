@@ -28,92 +28,67 @@ A file includes only from its own layer and the layers above it in that list.
 and are the only files that know every feature. Every include is written from
 `src`, so a file says `#include "UI/Repair/Workbench/Cost.h"` wherever it is.
 
+Code the plugins of hxef share comes from Hxef Core, the submodule
+`lib/hxefcore`, included as `hxef/...`: the start, the patching and its
+report, the settings and the 2 ini files, the language files, the logs, the
+MCM page, the menu movies and the reading of the lists of forms a mod ships
+in a folder under NEC, such as Exclude (`hxef/ListFiles.h`). `src/main.cpp`
+hands it NEC's Options through `hxef::Run`. NEC calls the library's code by
+the library's names, such as `hxef::Flash::Member`, and a NEC header whose
+namespace also holds NEC's own code, such as `Core/TraceLog/TraceLog.h`,
+brings in the library's names one by one.
+NEC also defines the tables and hooks Hxef Core asks a plugin for, each by its
+full name, such as `hxef::Settings::Gates()`, beside the NEC code it answers
+from. Where NEC's own table has another shape, `Core/Reshaped.h` builds the
+library's from it while compiling.
+
 ## Files
 
 ```
 src/
-  main.cpp                   the entry point, which walks the feature table
+  main.cpp                   the entry point, the Options NEC hands Hxef Core, and NEC's work at each message, load and movie
   Session.h/.cpp             forgetting the last game and measuring the load order again, at a load, a new game or the main menu
   Features.cpp               every feature, in the order it runs
   pch.h                      what every file includes first
 
   Core/
-    CallPatch/
-      CallPatch.h/.cpp       patching a call or a function table slot, shared with another DLL or left to it
-      Site.h                 where a call site or a table slot is on 1.11.240 and on OG, 1.10.163
-      Link.h                 what a hook hands on to and the set it is in
-      Ledger.h/.cpp          every place patched, written once its row's install ends
-      Write.h/.cpp           writing a noted place into the game, the Link first
-      Sets.cpp               whether a set's hooks run, and the proof that brings a shared set back
-      Recheck.cpp            every noted place read back as the game runs, shared or left alone
-      Changed.h/.cpp         the NEC.log lines of a place another DLL changed, and the DLL each names
-      MenuWait.h/.cpp        the 5 places every open of their menu calls, and those menus' opens and closes
-      Walk.cpp               following a place's hooks from the outside in, and the shape NEC builds on
-      Reach.h/.cpp           reading a loaded module's image, the memory the walk is built on
-      Owners.cpp             who has a place, and how NEC.log names them
-      Losses.cpp             which pieces of each part are off, and why
-      Summary.cpp            NEC.log's summary lines: what is left to other mods, what is shared, what that leaves of each setting
     BenchRow.h/.cpp          the row a workbench's item list has highlighted, for the repair and the SCRAP button
-    Feature.h                the shape of a feature and its 4 moments
-    IniText.h/.cpp           one key changed in an ini file's text, every other line kept
     ItemCards.h/.cpp         asking the Pip-Boy to rebuild its item cards
-    ListFiles.h/.cpp         reading the lists of forms a mod ships in a folder under NEC, such as Exclude
     LogFiles/
-      LogFiles.h/.cpp        opening NEC.log and the other logs in their own folder, and keeping those of the game starts before, as many as iLogFiles says
-      Tidy.h/.cpp            removing the numbered files past that count as NEC.log opens
-    LogLevel.cpp             NEC.log's level, from sLogLevel or the MCM page, declared in Settings.h
+      LogFiles.h             NEC.log and the other logs, from Hxef Core, and their sizes
+    OtherSide.h/.cpp         the inventory the open container or barter screen lists beside the player's
     Parts.h/.cpp             every part another mod can take from NEC, and what each setting works through
-    Pieces.h/.cpp            the pieces of every part, and what each piece needs
-    Places.cpp               which pieces each patched place is
-    Plugin.h                 the data handler the load order is read through
-    Presets/
-      Presets.h/.cpp         the presets NEC's main MCM page picks, the pick at the game start, and where a change goes
-      Shared.h               what the files here share
-      Files.cpp              the 2 folders, MCM_Presets and its Custom folder, and what each file is
-      Read.cpp               reading a preset's file, each value checked first
-      Values.cpp             the settings a preset holds, set by a preset's stack
-      Actions.cpp            a pick, Reset preset, Delete preset and Save as new preset
-      About.cpp              a preset's description, cleaned and cut for the line under Preset, and Describe preset
-    Runtime.h/.cpp           the game version NEC runs on, 1.11.240 or OG, and NEC.log's line about it
+    Pieces.h/.cpp            the pieces of every part
+    PieceRows.h              what each piece needs and the part it belongs to, for Pieces.cpp, Places.cpp and Parts.cpp
+    Places.cpp               which pieces each patched place is, and the places a recheck lets wait for their menu
+    Reshaped.h               a table of NEC's in the shape Hxef Core reads it, built while compiling
     ScriptEvents.h/.cpp      the events other mods' scripts hear, as every place that changes an item notes them, and the gate of a save load
     Settings/
-      Settings.h/.cpp        every setting, read from NEC.ini, and a change kept in NEC_custom.ini or a preset's file
+      Settings.h             every setting, read from NEC.ini by Hxef Core, and a change kept in NEC_custom.ini or a preset's file
       Cnd.h                  the CND stepper of each place and the Gate a feature's row turns on with, which Settings.h includes
       Features.h             the settings under [Features], which Settings.h includes
-      Line.cpp               NEC.log's Settings line, and every switch and number in NEC.ini's order
-      Ids.cpp                a switch or number found by its id on the MCM page or by its key
+      Line.cpp               every switch and number in NEC.ini's order, which Hxef Core writes NEC.log's Settings line from
+      Hooks.cpp              the master switch and the lists of settings, for Hxef Core
       Tuning.h               the settings under [Balance], which Settings.h includes
       Hud.h                  the settings under [HUD], which Settings.h includes
-    Snapshot.h               a table other threads read while it is measured again, swapped in whole, and how 2 readings differ
     Text/
-      Text.h/.cpp            the plugin's own sentences, 1 function each
-      Translations.cpp       reading the player's language file, and the line each key gives
-      FileText.h/.cpp        what a language file must be: its encoding and the {n} slots of each line
+      Text.h/.cpp            the plugin's own sentences, 1 function each, and the MCM page's lines Hxef Core asks for
       Lines.h                what the files here and in Names and Menu share, and the keys the build writes from en.ini
       Repair.h/.cpp          the repair question and the bench's sentences, which Text.h includes
       Trader.cpp             what a trader says about a repair, in the barter screen's word for caps
       Tips.cpp               the loading screen's tips
       Names/
-        PartsPlay.cpp        the names of the parts that change play, up to Fertilizer from spoiled food
-        PartsLoot.cpp        the names of the Worn loot parts, from Worn loot to Quest rewards arrive new
-        PartsUi.cpp          the names of the parts drawn in menus
-        PiecesPlay.cpp       the names of the pieces of the parts that change play, from Perk repair discount text to Damage shown in menus
-        PiecesUi.cpp         the names of the pieces of the parts drawn in menus
-        PiecesArmor.cpp      the names of the pieces of Worn armor protection, Protection shown in menus and Broken gear rules
-        Phrases.cpp          what a setting's sentence says in place of a piece's name
+        Names.h              the names of every part and piece, what a setting's sentence says in place of a piece's name, and the words of the places no mod takes, each also in Hxef Core's shape
+        Names.cpp            those tables for Hxef Core
       Menu/
         MenuSwitches.cpp     the MCM page's switches: help, and the bug report logs switch's name
         MenuWear.cpp         the MCM page's wear speeds, yours, NPCs' and automatic weapons': names and help
         MenuNumbers.cpp      the MCM page's other Balance numbers: names and help
-        MenuHudLog.cpp       the MCM page's HUD settings and log level: names and help, and the HUD bar sliders' default
-        MenuPresets.h/.cpp   the presets rows of the main page: names and help, the list's words and the boxes' bodies
-        MenuNotes.cpp        the MCM page's grey lines about parts left to other mods
-        MenuPieces.cpp       a part with its pieces in brackets, what still works, and a setting's sentence with pieces off
+        MenuHudLog.cpp       the MCM page's HUD settings: names and help, and the HUD bar sliders' default
+        MenuButtons.h/.cpp   the UI page's Reset UI settings: its name and help, and its box's body
     TraceLog/
-      TraceLog.h/.cpp        the trace logs, for lines that arrive in floods
-      Hold.h/.cpp            a script call's Papyrus trace lines, held until the call knows which try counts
-      Words.h/.cpp           how a trace line names an actor and a damage type, which TraceLog.h includes
-    Utf8.h/.cpp              reading UTF-8 text 1 letter at a time, for the language files and a typed preset name
+      TraceLog.h             the trace logs, for lines that arrive in floods, from Hxef Core, and which file a line goes to
+      Words.h/.cpp           how a line names an actor, a form and a damage type, which TraceLog.h includes
 
   Condition/
     Condition.h/.cpp         the reading, its bounds, the share a stat keeps, what takes part, the write
@@ -226,17 +201,12 @@ src/
       Hits.h/.cpp            the hit sink, and what a blow was
 
   UI/
-    Flash.h/.cpp             safe reads, writes and calls on a menu movie's objects, their colour, boxes and points, a text field's first line, and text written for it
-    MenuMovies.h/.cpp        the one doorway into Fallout 4's menu movies
-    MessageBox.h/.cpp        a question with as many answers as it is given, and Tab and Escape on it
-    MessageBoxAsked.h        the list of NEC's boxes the 2 message box files share
-    MessageBoxMovie.cpp      the row NEC's box starts on, and the box kept solid under a message box mod
     LoadingTips.h/.cpp       the plugin's own tips on the loading screen
     InspectPrice.h/.cpp      the price on the inspect screen at a trader
     FridgeIcon.h/.cpp        the fridge icon the quick container and the item card share, made and sized to a line of text
     PerkChart.h/.cpp         every line of a perk's description on the level up perk chart
     Roles/
-      Roles.h/.cpp           the tests every part shares: on screen, a part's box, a point to and from the stage, the found, noted and missing lines
+      Roles.h/.cpp           the tests every part shares: on screen, a part's box, a point to and from the stage, the found, noted and missing lines, a movie's name and a box in a line
       Conventions.h          the method and member names some menu movies share beyond the vanilla ones
       Bars.h/.cpp            every button hint list a menu draws
       Columns.h/.cpp         the list columns a menu movie lets mods add, and a card row added to them
@@ -247,19 +217,14 @@ src/
       TraderSide.h/.cpp      the trader's side of the barter screen, the bracket around their list, its title, what it draws and what the screen draws beside it
       Rollover.h/.cpp        the pickup prompt: the name and the button hints under it
       PerkCard.h/.cpp        the perk chart's card and the field its description prints in
-      Boxes.h/.cpp           the parts of the bench's confirmation box, where the bench's button bar starts, the message box's background, and whether the barter screen's quantity box is open
+      Boxes.h/.cpp           the parts of the bench's confirmation box, where the bench's button bar starts, and whether the barter screen's quantity box is open
     Mcm/
-      Mcm.h/.cpp             the settings page in the Mod Configuration Menu
-      Bridge.h/.cpp          the page's answers: values, changes and words
+      Bridge.h               what NEC's own files here share
       Hides.h                the hidden switches that hide rows while a setting makes them moot
       FollowUps.cpp          what the game keeps worked out from a setting, done again a frame after a change
-      Notes.cpp              the page's grey rows: each block's note, and what MCM asks of them
-      TopList.cpp            the list at the top of the main page, of the parts no note names
-      Fit.cpp                how tall a grey row may be, and a row cut to fit
-      Layout.cpp             MCM's list in None mode while one of NEC's pages shows, the HUD bar sliders' live ends, NEC's pages out of the left list while bNecOn is off, and MCM's refresh of the page
       HudBar.cpp             the HUD bar sliders: the bar's place in HUD units from the screen's top left, with the screen as their range
-      PresetRows.cpp         the presets rows of the main page: the Preset list, its pick, the line under it, Save as new preset and Describe preset
-      Buttons.cpp            the Reset preset, Delete preset and Reset UI settings buttons, the box each opens and the box after a failed save, delete or description
+      Buttons.cpp            the Reset UI settings button and the box it opens
+      Answers.cpp            NEC's own rows for Hxef Core: the hides, the HUD bar sliders and what a change sets going
       UiPage.cpp             the settings of the UI page, which Reset UI settings puts back to their defaults
     Hud/
       HudParts/
@@ -351,7 +316,8 @@ src/
 The words themselves are in `publish/Translations`, 1 file per language, and
 the files under `Text/` hold keys, not words. Each build writes
 `Core/Text/Keys.h` from `en.ini` into the build folder and checks the other
-files, see `xmake/texts.lua`.
+files, and the language files NEC ships are each NEC's file with Hxef Core's
+lines of the same language after it, see `lib/hxefcore/xmake/texts.lua`.
 
 The script's source is `publish/Scripts/Source/User/NEC.psc.in`, and its
 comments are the API's document. Each build writes `NEC.psc` from it with the
@@ -359,7 +325,10 @@ version and compiles `NEC.pex` from that, see `xmake/papyrus.lua`. `xmake
 apidoc` writes the document from those comments into
 `publish/NEC_Papyrus_API.txt` and `publish/nexusmods/article_api.bbcode`, and
 `xmake release` stops when either differs from a fresh run, see
-`xmake/apidoc.lua`.
+`xmake/apidoc.lua`. The copy after each build and the steps of `xmake
+release` every plugin of hxef shares are Hxef Core's,
+`lib/hxefcore/xmake/deploy.lua` and `release.lua`, and `xmake.lua` keeps what
+goes into which folder.
 
 A feature that has grown past one pair of files has a folder named after its
 namespace: the feature's own header and source, a private header for what the
@@ -367,8 +336,9 @@ files share, and one file per job.
 
 ## How it runs
 
-A feature is a namespace with up to 4 entry points, see `src/Core/Feature.h`,
-and one row in `src/Features.cpp`. `src/main.cpp` walks the rows:
+A feature is a namespace with up to 4 entry points, see `hxef/Feature.h`,
+and one row in `src/Features.cpp`. Hxef Core walks the rows, see
+`hxef::Run`:
 
 1. **Install**, once, after every plugin has loaded and before any game
    thread runs. Code is patched. No game data exists yet.
@@ -379,12 +349,13 @@ and one row in `src/Features.cpp`. `src/main.cpp` walks the rows:
    and a patch's list in `Data/F4SE/Plugins/NEC/Exclude` is read, which takes
    the items it names out of everything NEC does, see
    `src/Condition/Excluded.h`.
-   Just before it, `src/main.cpp` runs `Text::Load`, which reads the player's
-   language file, see `src/Core/Text/Text.h`.
+   Just before it, Hxef Core reads the player's language file, see
+   `src/Core/Text/Text.h`.
 3. **Unload**, just before a full reset deletes every form, in reverse order,
    so a feature lets go before anything it read from does.
-4. **OnMovieLoaded**, for every menu movie the game loads, through
-   `src/UI/MenuMovies.cpp`.
+4. **OnMovieLoaded**, for every menu movie the game loads, through Hxef
+   Core's 1 doorway, with NEC's own work for each movie before and after it
+   in `src/main.cpp`.
 
 The script VM comes apart at every full reset, so the Papyrus layer binds its
 functions each time F4SE asks and keeps no VM. A function reads NEC's live
@@ -407,18 +378,18 @@ to full.
 
 Every row runs at every step whatever its switch or CND stepper says. Its
 hooks ask it on every call and leave the game as it is while it is off. Every
-hook does the same while bNecOn is off, see `src/Core/CallPatch/Sets.cpp`. A
+hook does the same while bNecOn is off, see `src/Core/Settings/Hooks.cpp`. A
 row whose switch or stepper is left to another mod is not installed and adds
-nothing to a movie, see `src/Core/Feature.h`. Every setting is read once, as the game starts, see
+nothing to a movie, see `hxef/Feature.h`. Every setting is read once, as the game starts, see
 `src/Core/Settings/Settings.h`, and the MCM page changes any of them on the spot, see
-`src/UI/Mcm/Mcm.h`.
+`hxef/Mcm.h`.
 
 Every place NEC patches belongs to a part, see `src/Core/Parts.h`, the name
 NEC.log and the MCM page use. Where another DLL patches a place too, NEC
 shares it when it can. When it cannot, NEC leaves that place to the DLL, and
 NEC.log and the MCM page name each piece that goes off with it. NEC reads
 every place back as the game runs and never writes game code after it
-installs, see `src/Core/CallPatch/CallPatch.h`.
+installs, see `hxef/Patch/Patch.h`.
 
 Weapons and armor are the 2 kinds of item that wear. Each kind is a folder
 under `src/Condition/`, one case in `Condition::WhyNoCondition`, a start in

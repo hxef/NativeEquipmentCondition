@@ -2,10 +2,12 @@
 
 #include "Core/TraceLog/TraceLog.h"
 #include "Gameplay/FoodSpoil/FoodSpoil.h"
-#include "UI/Flash.h"
 #include "UI/FridgeIcon.h"
+#include "UI/Hud/HudParts/HudParts.h"
 #include "UI/Hud/QuickContainer/Rows.h"
 #include "UI/Roles/ContainerName.h"
+
+#include "hxef/Flash.h"
 
 #include <array>
 #include <format>
@@ -54,14 +56,14 @@ namespace QuickContainer
 		// -------------------------------------------------------------------
 
 		// The icon's own bounds, read as it is made.
-		std::optional<Flash::Box> g_box;
+		std::optional<hxef::Flash::Box> g_box;
 
 		// Whether the icon showed at the last frame, so the trace writes only
 		// changes.
 		bool g_shown = false;
 
 		// The colour NEC gave the icon, so it is written only on a change.
-		Flash::Tint g_tint;
+		hxef::Flash::Tint g_tint;
 
 		// The movie loading a file, and its loader, held until the file
 		// arrives, since nothing in the movie holds a loader that is not on
@@ -83,8 +85,8 @@ namespace QuickContainer
 		// so the field has no colour of its own and nothing is written.
 		void Recolor(Value& a_icon, const Value& a_field)
 		{
-			const auto wanted = Flash::LetterTint(a_field);
-			if (!wanted.Near(g_tint) && Flash::SetTint(a_icon, wanted)) {
+			const auto wanted = hxef::Flash::LetterTint(a_field);
+			if (!wanted.Near(g_tint) && hxef::Flash::SetTint(a_icon, wanted)) {
 				g_tint = wanted;
 			}
 		}
@@ -112,16 +114,16 @@ namespace QuickContainer
 				return;
 			}
 			g_shown = shown;
-			Flash::Set(icon, "visible"sv, Value(shown));
+			hxef::Flash::Set(icon, "visible"sv, Value(shown));
 			if (shown) {
 				const auto box = Roles::BoundsIn(icon, a_name);
-				const auto tint = Flash::TintOf(icon);
-				TraceLog::Line("menu", "Quick container fridge icon shown beside \"{:s}\" at x {:.1f}, {:.1f} high, its tint {:s}, its middle at y {:.1f} on the line's {:.1f} as drawn, {:.1f} by its metrics",
-					Flash::String(field, "text"sv), Flash::Number(icon, "x"sv), Flash::Number(icon, "height"sv),
+				const auto tint = hxef::Flash::TintOf(icon);
+				Trace::Line("menu", "Quick container fridge icon shown beside \"{:s}\" at x {:.1f}, {:.1f} high, its tint {:s}, its middle at y {:.1f} on the line's {:.1f} as drawn, {:.1f} by its metrics",
+					hxef::Flash::String(field, "text"sv), hxef::Flash::Number(icon, "x"sv), hxef::Flash::Number(icon, "height"sv),
 					tint ? std::format("{:06X}", tint->OnWhite()) : "none"s, box ? (box->top + box->bottom) / 2.0 : std::numeric_limits<double>::quiet_NaN(),
 					line->middle, line->metricsMiddle);
 			} else {
-				TraceLog::Line("menu", "Quick container fridge icon hidden");
+				Trace::Line("menu", "Quick container fridge icon hidden");
 			}
 		}
 
@@ -131,7 +133,7 @@ namespace QuickContainer
 		public:
 			void Call(const Params& a_params) override
 			{
-				auto name = a_params.argCount > 0 ? Flash::Member(a_params.args[0], "currentTarget"sv) : Value{};
+				auto name = a_params.argCount > 0 ? hxef::Flash::Member(a_params.args[0], "currentTarget"sv) : Value{};
 				if (name.IsDisplayObject()) {
 					Update(name);
 				}
@@ -154,14 +156,12 @@ namespace QuickContainer
 				return;
 			}
 
-			Value frame;
-			a_movie.CreateFunction(&frame, &g_frameListener);
-			if (!a_name.Invoke("addEventListener", std::array{ Value("enterFrame"), frame })) {
+			if (!HudParts::HearFrames(a_movie, a_name, g_frameListener)) {
 				REX::WARN("The HUD refused the fridge icon, so fridges show no icon on the HUD.");
 				return;
 			}
 			g_box = own;
-			TraceLog::Line("menu", "HUDMenu.swf loaded {:s}, the quick container's name carries the fridge icon", source.file);
+			Trace::Line("menu", "HUDMenu.swf loaded {:s}, the quick container's name carries the fridge icon", source.file);
 		}
 
 		bool Load(Scaleform::GFx::Movie& a_movie);
@@ -196,7 +196,7 @@ namespace QuickContainer
 					return;
 				}
 			}
-			TraceLog::Line("menu", "HUDMenu.swf could not {:s} {:s}", a_loaded ? "make the fridge icon from" : "load", source.file);
+			Trace::Line("menu", "HUDMenu.swf could not {:s} {:s}", a_loaded ? "make the fridge icon from" : "load", source.file);
 			LoadFrom(a_movie, g_source + 1);
 		}
 
@@ -235,7 +235,7 @@ namespace QuickContainer
 		// the load could not start.
 		bool Load(Scaleform::GFx::Movie& a_movie)
 		{
-			const auto domain = Flash::Domain(a_movie);
+			const auto domain = hxef::Flash::Domain(a_movie);
 
 			Value       loader;
 			Value       request;
@@ -245,7 +245,7 @@ namespace QuickContainer
 			a_movie.CreateObject(&loader, "flash.display.Loader");
 			a_movie.CreateObject(&request, "flash.net.URLRequest", &url, 1);
 			a_movie.CreateObject(&context, "flash.system.LoaderContext", how.data(), static_cast<std::uint32_t>(how.size()));
-			auto info = Flash::Member(loader, "contentLoaderInfo"sv);
+			auto info = hxef::Flash::Member(loader, "contentLoaderInfo"sv);
 
 			Value loaded;
 			Value failed;

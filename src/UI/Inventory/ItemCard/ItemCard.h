@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 // A CND row on the item cards, the boxes of stats a menu prints beside an item.
 // 4 menus draw them, the Pip-Boy, containers, bartering and the examine menu,

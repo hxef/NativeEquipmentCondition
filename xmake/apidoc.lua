@@ -20,8 +20,8 @@
 -- is listed by its signature alone.
 --
 -- ${NEC_VERSION} and ${NEC_VERSION_NUMBER} in any line get the project's
--- version, from xmake/version.lua as NEC.psc gets it, so no release types a
--- version here. Any other ${...} stops the document.
+-- version, from lib/hxefcore/xmake/version.lua as NEC.psc gets it, so no
+-- release types a version here. Any other ${...} stops the document.
 
 -- The files, from the project's root.
 local SOURCE = "publish/Scripts/Source/User/NEC.psc.in"
@@ -146,7 +146,7 @@ local function filled(a_lines, a_vars)
         -- The name alone in the error, since raise reads ${...} as a color.
         local left = line:match("%${([^}]*)")
         if left then
-            fail(i, "\"%s\" is no name xmake/version.lua fills", left)
+            fail(i, "\"%s\" is no name lib/hxefcore/xmake/version.lua fills", left)
         end
         a_lines[i] = line
     end
@@ -451,9 +451,9 @@ end
 -- root.
 local function documents()
     import("core.project.project")
-    import("version", { rootdir = path.join(os.projectdir(), "xmake") })
+    import("version", { rootdir = path.join(os.projectdir(), "lib", "hxefcore", "xmake") })
     local root = os.projectdir()
-    local doc = parse(path.join(root, SOURCE), version.configvars(project.target("NEC"):version()))
+    local doc = parse(path.join(root, SOURCE), version.configvars(project.target("NEC"):version(), "NEC"))
     add_features(doc, path.join(root, FEATURES))
     return { { TEXT, as_text(doc) }, { ARTICLE, as_article(doc) } }
 end

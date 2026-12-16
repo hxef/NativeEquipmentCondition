@@ -1,8 +1,10 @@
 #include "UI/Inventory/ItemCard/Cards.h"
 
-#include "Core/CallPatch/CallPatch.h"
+#include "Core/Parts.h"
 #include "Core/TraceLog/TraceLog.h"
 #include "Gameplay/Aim/Aim.h"
+
+#include "hxef/Patch/Patch.h"
 
 #include <array>
 #include <cstddef>
@@ -16,9 +18,9 @@ namespace ItemCard
 		// Where the game asks for accuracy and range
 		// -------------------------------------------------------------------
 
-		using CallPatch::AE;
-		using CallPatch::CallSite;
-		using CallPatch::OG;
+		using hxef::Patch::AE;
+		using hxef::Patch::CallSite;
+		using hxef::Patch::OG;
 		using Weapon = RE::BGSObjectInstanceT<RE::TESObjectWEAP>;
 
 		// The calls to CombatFormulas::GetWeaponDisplayAccuracy and
@@ -45,11 +47,11 @@ namespace ItemCard
 		using Accuracy_t = float (*)(const Weapon&, RE::Actor*);
 		using Range_t = float (*)(const Weapon&);
 
-		CallPatch::Held                                                    g_accuracyCards;
-		CallPatch::Held                                                    g_rangeCards;
-		std::array<CallPatch::Link<Accuracy_t>, std::size(ACCURACY_SITES)> g_accuracyLinks;
-		std::array<CallPatch::Link<Range_t>, std::size(RANGE_SITES)>       g_rangeLinks;
-		CallPatch::Link<Accuracy_t>                                        g_sortAccuracyLink;
+		hxef::Patch::Held                                                    g_accuracyCards;
+		hxef::Patch::Held                                                    g_rangeCards;
+		std::array<hxef::Patch::Link<Accuracy_t>, std::size(ACCURACY_SITES)> g_accuracyLinks;
+		std::array<hxef::Patch::Link<Range_t>, std::size(RANGE_SITES)>       g_rangeLinks;
+		hxef::Patch::Link<Accuracy_t>                                        g_sortAccuracyLink;
 
 		// The weapon on the card, or null for anything else. The shares give 1
 		// for anything but a gun.
@@ -120,8 +122,8 @@ namespace ItemCard
 			// figure, once per gun as ListRateHk in Rate.cpp does.
 			const auto share = Aim::AccuracyShare(*weapon, *note);
 			if (share < 1.0F) {
-				TraceLog::Once("menu", "The sort weighs {:s} [{:08X}] at condition {:.3f} at a card accuracy of {:.2f}, {:.3f} of its own",
-					RE::TESFullName::GetFullName(*weapon), weapon->formID, *note, accuracy * share, share);
+				Trace::Once("menu", "The sort weighs {:s} at condition {:.3f} at a card accuracy of {:.2f}, {:.3f} of its own",
+					Trace::Form{ weapon }, *note, accuracy * share, share);
 			}
 			return accuracy * share;
 		}
@@ -136,7 +138,7 @@ namespace ItemCard
 		// sorts only while that note goes in too.
 		if (Aim::Spreads()) {
 			const auto& accuracy = RE::ID::CombatFormulas::GetWeaponDisplayAccuracy;
-			g_accuracyCards = CallPatch::PatchTogether({
+			g_accuracyCards = hxef::Patch::PatchTogether({
 				{ ACCURACY_SITES[0], accuracy, reinterpret_cast<std::uintptr_t>(&CardAccuracyHk<0>), &g_accuracyLinks[0] },
 				{ ACCURACY_SITES[1], accuracy, reinterpret_cast<std::uintptr_t>(&CardAccuracyHk<1>), &g_accuracyLinks[1] },
 				{ ACCURACY_SITES[2], accuracy, reinterpret_cast<std::uintptr_t>(&CardAccuracyHk<2>), &g_accuracyLinks[2] },
@@ -146,7 +148,7 @@ namespace ItemCard
 			} else {
 				REX::WARN("Item cards will keep printing a worn gun at the accuracy of a new one.");
 			}
-			const auto sorts = CallPatch::PatchCall(SORT_ACCURACY_SITE, accuracy, reinterpret_cast<std::uintptr_t>(&SortAccuracyHk), g_sortAccuracyLink,
+			const auto sorts = hxef::Patch::PatchCall(SORT_ACCURACY_SITE, accuracy, reinterpret_cast<std::uintptr_t>(&SortAccuracyHk), g_sortAccuracyLink,
 				Part::kCardAccuracy);
 			if (sorts && SortNoted()) {
 				REX::INFO("Containers and traders sort a worn gun by the accuracy it keeps.");
@@ -157,7 +159,7 @@ namespace ItemCard
 
 		if (Aim::Shortens()) {
 			const auto& range = RE::ID::CombatFormulas::GetWeaponDisplayRange;
-			g_rangeCards = CallPatch::PatchTogether({
+			g_rangeCards = hxef::Patch::PatchTogether({
 				{ RANGE_SITES[0], range, reinterpret_cast<std::uintptr_t>(&CardRangeHk<0>), &g_rangeLinks[0] },
 				{ RANGE_SITES[1], range, reinterpret_cast<std::uintptr_t>(&CardRangeHk<1>), &g_rangeLinks[1] },
 				{ RANGE_SITES[2], range, reinterpret_cast<std::uintptr_t>(&CardRangeHk<2>), &g_rangeLinks[2] },

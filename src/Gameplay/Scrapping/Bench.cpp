@@ -3,7 +3,8 @@
 #include "Condition/Condition.h"
 #include "Condition/Repair.h"
 #include "Core/BenchRow.h"
-#include "Core/CallPatch/CallPatch.h"
+
+#include "hxef/Patch/Patch.h"
 
 #include <optional>
 
@@ -14,18 +15,18 @@ namespace Scrapping
 		// The count call inside ExamineMenu::BuildWeaponScrappingArray, once
 		// per component its recipes add up. Its only caller is the bench's
 		// SCRAP button, before the "Scrap item?" box.
-		constexpr CallPatch::CallSite COUNT_SITE{ CallPatch::AE{ 2223077, 0x36C }, CallPatch::OG{ 646841, 0x27C }, "bench scrap count" };
+		constexpr hxef::Patch::CallSite COUNT_SITE{ hxef::Patch::AE{ 2223077, 0x36C }, hxef::Patch::OG{ 646841, 0x27C }, "bench scrap count" };
 
 		// That only caller, the SCRAP button's case of ExamineMenu::Call. The
 		// list is whole once the call returns, and the box and the yes both
 		// read it from the menu after.
-		constexpr CallPatch::CallSite LIST_SITE{ CallPatch::AE{ 2223002, 0xBE8 }, CallPatch::OG{ 1461108, 0xC39 }, "bench scrap list" };
+		constexpr hxef::Patch::CallSite LIST_SITE{ hxef::Patch::AE{ 2223002, 0xBE8 }, hxef::Patch::OG{ 1461108, 0xC39 }, "bench scrap list" };
 
-		using ListLink = CallPatch::Link<void(RE::ExamineMenu*)>;
+		using ListLink = hxef::Patch::Link<void(RE::ExamineMenu*)>;
 
 		// The list hook reads what the count hook gave, so the 2 go in
 		// together.
-		CallPatch::Held g_bench;
+		hxef::Patch::Held g_bench;
 		ListLink        g_listLink;
 		CountLink       g_countLink;
 
@@ -91,7 +92,7 @@ namespace Scrapping
 
 	void InstallBench()
 	{
-		g_bench = CallPatch::PatchTogether({
+		g_bench = hxef::Patch::PatchTogether({
 			{ LIST_SITE, RE::ID::ExamineMenu::BuildWeaponScrappingArray, reinterpret_cast<std::uintptr_t>(&ListHk), &g_listLink },
 			{ COUNT_SITE, RE::ID::ScrapRewardCount, reinterpret_cast<std::uintptr_t>(&CountHk), &g_countLink },
 		});

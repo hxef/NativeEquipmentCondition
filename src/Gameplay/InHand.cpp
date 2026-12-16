@@ -4,6 +4,9 @@
 #include "Condition/Equipped.h"
 #include "Core/TraceLog/TraceLog.h"
 
+#include "hxef/Events.h"
+#include "hxef/Forms.h"
+
 #include <atomic>
 
 namespace InHand
@@ -23,19 +26,19 @@ namespace InHand
 		{
 			const auto held = Equipped::TryHeldWeapon(RE::PlayerCharacter::GetSingleton());
 			if (!held) {
-				TraceLog::Once("in hand", "kept the last reading, another thread had the player's inventory");
+				Trace::Once("in hand", "kept the last reading, another thread had the player's inventory");
 				return false;
 			}
 
-			const Reading now{ held->weapon ? held->weapon->formID : 0, held->health };
+			const Reading now{ hxef::Forms::IdOf(held->weapon), held->health };
 			const auto    before = g_reading.exchange(now);
 			if (before.weapon == now.weapon && before.health == now.health) {
 				return true;
 			}
 			if (held->weapon) {
-				TraceLog::Line("in hand", "{:s}  health {:.6f}", TraceLog::Who{ held->weapon }, now.health);
+				Trace::Line("in hand", "{:s}  health {:.6f}", Trace::Who{ held->weapon }, now.health);
 			} else {
-				TraceLog::Line("in hand", "no weapon that wears");
+				Trace::Line("in hand", "no weapon that wears");
 			}
 			return true;
 		}
@@ -52,19 +55,15 @@ namespace InHand
 				return;
 			}
 
-			const bool  measured = Measure();
-			const auto* tasks = F4SE::GetTaskInterface();
-			if (!tasks) {
+			const bool measured = Measure();
+			if (!hxef::Events::Later([measured] {
+					if (!measured) {
+						Measure();
+					}
+					g_queued = false;
+				})) {
 				g_queued = false;
-				return;
 			}
-
-			tasks->AddTask([measured] {
-				if (!measured) {
-					Measure();
-				}
-				g_queued = false;
-			});
 		}
 	}
 

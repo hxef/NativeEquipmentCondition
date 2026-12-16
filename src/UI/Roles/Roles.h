@@ -1,9 +1,10 @@
 #pragma once
 
-#include "Core/Plugin.h"
-#include "UI/Flash.h"
+#include "hxef/Flash.h"
+#include "hxef/Plugin.h"
 
 #include <optional>
+#include <string>
 #include <string_view>
 
 // Finds the parts of whatever movie draws a menu, by the job each part does:
@@ -15,8 +16,12 @@ namespace Roles
 	using Value = Scaleform::GFx::Value;
 
 	// A movie loaded. Forgets the found and noted lines of the last movie with
-	// this file name. MenuMovies calls it before the features.
+	// this file name. hxef::Movies calls it before the features.
 	void OnMovieLoaded(Scaleform::GFx::Movie& a_movie, std::string_view a_file);
+
+	// A movie's file name for a line and a key, HUDMenu.swf, or "a menu
+	// movie" when the game gives none.
+	[[nodiscard]] std::string_view MovieName(std::string_view a_file);
 
 	// Whether a clip is on screen: its own visible and alpha above 0, never a
 	// parent's, and its bounds on the stage meeting the frame the screen
@@ -27,7 +32,11 @@ namespace Roles
 	// The bounds half of OnScreen, for a part whose visible NEC wrote itself.
 	[[nodiscard]] bool InFrame(Scaleform::GFx::Movie& a_movie, Value& a_clip);
 
-	using Flash::Box;
+	using hxef::Flash::Box;
+
+	// A box in a trace line, "12.0,3.5 to 80.0,9.5", its left, top, right
+	// and bottom.
+	[[nodiscard]] std::string BoxSaid(const Box& a_box);
 
 	// A clip's bounds in a_space's units. Nothing for a clip outside the
 	// display list, with no size or with bounds that are not numbers.
@@ -37,7 +46,7 @@ namespace Roles
 	// turned on the screen, since a box cannot hold a turned frame.
 	[[nodiscard]] std::optional<Box> FrameIn(Scaleform::GFx::Movie& a_movie, Value& a_clip);
 
-	using Flash::Point;
+	using hxef::Flash::Point;
 
 	// A point in a clip's units on the stage, or back. Nothing when the movie
 	// refuses it.

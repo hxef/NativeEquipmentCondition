@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 // What NEC does as a game ends and the next begins, outside the feature
 // table: it drops what play remembers of the last game and measures the load

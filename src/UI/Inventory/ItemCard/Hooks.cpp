@@ -1,10 +1,11 @@
 #include "UI/Inventory/ItemCard/Cards.h"
 
 #include "Condition/Condition.h"
-#include "Core/CallPatch/CallPatch.h"
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
 #include "UI/Inventory/Pipboy.h"
+
+#include "hxef/Patch/Patch.h"
 
 #include <algorithm>
 #include <array>
@@ -18,9 +19,9 @@ namespace ItemCard
 {
 	namespace
 	{
-		using CallPatch::AE;
-		using CallPatch::CallSite;
-		using CallPatch::OG;
+		using hxef::Patch::AE;
+		using hxef::Patch::CallSite;
+		using hxef::Patch::OG;
 		using Scaleform::GFx::Value;
 
 		// The calls to InventoryUserUIUtils::PopulateItemCardInfo_Helper, which
@@ -51,13 +52,13 @@ namespace ItemCard
 		};
 
 		// The 2 Pip-Boy sites, which go in together, see PopulatePipboy.
-		CallPatch::Held g_pipboy;
+		hxef::Patch::Held g_pipboy;
 
 		using Helper_t = void (*)(Scaleform::GFx::Value&, const RE::BGSInventoryItem&, std::uint32_t, const CompareItems&, bool);
 		using Pipboy_t = void (*)(RE::PipboyInventoryData*, const RE::BGSInventoryItem*, const RE::BGSInventoryItem::Stack*, RE::PipboyObject*);
 
-		std::array<CallPatch::Link<Helper_t>, std::size(HELPER_SITES)> g_helperLinks;
-		std::array<CallPatch::Link<Pipboy_t>, std::size(PIPBOY_SITES)> g_pipboyLinks;
+		std::array<hxef::Patch::Link<Helper_t>, std::size(HELPER_SITES)> g_helperLinks;
+		std::array<hxef::Patch::Link<Pipboy_t>, std::size(PIPBOY_SITES)> g_pipboyLinks;
 
 		// Moves the entry just appended to a_index, and the entries from there
 		// on 1 place back.
@@ -308,7 +309,7 @@ namespace ItemCard
 		{
 			PopulatePipboy(a_this, a_item, a_stack, a_data, 0);
 
-			if (!TraceLog::IsOpen() || !a_item || !a_item->object || !a_stack) {
+			if (!Trace::IsOpen() || !a_item || !a_item->object || !a_stack) {
 				return;
 			}
 			const auto tenths = Condition::Tenths(*a_item, a_stack);
@@ -317,15 +318,14 @@ namespace ItemCard
 				// wrote to, see SpawnCondition/Roll.cpp.
 				auto* const extra = a_stack->extra.get();
 				const auto* legendary = extra ? extra->GetLegendaryMod() : nullptr;
-				TraceLog::Line("menu", "Pip-Boy lists {:s} [{:08X}] x{:d} at {:s}% from extra data {:p}, {:s}",
-					RE::TESFullName::GetFullName(*a_item->object), a_item->object->formID, a_stack->GetCount(), Condition::CardText(*tenths),
-					static_cast<const void*>(extra), legendary ? std::format("legendary {}", TraceLog::Who{ legendary }) : "no legendary");
+				Trace::Line("menu", "Pip-Boy lists {:s} x{:d} at {:s}% from extra data {:p}, {:s}",
+					Trace::Form{ a_item->object }, a_stack->GetCount(), Condition::CardText(*tenths),
+					static_cast<const void*>(extra), legendary ? std::format("legendary {}", Trace::Who{ legendary }) : "no legendary");
 			} else if (const auto fresh = FoodTenths(*a_item, a_stack)) {
 				// Into the food file, under the stamped stacks Sweep.cpp
 				// prints as the Pip-Boy opens. The count is this stack's
 				// alone, since the Pip-Boy joins the others to it after this.
-				TraceLog::Line("food", "Pip-Boy lists {:s} [{:08X}] x{:d} at {:s}%", RE::TESFullName::GetFullName(*a_item->object),
-					a_item->object->formID, a_stack->GetCount(), Condition::CardText(*fresh));
+				Trace::Line("food", "Pip-Boy lists {:s} x{:d} at {:s}%", Trace::Form{ a_item->object }, a_stack->GetCount(), Condition::CardText(*fresh));
 			}
 		}
 
@@ -372,14 +372,14 @@ namespace ItemCard
 
 	bool PatchCards()
 	{
-		const auto helperHooks = CallPatch::PerSite<std::size(HELPER_SITES)>([]<std::size_t I>() { return &PopulateHelperHk<I>; });
-		const auto helper = CallPatch::PatchAll(HELPER_SITES, RE::ID::InventoryUserUIUtils::PopulateItemCardInfo_Helper, helperHooks,
+		const auto helperHooks = hxef::Patch::PerSite<std::size(HELPER_SITES)>([]<std::size_t I>() { return &PopulateHelperHk<I>; });
+		const auto helper = hxef::Patch::PatchAll(HELPER_SITES, RE::ID::InventoryUserUIUtils::PopulateItemCardInfo_Helper, helperHooks,
 			g_helperLinks, "Menu item cards show a CND row");
 
 		// The 2 Pip-Boy sites build the same card, so they go in together, see
 		// PopulatePipboy.
 		const auto& populate = RE::ID::PipboyInventoryData::PopulateItemCardInfo;
-		g_pipboy = CallPatch::PatchTogether({
+		g_pipboy = hxef::Patch::PatchTogether({
 			{ PIPBOY_SITES[0], populate, reinterpret_cast<std::uintptr_t>(&PipboyNewEntryHk), &g_pipboyLinks[0] },
 			{ PIPBOY_SITES[1], populate, reinterpret_cast<std::uintptr_t>(&PipboyPopulateHk), &g_pipboyLinks[1] },
 		});

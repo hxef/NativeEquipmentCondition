@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Core/Plugin.h"
-
 #include "UI/Roles/Bars.h"
+
+#include "hxef/Plugin.h"
 
 #include <optional>
 #include <string_view>

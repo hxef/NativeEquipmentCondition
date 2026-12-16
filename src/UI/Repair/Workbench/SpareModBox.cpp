@@ -84,7 +84,7 @@ namespace Workbench
 		const Priced& a_priced, std::vector<std::uint32_t> a_picked, KeepMods a_setting)
 	{
 		const auto gone = [&] {
-			TraceLog::Line("menu", "Workbench found the item or the spare gone, so it asks again with nothing used");
+			Trace::Line("menu", "Workbench found the item or the spare gone, so it asks again with nothing used");
 			AskWhichSpare(a_object, a_item, a_priced);
 		};
 		const auto item = RepairsIn(OpenBench()) ? Held(a_object, a_item) : std::nullopt;
@@ -156,7 +156,7 @@ namespace Workbench
 		auto* bench = OpenBench();
 		auto  rows = Columns::Lay(bench ? bench->uiMovie.get() : nullptr, table, "Workbench mod box");
 		rows.push_back(Text::SpareKeepRest());
-		TraceLog::Line("menu", "Workbench mod box on {:s}, {:s}: {:d} mods listed, the item at {:.1f}%", item->Name(), keep ? "keep" : "use",
+		Trace::Line("menu", "Workbench mod box on {:s}, {:s}: {:d} mods listed, the item at {:.1f}%", item->Name(), keep ? "keep" : "use",
 			listed.size(), AsPercent(title));
 
 		// Nothing is used before the box ends, so CANCEL drops the picks.
@@ -168,7 +168,7 @@ namespace Workbench
 			[object = &a_object, a_item, a_spare, priced = a_priced, picks = std::move(a_picked), mods = std::move(mods), keepRest,
 				useUpRest, keep, a_setting](std::size_t a_row) {
 				const auto use = [&](std::string_view a_by, const std::vector<std::uint32_t>& a_plan) {
-					TraceLog::Line("menu", "Workbench mod box ends by {:s}", a_by);
+					Trace::Line("menu", "Workbench mod box ends by {:s}", a_by);
 					Pick(*object, a_item, a_spare, priced, a_plan);
 				};
 				if (a_row == USE_UP_ROW) {
@@ -180,7 +180,7 @@ namespace Workbench
 					return;
 				}
 				const auto& mod = mods[a_row - FIRST_MOD_ROW];
-				TraceLog::Line("menu", "Workbench mod box {:s} {:s}, the item now at {:.1f}%", keep ? "keeps" : "uses up", mod.name,
+				Trace::Line("menu", "Workbench mod box {:s} {:s}, the item now at {:.1f}%", keep ? "keeps" : "uses up", mod.name,
 					AsPercent(mod.reached));
 				if (mods.size() == 1) {
 					use("the last mod", keep ? keepRest : useUpRest);
@@ -191,7 +191,7 @@ namespace Workbench
 				AskMods(*object, a_item, a_spare, priced, std::move(more), a_setting);
 			},
 			[object = &a_object, a_item, priced = a_priced] {
-				TraceLog::Line("menu", "Workbench mod box closed with nothing used, back to the box of spares");
+				Trace::Line("menu", "Workbench mod box closed with nothing used, back to the box of spares");
 				AskWhichSpare(*object, a_item, priced);
 			},
 			FIRST_MOD_ROW);

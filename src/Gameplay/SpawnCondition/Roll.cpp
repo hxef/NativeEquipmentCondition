@@ -10,6 +10,8 @@
 #include "Gameplay/SpawnCondition/Owners.h"
 #include "Gameplay/SpawnCondition/Trace.h"
 
+#include "hxef/Items.h"
+
 #include <cstdint>
 #include <format>
 #include <optional>
@@ -60,7 +62,7 @@ namespace SpawnCondition
 		const auto name = NameOf(*a_object, "unnamed item");
 		const auto id = a_object->formID;
 		const auto count = a_count;
-		const auto players = Players(a_list);
+		const auto players = hxef::Items::PlayersList(a_list);
 
 		// A trader's chest restocking, whose stock rolls in the trader's
 		// band, see Restock in SpawnCondition.h.
@@ -158,7 +160,7 @@ namespace SpawnCondition
 
 		// An essential character's weapons and armor arrive new, and the ones
 		// from their own record never wear, see Equipped::Issued.
-		if (const auto* essential = Essential(a_list)) {
+		if (const auto* essential = hxef::Items::EssentialHolder(a_list)) {
 			a_extra->SetHealthPerc(Condition::MAX_HEALTH);
 			Report(listed, "for an essential character", "{:<30s} [{:08X}] x{:<3d} starts at {:.4f}, for {:s} [{:08X}], who is essential",
 				name, id, count, Condition::MAX_HEALTH, NameOf(*essential, "unnamed character"), essential->formID);
@@ -194,7 +196,7 @@ namespace SpawnCondition
 
 		// Spelled out only where a trace file takes it, since a cell
 		// loading hands dozens of stacks through here.
-		if (TraceLog::IsOpen()) {
+		if (Trace::IsOpen()) {
 			Report(listed, "rolled", "{:<30s} [{:08X}] x{:<3d} starts at {:.4f}, {:s}{:s}{:s}",
 				name, id, count, rolled.health, stock ? Stocked(*restock, *stock) : Describe(origin), Shifted(aim, rolled),
 				rolled.upset ? ", ignored its band" : "");
@@ -202,9 +204,9 @@ namespace SpawnCondition
 			// Pip-Boy reads, see ItemCard/Hooks.cpp.
 			if (listed) {
 				const auto* legendary = a_extra->GetLegendaryMod();
-				TraceLog::Line("spawn", "  {:s} [{:08X}] rolled on extra data {:p}, {:s}", name, id,
+				Trace::Line("spawn", "  {:s} [{:08X}] rolled on extra data {:p}, {:s}", name, id,
 					static_cast<const void*>(a_extra),
-					legendary ? std::format("legendary {}", TraceLog::Who{ legendary }) : "no legendary");
+					legendary ? std::format("legendary {}", Trace::Who{ legendary }) : "no legendary");
 			}
 		}
 		return aim;
@@ -289,7 +291,7 @@ namespace SpawnCondition
 			// writes, for the player's inventory alone. The merge that comes
 			// with announcing keeps the copies apart, since stacks only merge
 			// when their conditions match.
-			const bool players = Players(&a_list);
+			const bool players = hxef::Items::PlayersList(&a_list);
 			const bool listed = players || Restocking(&a_list);
 			const auto owner = players ? a_list.owner : RE::ObjectRefHandle{};
 			Arrived    arrived{ a_extra };

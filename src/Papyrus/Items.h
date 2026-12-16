@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Core/Plugin.h"
-
 #include "Papyrus/Log.h"
+
+#include "hxef/Plugin.h"
 
 #include <cstdint>
 #include <functional>
@@ -126,10 +126,6 @@ namespace Papyrus
 	// digits, which tells MAX_HEALTH and UNROLLED apart, and a percent.
 	[[nodiscard]] std::string Shown(const Item& a_item);
 	[[nodiscard]] std::string Hex(const RE::TESForm* a_form);
-
-	// A form as NEC.papyrus.log names it, by its name and form ID: "Frag
-	// Grenade [000EEBED]".
-	[[nodiscard]] std::string FormName(const RE::TESForm& a_form);
 	[[nodiscard]] std::string ShownHealth(float a_health);
 
 	// Every stack of a_base in a_inv, for the trace line after a write, so a

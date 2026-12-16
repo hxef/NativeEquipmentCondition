@@ -4,7 +4,8 @@
 #include "Condition/Condition.h"
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
-#include "UI/Flash.h"
+
+#include "hxef/Flash.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -55,8 +56,8 @@ namespace ItemCard
 		// then.
 		void Trace(std::string_view a_site, const RE::BGSInventoryItem& a_item, std::string_view a_health, std::uint32_t a_tenths)
 		{
-			TraceLog::First("menu", "{:s} shows power armor {:s} [{:08X}] Health {:s} as CND {:s}%", a_site,
-				RE::TESFullName::GetFullName(*a_item.object), a_item.object->formID, a_health, Condition::CardText(a_tenths));
+			Trace::First("menu", "{:s} shows power armor {:s} Health {:s} as CND {:s}%", a_site,
+				Trace::Form{ a_item.object }, a_health, Condition::CardText(a_tenths));
 		}
 
 		// -------------------------------------------------------------------
@@ -67,8 +68,8 @@ namespace ItemCard
 		// a text.
 		bool IsHealthEntry(const Value& a_entry)
 		{
-			const auto text = Flash::Member(a_entry, "text"sv);
-			return text.IsString() && text.GetString() == HEALTH_TEXT && Flash::Member(a_entry, "value"sv).IsString();
+			const auto text = hxef::Flash::Member(a_entry, "text"sv);
+			return text.IsString() && text.GetString() == HEALTH_TEXT && hxef::Flash::Member(a_entry, "value"sv).IsString();
 		}
 
 		// -------------------------------------------------------------------
@@ -88,7 +89,7 @@ namespace ItemCard
 				return nullptr;
 			}
 			if (*reinterpret_cast<const std::uintptr_t*>(member) != Text::VTABLE[0].address()) {
-				TraceLog::First("menu", "{:s} has a card entry whose {:s} is not vanilla's kind of text, left as it is", a_site, a_name);
+				Trace::First("menu", "{:s} has a card entry whose {:s} is not vanilla's kind of text, left as it is", a_site, a_name);
 				return nullptr;
 			}
 			return static_cast<const Text*>(member);
@@ -119,14 +120,14 @@ namespace ItemCard
 				continue;
 			}
 			// Traced first, while vanilla's text is still there.
-			if (TraceLog::IsOpen()) {
-				Trace(a_site, a_item, Flash::Member(entry, "value"sv).GetString(), *tenths);
+			if (Trace::IsOpen()) {
+				Trace(a_site, a_item, hxef::Flash::Member(entry, "value"sv).GetString(), *tenths);
 			}
-			Flash::Set(entry, "text"sv, Value(CND_TEXT));
-			Flash::Set(entry, "value"sv, Value(Condition::CardValue(*tenths)));
-			Flash::Set(entry, "showAsPercent"sv, Value(true));
+			hxef::Flash::Set(entry, "text"sv, Value(CND_TEXT));
+			hxef::Flash::Set(entry, "value"sv, Value(Condition::CardValue(*tenths)));
+			hxef::Flash::Set(entry, "showAsPercent"sv, Value(true));
 			if (PrintsTenth()) {
-				Flash::Set(entry, "precision"sv, Value(std::uint32_t{ 1 }));
+				hxef::Flash::Set(entry, "precision"sv, Value(std::uint32_t{ 1 }));
 			}
 
 			// The card turns entries into rows from last to first, so the
@@ -166,7 +167,7 @@ namespace ItemCard
 			if (!shown) {
 				return;
 			}
-			if (TraceLog::IsOpen()) {
+			if (Trace::IsOpen()) {
 				Trace(a_site, a_item, std::string_view{ shown->m_value }, *tenths);
 			}
 

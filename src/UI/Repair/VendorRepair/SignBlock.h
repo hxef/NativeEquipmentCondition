@@ -1,9 +1,10 @@
 #pragma once
 
-#include "Core/Plugin.h"
 #include "UI/Repair/VendorRepair/SignLine.h"
 #include "UI/Repair/VendorRepair/Stock.h"
 #include "UI/Roles/TraderSide.h"
+
+#include "hxef/Plugin.h"
 
 #include <optional>
 #include <string_view>

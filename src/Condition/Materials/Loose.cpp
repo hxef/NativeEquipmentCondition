@@ -1,5 +1,7 @@
 #include "Condition/Materials/Loose.h"
 
+#include "hxef/Forms.h"
+
 #include <algorithm>
 #include <utility>
 
@@ -49,7 +51,7 @@ namespace Materials
 	std::uint32_t NullModKeyword()
 	{
 		const auto* keyword = NullMod();
-		return keyword ? keyword->GetFormID() : 0;
+		return hxef::Forms::IdOf(keyword);
 	}
 
 	// -----------------------------------------------------------------------

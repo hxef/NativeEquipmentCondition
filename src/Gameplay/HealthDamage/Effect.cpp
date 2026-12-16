@@ -1,10 +1,11 @@
 #include "Gameplay/HealthDamage/Hooks.h"
 
 #include "Condition/Equipped.h"
-#include "Core/CallPatch/CallPatch.h"
 #include "Core/TraceLog/TraceLog.h"
 #include "Gameplay/HealthDamage/Curve.h"
 #include "Gameplay/HealthDamage/Trace.h"
+
+#include "hxef/Patch/Patch.h"
 
 #include <atomic>
 #include <cstdint>
@@ -13,9 +14,9 @@ namespace HealthDamage
 {
 	namespace
 	{
-		using CallPatch::AE;
-		using CallPatch::CallSite;
-		using CallPatch::OG;
+		using hxef::Patch::AE;
+		using hxef::Patch::CallSite;
+		using hxef::Patch::OG;
 
 		// The call to MagicCaster::Cast that carries a weapon's object effects.
 		// Object effects are spells, the radiation a Radium Rifle applies to
@@ -27,7 +28,7 @@ namespace HealthDamage
 		// blow.
 		constexpr CallSite HIT_EFFECT_SITE{ AE{ 2226293, 0x0E4 }, OG{ 549963, 0x0EB }, "hit effect" };
 
-		CallPatch::Link<bool(RE::MagicCaster*, float, std::uint32_t*, RE::TESBoundObject*, bool, bool)> g_hitEffect;
+		hxef::Patch::Link<bool(RE::MagicCaster*, float, std::uint32_t*, RE::TESBoundObject*, bool, bool)> g_hitEffect;
 
 		// -------------------------------------------------------------------
 		// The object effect hooks
@@ -58,14 +59,14 @@ namespace HealthDamage
 			if (actor == RE::PlayerCharacter::GetSingleton()) {
 				static std::atomic<std::uint64_t> lastPlayer{ 0 };
 				if (!Repeats(lastPlayer, { health, mult }, effect->formID)) {
-					TraceLog::Line("effect", "{:s} [{:08X}]  health {:.6f}  x {:.4f}{:s}",
-						RE::TESFullName::GetFullName(*effect), effect->formID, health, mult, FloorTail{ floor });
+					Trace::Line("effect", "{:s}  health {:.6f}  x {:.4f}{:s}",
+						Trace::Form{ effect }, health, mult, FloorTail{ floor });
 				}
 			} else if (mult != 1.0F) {
 				static std::atomic<std::uint64_t> lastNpc{ 0 };
 				if (!Repeats(lastNpc, { health, mult }, NpcScope(*actor))) {
-					TraceLog::Npc::Line("effect", "{:s}  {:s} [{:08X}]  health {:.6f}  x {:.4f}{:s}", TraceLog::Who{ actor },
-						RE::TESFullName::GetFullName(*effect), effect->formID, health, mult, FloorTail{ floor });
+					Trace::Npc::Line("effect", "{:s}  {:s}  health {:.6f}  x {:.4f}{:s}", Trace::Who{ actor },
+						Trace::Form{ effect }, health, mult, FloorTail{ floor });
 				}
 			}
 
@@ -77,7 +78,7 @@ namespace HealthDamage
 	{
 		const auto& cast = RE::ID::MagicCaster::Cast;
 
-		if (!CallPatch::PatchCall(HIT_EFFECT_SITE, cast, reinterpret_cast<std::uintptr_t>(&HitEffectHk), g_hitEffect)) {
+		if (!hxef::Patch::PatchCall(HIT_EFFECT_SITE, cast, reinterpret_cast<std::uintptr_t>(&HitEffectHk), g_hitEffect)) {
 			REX::WARN("A worn weapon's object effects will keep landing at full strength.");
 		} else {
 			REX::INFO("A weapon's object effects land at the condition the weapon is in.");

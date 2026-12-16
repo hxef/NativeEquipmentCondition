@@ -2,17 +2,13 @@
 
 #include "Core/Settings/Settings.h"
 
-// The names and help lines of the HUD settings, the log level and the log
-// files count on the MCM page, see MenuLine in Text.h, and the HUD bar
-// sliders' Default sentence.
+// The names and help lines of the HUD settings on the MCM page, see MenuLine
+// in Text.h, and the HUD bar sliders' Default sentence. Log detail and Log
+// files kept are Hxef Core's rows.
 namespace Text
 {
 	namespace
 	{
-		// sLogLevel is the one setting that is no Live one, so its row names
-		// the key itself.
-		constexpr Settings::Named LOG_LEVEL{ "Log", "sLogLevel" };
-
 		constexpr MenuRow ROWS[]{
 			{ &Settings::fHudBarX, HUD_BAR_X_NAME, HUD_BAR_X_HELP },
 			{ &Settings::fHudBarY, HUD_BAR_Y_NAME, HUD_BAR_Y_HELP },
@@ -50,8 +46,6 @@ namespace Text
 			{ &Settings::bPenaltyMarkAsLine, PENALTY_MARK_LINE_NAME, PENALTY_MARK_LINE_HELP },
 			{ &Settings::fTraderSignX, TRADER_SIGN_X_NAME, TRADER_SIGN_X_HELP },
 			{ &Settings::fTraderSignY, TRADER_SIGN_Y_NAME, TRADER_SIGN_Y_HELP },
-			{ &LOG_LEVEL, LOG_LEVEL_NAME, LOG_LEVEL_HELP },
-			{ &Settings::iLogFiles, LOG_FILES_NAME, LOG_FILES_HELP },
 		};
 	}
 

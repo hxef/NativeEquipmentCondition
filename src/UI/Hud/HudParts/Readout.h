@@ -1,10 +1,10 @@
 #pragma once
 
-#include "Core/Plugin.h"
-
 #include "Condition/Condition.h"
 #include "Core/Settings/Settings.h"
-#include "UI/Flash.h"
+
+#include "hxef/Flash.h"
+#include "hxef/Plugin.h"
 
 #include <array>
 #include <cstdint>
@@ -80,10 +80,10 @@ namespace HudParts
 		// which. All 0 when the readout has no word.
 		struct LabelPlace
 		{
-			Flash::Box field;
-			Flash::Box letters;
-			bool       measured = false;
-			double     descent = 0.0;
+			hxef::Flash::Box field;
+			hxef::Flash::Box letters;
+			bool             measured = false;
+			double           descent = 0.0;
 		};
 		[[nodiscard]] LabelPlace LabelExtent(Value& a_readout);
 
@@ -109,23 +109,8 @@ namespace HudParts
 			bool operator==(const Size&) const = default;
 		};
 
-		// The least and the most a size setting counts for, as the MCM page's
-		// sliders allow.
-		inline constexpr double LEAST_SIZE = 0.5;
-		inline constexpr double MOST_SIZE = 3.0;
-
-		// a_value held from a_least to a_most, and 1 for a value that is no
-		// number.
-		[[nodiscard]] double Held(const Settings::Live<float>& a_value, double a_least, double a_most);
-
-		// The size a bar's 2 settings ask for now, each held from LEAST_SIZE
-		// to MOST_SIZE, and 1 for one that is no number.
+		// The size a bar's 2 settings ask for now, each held to its ends.
 		[[nodiscard]] Size SizeFrom(const Settings::Live<float>& a_length, const Settings::Live<float>& a_thickness);
-
-		// The least and the most fPenaltyMarkWidth counts for, as the MCM
-		// page's slider allows.
-		inline constexpr double MARK_LEAST = 0.5;
-		inline constexpr double MARK_MOST = 2.0;
 
 		// The mark where penalties start, as a bar draws it. A bar compares
 		// the mark it wants with the one it drew, so it redraws on a change.

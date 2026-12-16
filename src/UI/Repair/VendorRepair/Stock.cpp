@@ -2,12 +2,15 @@
 
 #include "Condition/ArmorWear/ArmorWear.h"
 #include "Condition/Condition.h"
+#include "Core/OtherSide.h"
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
 #include "Gameplay/ItemValue.h"
 #include "UI/Repair/VendorRepair/Restock.h"
 #include "UI/Repair/VendorRepair/TraderList.h"
 #include "UI/Repair/VendorRepair/VendorRepair.h"
+
+#include "hxef/Text.h"
 
 #include <algorithm>
 #include <cmath>
@@ -24,16 +27,8 @@ namespace VendorRepair
 		// The levels are 10 apart. See Repair.h.
 		constexpr std::uint32_t STEP = 10;
 
-		// The rows iTraderFullStock may ask for a full repair, as the MCM
-		// slider allows.
-		constexpr std::int32_t FEWEST_FULL_ROWS = 10;
-		constexpr std::int32_t MOST_FULL_ROWS = 30;
-
 		// How many more rows weapons need than armor and clothing.
 		constexpr std::size_t GUN_EXTRA_ROWS = 2;
-
-		// The most iTraderLeeway counts for, as the MCM slider allows.
-		constexpr std::int32_t MOST_LEEWAY = 20;
 
 		// The row under the highlight and which of the 2 sides it is in.
 		std::int32_t g_row = -1;
@@ -165,18 +160,7 @@ namespace VendorRepair
 				each.push_back(std::format("{:s} to {:d}%", Named(trade), ceiling));
 			}
 		}
-		if (each.empty()) {
-			return "nothing";
-		}
-
-		std::string out;
-		for (std::size_t i = 0; i < each.size(); i++) {
-			if (i > 0) {
-				out += i + 1 < each.size() ? ", " : " and ";
-			}
-			out += each[i];
-		}
-		return out;
+		return each.empty() ? "nothing" : hxef::Text::List(each, hxef::Text::Out::kLog);
 	}
 
 	Trade TradeOf(const RE::TESBoundObject& a_object)
@@ -240,10 +224,10 @@ namespace VendorRepair
 			a_trader.UpdateVendorFaction();
 		}
 		const auto notes = Listed(a_trader, measured, out);
-		if (TraceLog::IsOpen()) {
-			TraceLog::Line("menu", "{:s} for the trader list: {:s}", Trader(&a_trader), TraderList::Ids(a_trader));
+		if (Trace::IsOpen()) {
+			Trace::Line("menu", "{:s} for the trader list: {:s}", Trader(&a_trader), TraderList::Ids(a_trader));
 		}
-		TraceLog::Line("menu", "{:s} restocks {:d} rows of weapons, {:d} of ammunition, {:d} of grenades and mines, {:d} of armor, {:d} of power armor and {:d} of clothing out of {:d}{:s}, and repairs {:s}{:s}",
+		Trace::Line("menu", "{:s} restocks {:d} rows of weapons, {:d} of ammunition, {:d} of grenades and mines, {:d} of armor, {:d} of power armor and {:d} of clothing out of {:d}{:s}, and repairs {:s}{:s}",
 			Trader(&a_trader), Whole(weapons), Whole(rounds), Whole(thrown), Whole(armor), Whole(powerArmor), Whole(clothing),
 			Whole(rows), a_now, Repairs(out), notes);
 		return out;
@@ -251,12 +235,12 @@ namespace VendorRepair
 
 	std::size_t Leeway()
 	{
-		return static_cast<std::size_t>(std::clamp(Settings::iTraderLeeway.GetValue(), 0, MOST_LEEWAY));
+		return static_cast<std::size_t>(Settings::iTraderLeeway.Held());
 	}
 
 	std::size_t FullRows(Trade a_trade)
 	{
-		const auto rows = static_cast<std::size_t>(std::clamp(Settings::iTraderFullStock.GetValue(), FEWEST_FULL_ROWS, MOST_FULL_ROWS));
+		const auto rows = static_cast<std::size_t>(Settings::iTraderFullStock.Held());
 		return a_trade == Trade::kWeapons ? rows + GUN_EXTRA_ROWS : rows;
 	}
 
@@ -391,9 +375,7 @@ namespace VendorRepair
 
 	RE::BarterMenu* OpenBarter()
 	{
-		const auto* ui = RE::UI::GetSingleton();
-		const auto  menu = ui ? ui->GetMenu<RE::BarterMenu>() : nullptr;
-		return menu.get();
+		return OtherSide::Barter().get();
 	}
 
 	std::string Trader(RE::BarterMenu* a_menu)

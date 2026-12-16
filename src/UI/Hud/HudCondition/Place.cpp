@@ -2,7 +2,8 @@
 
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
-#include "UI/Flash.h"
+
+#include "hxef/Flash.h"
 
 #include <algorithm>
 #include <array>
@@ -15,7 +16,7 @@ namespace HudCondition
 {
 	namespace
 	{
-		using Flash::Point;
+		using hxef::Flash::Point;
 		using Scaleform::GFx::Value;
 
 		// A hold under a 100th of a HUD unit counts as none, so a spot
@@ -61,7 +62,7 @@ namespace HudCondition
 
 		// The staging of a box from its corners as Place stages them: top
 		// left, top right, bottom left, bottom right.
-		[[nodiscard]] std::optional<Staging> StagingOf(const Flash::Box& a_box, const std::array<Point, 4>& a_staged)
+		[[nodiscard]] std::optional<Staging> StagingOf(const hxef::Flash::Box& a_box, const std::array<Point, 4>& a_staged)
 		{
 			const auto wide = a_box.right - a_box.left;
 			const auto high = a_box.bottom - a_box.top;
@@ -78,7 +79,7 @@ namespace HudCondition
 		// each from the readout's units to the parent's. Nothing when the
 		// movie refuses a point.
 		template <class ToParent>
-		[[nodiscard]] std::optional<std::array<Point, 4>> Staged(Scaleform::GFx::Movie& a_movie, Value& a_meters, const Flash::Box& a_box, ToParent a_toParent)
+		[[nodiscard]] std::optional<std::array<Point, 4>> Staged(Scaleform::GFx::Movie& a_movie, Value& a_meters, const hxef::Flash::Box& a_box, ToParent a_toParent)
 		{
 			const std::array corners{ Point{ a_box.left, a_box.top }, Point{ a_box.right, a_box.top }, Point{ a_box.left, a_box.bottom }, Point{ a_box.right, a_box.bottom } };
 			std::array<Point, 4> staged{};
@@ -93,11 +94,11 @@ namespace HudCondition
 		}
 
 		// The box around 4 points, so a turned box is held whole.
-		[[nodiscard]] Flash::Box Around(const std::array<Point, 4>& a_points)
+		[[nodiscard]] hxef::Flash::Box Around(const std::array<Point, 4>& a_points)
 		{
-			Flash::Box box{ a_points[0].x, a_points[0].y, a_points[0].x, a_points[0].y };
+			hxef::Flash::Box box{ a_points[0].x, a_points[0].y, a_points[0].x, a_points[0].y };
 			for (const auto& point : a_points) {
-				box = box.With(Flash::Box{ point.x, point.y, point.x, point.y });
+				box = box.With(hxef::Flash::Box{ point.x, point.y, point.x, point.y });
 			}
 			return box;
 		}
@@ -112,7 +113,7 @@ namespace HudCondition
 			bool  held = false;
 		};
 
-		[[nodiscard]] Move MoveFor(const Shift& a_shift, const Flash::Box& a_box, const Flash::Box& a_frame)
+		[[nodiscard]] Move MoveFor(const Shift& a_shift, const hxef::Flash::Box& a_box, const hxef::Flash::Box& a_frame)
 		{
 			// The stage's y runs down, so the shift's y is taken off.
 			const Point want{ a_shift.x, -a_shift.y };
@@ -121,13 +122,13 @@ namespace HudCondition
 		}
 	}
 
-	Flash::Box Staging::Holding(const Flash::Box& a_box) const
+	hxef::Flash::Box Staging::Holding(const hxef::Flash::Box& a_box) const
 	{
-		std::optional<Flash::Box> held;
+		std::optional<hxef::Flash::Box> held;
 		for (const auto& corner : { Point{ a_box.left, a_box.top }, Point{ a_box.right, a_box.top }, Point{ a_box.left, a_box.bottom }, Point{ a_box.right, a_box.bottom } }) {
 			const auto x = origin.x + (across.x * corner.x) + (down.x * corner.y);
 			const auto y = origin.y + (across.y * corner.x) + (down.y * corner.y);
-			const Flash::Box dot{ x, y, x, y };
+			const hxef::Flash::Box dot{ x, y, x, y };
 			held = held ? held->With(dot) : dot;
 		}
 		return *held;
@@ -171,8 +172,8 @@ namespace HudCondition
 
 	Transform TransformOf(const Value& a_clip)
 	{
-		return Transform{ Flash::Number(a_clip, "x"sv), Flash::Number(a_clip, "y"sv),
-			Flash::Number(a_clip, "scaleX"sv), Flash::Number(a_clip, "scaleY"sv), Flash::Number(a_clip, "rotation"sv) };
+		return Transform{ hxef::Flash::Number(a_clip, "x"sv), hxef::Flash::Number(a_clip, "y"sv),
+			hxef::Flash::Number(a_clip, "scaleX"sv), hxef::Flash::Number(a_clip, "scaleY"sv), hxef::Flash::Number(a_clip, "rotation"sv) };
 	}
 
 	Parents ParentsOf(const Value& a_meters)
@@ -190,7 +191,7 @@ namespace HudCondition
 		return parents;
 	}
 
-	std::optional<Placed> Place(Scaleform::GFx::Movie& a_movie, Value& a_meters, const Basis& a_basis, const Roles::Hud::Line& a_spot, const Flash::Box& a_filled)
+	std::optional<Placed> Place(Scaleform::GFx::Movie& a_movie, Value& a_meters, const Basis& a_basis, const Roles::Hud::Line& a_spot, const hxef::Flash::Box& a_filled)
 	{
 		const auto& counter = a_basis.counter;
 		const auto& shift = a_basis.shift;
@@ -224,7 +225,7 @@ namespace HudCondition
 		return placed;
 	}
 
-	std::optional<Placed> PlaceAlone(Scaleform::GFx::Movie& a_movie, Value& a_meters, const Basis& a_basis, const Flash::Box& a_filled)
+	std::optional<Placed> PlaceAlone(Scaleform::GFx::Movie& a_movie, Value& a_meters, const Basis& a_basis, const hxef::Flash::Box& a_filled)
 	{
 		const auto& frame = a_basis.frame;
 
@@ -268,7 +269,7 @@ namespace HudCondition
 	// -------------------------------------------------------------------
 
 	void Keep(const Placed& a_placed, const Spot& a_spot, const HudParts::Readout::Size& a_size, const HudParts::Readout::LabelPlace& a_label,
-		const Flash::Box& a_frame, bool a_number)
+		const hxef::Flash::Box& a_frame, bool a_number)
 	{
 		const Measure now{ a_placed.box, a_frame };
 		const auto    whole = Whole(now);
@@ -280,8 +281,7 @@ namespace HudCondition
 			g_told = whole;
 		}
 		if (tell) {
-			TraceLog::Line("menu", "HUD CND bar and word fill {:.1f},{:.1f} to {:.1f},{:.1f} on their spot, the screen showing {:.1f},{:.1f} to {:.1f},{:.1f} of the HUD",
-				now.box.left, now.box.top, now.box.right, now.box.bottom, now.frame.left, now.frame.top, now.frame.right, now.frame.bottom);
+			Trace::Line("menu", "HUD CND bar and word fill {:s} on their spot, the screen showing {:s} of the HUD", Roles::BoxSaid(now.box), Roles::BoxSaid(now.frame));
 		}
 	}
 
@@ -324,6 +324,6 @@ namespace HudCondition
 
 		// A bar that stands alone keeps its top left corner, see PlaceAlone.
 		const auto& corner = kept->measure.box;
-		return Measure{ Flash::Box{ corner.left, corner.top, corner.left + (box.right - box.left), corner.top + (box.bottom - box.top) }, kept->measure.frame };
+		return Measure{ hxef::Flash::Box{ corner.left, corner.top, corner.left + (box.right - box.left), corner.top + (box.bottom - box.top) }, kept->measure.frame };
 	}
 }

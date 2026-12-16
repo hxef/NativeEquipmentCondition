@@ -4,10 +4,9 @@
 
 #include <optional>
 #include <string>
-#include <vector>
 
-// The bench's confirmation box, as NEC grows it, the background and the button
-// list of the vanilla message box, and the barter screen's quantity box.
+// The bench's confirmation box, as NEC grows it, and the barter screen's
+// quantity box.
 namespace Roles::Boxes
 {
 	// The parts of the box, the engine's confirmObj, that a growth moves.
@@ -40,26 +39,6 @@ namespace Roles::Boxes
 	// height from its top, whichever movie draws the bar. Nothing while no bar
 	// is on screen, and 1 trace line says why.
 	[[nodiscard]] std::optional<double> BenchBarTop();
-
-	// The message box's background clip, at vanilla's place, or a value that
-	// is not a display object.
-	[[nodiscard]] Value MessageBackground(RE::MessageBoxMenu& a_menu);
-
-	// The message box's list of buttons, at vanilla's place, or a value that
-	// is not a display object.
-	[[nodiscard]] Value MessageList(RE::MessageBoxMenu& a_menu);
-
-	// A row's text field as the message box draws it.
-	struct RowField
-	{
-		double width = 0.0;
-		double textWidth = 0.0;
-		double lines = 0.0;
-	};
-
-	// The text field of each row in the message box's list of buttons, all
-	// those at the depth where the first is found, or none.
-	[[nodiscard]] std::vector<RowField> MessageRows(RE::MessageBoxMenu& a_menu);
 
 	// Whether a_menu's quantity box is open. A movie with no quantity box at
 	// vanilla's place reads as closed.

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 // The bench's item list and its mod slots, as an item too worn to modify
 // needs them: listed even where no mod fits it, faded, and given no slots,

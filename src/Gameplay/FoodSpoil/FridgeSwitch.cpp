@@ -8,6 +8,8 @@
 #include "Gameplay/FoodSpoil/Stamp.h"
 #include "Gameplay/SpawnCondition/SpawnCondition.h"
 
+#include "hxef/Events.h"
+
 #include <chrono>
 #include <cstdint>
 #include <optional>
@@ -288,8 +290,8 @@ namespace FoodSpoil
 		case Mark::kOn:
 			return true;
 		case Mark::kUnread:
-			TraceLog::Line("food", "{:s} [{:08X}] its fridge mark could not be read in {:d} ms, the list answers",
-				RE::TESFullName::GetFullName(*base), a_ref->formID, MARK_WAIT.count());
+			Trace::Line("food", "{:s} its fridge mark could not be read in {:d} ms, the list answers",
+				Trace::Form{ a_ref, hxef::Forms::RefName::kBase }, MARK_WAIT.count());
 			[[fallthrough]];
 		default:
 			return IsFridge(*base);
@@ -333,11 +335,10 @@ namespace FoodSpoil
 		// Every lock is gone. Food whose time had already run out turns
 		// spoiled as a menu would turn it, with its event.
 		const auto* mark = done.mark == Mark::kOn ? "on" : (done.mark == Mark::kOff ? "off" : "none");
-		TraceLog::Line("food", "{:s} [{:08X}] switched {:s} with {:d} stacks restamped, its mark now {:s}, today is {:.3f}",
-			RE::TESFullName::GetFullName(*base), a_fridge.formID, a_on ? "on" : "off", done.stacks, mark, *today);
-		const auto* tasks = done.ranOut ? F4SE::GetTaskInterface() : nullptr;
-		if (tasks) {
-			tasks->AddTask([handle = a_fridge.GetHandle()] {
+		Trace::Line("food", "{:s} switched {:s} with {:d} stacks restamped, its mark now {:s}, today is {:.3f}",
+			Trace::Form{ &a_fridge, hxef::Forms::RefName::kBase }, a_on ? "on" : "off", done.stacks, mark, *today);
+		if (done.ranOut) {
+			hxef::Events::Later([handle = a_fridge.GetHandle()] {
 				const auto ref = handle.get();
 				const auto today = Today();
 				if (!ref || !today || !Settings::NecOn() || !Settings::bFoodSpoils.GetValue()) {

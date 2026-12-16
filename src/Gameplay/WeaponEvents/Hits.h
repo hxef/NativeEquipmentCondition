@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 // The hit sink, and what a blow was. Private to this folder.
 namespace WeaponEvents

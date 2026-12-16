@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -57,7 +57,7 @@ namespace RepairPrompt
 	// Puts a box headed REPAIR up with a_over, or nothing, over a_question,
 	// over a_rows in their order and the cancel button after them. a_chosen is
 	// handed the row's number, from the task queue like a_cancelled. The
-	// highlight starts on row a_start, or on none for MessageBox::NO_ROW.
+	// highlight starts on row a_start, or on none for hxef::Box::NO_ROW.
 	void AskRows(std::string_view a_over, std::string_view a_question, std::vector<std::string> a_rows,
 		std::function<void(std::size_t)> a_chosen, std::function<void()> a_cancelled = {}, std::uint32_t a_start = 0);
 }

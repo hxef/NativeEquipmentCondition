@@ -1,9 +1,9 @@
 #pragma once
 
-#include "Core/Plugin.h"
-
 #include "Gameplay/SpawnCondition/Band.h"
 #include "Gameplay/SpawnCondition/Guards.h"
+
+#include "hxef/Plugin.h"
 
 #include <optional>
 

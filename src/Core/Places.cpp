@@ -1,10 +1,13 @@
+#include "Core/PieceRows.h"
 #include "Core/Pieces.h"
 
-#include <algorithm>
-#include <array>
+#include "hxef/Parts.h"
+#include "hxef/Patch/Patch.h"
+#include "hxef/Vanilla.h"
+
 #include <cstddef>
-#include <cstdint>
-#include <iterator>
+#include <optional>
+#include <span>
 #include <string_view>
 
 // Which pieces each place is. A place that only feeds the trace logs has no
@@ -17,24 +20,20 @@ namespace
 	// Every place
 	// -------------------------------------------------------------------
 
-	// When a place's pieces count as off with it.
-	enum class Counts : std::uint8_t
+	// Whether a trader can restock at every build of the barter screen,
+	// which only iDaysToRespawnVendor below 1 allows. It is 2 in Fallout4.esm.
+	// Read at every call, since a mod can change it, and counted as no until
+	// every file has loaded.
+	bool RestocksAnyDay()
 	{
-		kAlways,
-		kRestockAnyDay,  // only while a trader can restock at every build of the barter screen, see RestocksAnyDay
-	};
-
-	struct PlaceRow
-	{
-		std::string_view     what;
-		std::array<Piece, 2> pieces{};  // kNone fills the rest
-		Counts               counts = Counts::kAlways;
-	};
+		const auto days = hxef::g_dataHandler ? hxef::Vanilla::GameInt("iDaysToRespawnVendor"sv) : std::nullopt;
+		return days && *days < 1;
+	}
 
 	// Every place by the name its patch call gives it, in Features.cpp's
 	// order, with each piece a player sees go off while another mod has the
 	// place.
-	constexpr PlaceRow PLACES[]{
+	constexpr hxef::PlaceRow PLACES[]{
 		// CraftingPerks
 		{ "perk chart", { kPerksChart } },
 		{ "Pip-Boy perks page", { kPerksPipboy } },
@@ -237,8 +236,8 @@ namespace
 		// chest. A trade and an investment build the screen again with the
 		// game paused, so what was due has already restocked.
 		{ "barter screen opens", { kStockMerchant, kStockLinked } },
-		{ "barter trade", { kStockMerchant, kStockLinked }, Counts::kRestockAnyDay },
-		{ "barter investment", { kStockMerchant, kStockLinked }, Counts::kRestockAnyDay },
+		{ "barter trade", { kStockMerchant, kStockLinked }, RestocksAnyDay },
+		{ "barter investment", { kStockMerchant, kStockLinked }, RestocksAnyDay },
 		{ "merchant container restock", { kStockMerchant } },
 		{ "linked chest restock", { kStockLinked } },
 		// InspectPrice
@@ -253,44 +252,56 @@ namespace
 	// The checks
 	// -------------------------------------------------------------------
 
-	// Every place once, with no piece or with pieces of a part, kNone only
+	// Every place once, with no piece or with pieces of a part, NO_PIECE only
 	// filling the end and no piece twice.
-	consteval bool PlacesOnce()
-	{
-		for (std::size_t i = 0; i < std::size(PLACES); i++) {
-			const auto& pieces = PLACES[i].pieces;
-			if (std::ranges::any_of(pieces, Untakeable) || (pieces[0] == kNone && pieces[1] != kNone) ||
-				(pieces[1] != kNone && pieces[1] == pieces[0])) {
-				return false;
-			}
-			for (std::size_t j = 0; j < i; j++) {
-				if (PLACES[j].what == PLACES[i].what) {
-					return false;
-				}
-			}
-		}
-		return true;
-	}
-	static_assert(PlacesOnce());
-
-	// Whether a trader can restock at every build of the barter screen,
-	// which only iDaysToRespawnVendor below 1 allows. It is 2 in Fallout4.esm.
-	// Read at every call, since a mod can change it, and counted as no until
-	// every file has loaded.
-	bool RestocksAnyDay()
-	{
-		auto*       settings = g_dataHandler ? RE::GameSettingCollection::GetSingleton() : nullptr;
-		const auto* days = settings ? settings->GetSetting("iDaysToRespawnVendor"sv) : nullptr;
-		return days && days->GetType() == RE::Setting::SETTING_TYPE::kInt && days->GetInt() < 1;
-	}
+	static_assert(hxef::PlacesOnce(PLACES, PIECES));
 }
 
-std::span<const Piece> PiecesAt(std::string_view a_what)
+// -------------------------------------------------------------------
+// The places for Hxef Core
+// -------------------------------------------------------------------
+
+namespace
 {
-	const auto it = std::ranges::find(PLACES, a_what, &PlaceRow::what);
-	if (it == std::end(PLACES) || (it->counts == Counts::kRestockAnyDay && !RestocksAnyDay())) {
-		return {};
-	}
-	const auto count = std::ranges::find(it->pieces, Piece::kNone) - it->pieces.begin();
-	return { it->pieces.data(), static_cast<std::size_t>(count) };
+	// The 3 menus whose opens and closes a recheck counts, and the places
+	// every open of their menu calls, read off the game. The message that
+	// opens the barter screen comes to barter messages and rebuilds both
+	// lists through barter list. A workbench's first frame fills its item
+	// list through bench item list, which hands the rows to Flash at item
+	// list refresh, and so does the Pip-Boy's inspect screen, the same menu.
+	// The message that opens the box comes to confirm box messages. Barter
+	// screen opens is not here, as the trader's stock needs Trader repairs
+	// and Worn loot, which a wait cannot hold off.
+	constexpr std::size_t BARTER = 0;
+	constexpr std::size_t WORKBENCH = 1;
+	constexpr std::size_t BOX = 2;
+
+	constexpr hxef::Patch::WaitMenu WAIT_MENUS[]{
+		{ RE::BarterMenu::MENU_NAME, "barter screen"sv },
+		{ RE::ExamineMenu::MENU_NAME, "workbench or inspect screen"sv },
+		{ RE::ExamineConfirmMenu::MENU_NAME, "confirmation box"sv },
+	};
+
+	constexpr hxef::Patch::WaitPlace WAIT_PLACES[]{
+		{ "barter messages"sv, BARTER },
+		{ "barter list"sv, BARTER },
+		{ "bench item list"sv, WORKBENCH },
+		{ "item list refresh"sv, WORKBENCH },
+		{ "confirm box messages"sv, BOX },
+	};
+}
+
+std::span<const hxef::Piece> hxef::PiecesAt(std::string_view a_what)
+{
+	return PiecesIn(PLACES, a_what);
+}
+
+std::span<const hxef::Patch::WaitMenu> hxef::Patch::WaitMenus()
+{
+	return WAIT_MENUS;
+}
+
+std::span<const hxef::Patch::WaitPlace> hxef::Patch::WaitPlaces()
+{
+	return WAIT_PLACES;
 }

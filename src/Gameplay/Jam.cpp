@@ -2,11 +2,15 @@
 
 #include "Condition/Condition.h"
 #include "Condition/Equipped.h"
-#include "Core/CallPatch/CallPatch.h"
+#include "Core/Parts.h"
 #include "Core/ScriptEvents.h"
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
 #include "Gameplay/WeaponEvents/WeaponEvents.h"
+
+#include "hxef/Hud.h"
+#include "hxef/Patch/Patch.h"
+#include "hxef/Vanilla.h"
 
 #include <algorithm>
 #include <atomic>
@@ -32,14 +36,6 @@ namespace Jam
 		// -------------------------------------------------------------------
 		// The chance
 		// -------------------------------------------------------------------
-
-		// A setting as a share from 0 to 1, a value past an end counting as
-		// that end.
-		float Clamped(const Settings::Live<float>& a_setting)
-		{
-			const auto value = a_setting.GetValue();
-			return value > 0.0F ? std::min(value, 1.0F) : 0.0F;
-		}
 
 		// The chance that the next shot jams, for a magazine of a_capacity that
 		// jams with a_perMagazine somewhere in it, with a_loaded left. Each
@@ -128,11 +124,11 @@ namespace Jam
 			}
 
 			// Throttled, so the message does not stack up in the corner.
-			RE::SendHUDMessage::ShowHUDMessage(g_message.c_str(), nullptr, true, false);
+			hxef::Hud::Line(g_message, { .warning = false });
 
 			// What the next reload starts from.
-			if (TraceLog::IsOpen()) {
-				TraceLog::Line("jam", "the magazine holds {:d} after the jam", a_actor.GetCurrentAmmoCount(a_index));
+			if (Trace::IsOpen()) {
+				Trace::Line("jam", "the magazine holds {:d} after the jam", a_actor.GetCurrentAmmoCount(a_index));
 			}
 
 			ScriptEvents::Jammed(a_actor, a_weapon);
@@ -172,10 +168,10 @@ namespace Jam
 			// Only the reload that puts the first round in rolls. A Laser
 			// Musket finishes a reload per charge cranked in.
 			const auto loaded = LoadedRounds(a_player, a_equipIndex);
-			TraceLog::Begin("RELOAD", "{:s} [{:08X}] from {:d} to {:d} loaded", RE::TESFullName::GetFullName(weapon), weapon.formID,
+			Trace::Begin("RELOAD", "{:s} from {:d} to {:d} loaded", Trace::Form{ &weapon },
 				a_loadedBefore, loaded);
 			if (a_loadedBefore != 0 || loaded == 0) {
-				TraceLog::Line("jam", "no roll, only a reload that loads an empty gun rolls");
+				Trace::Line("jam", "no roll, only a reload that loads an empty gun rolls");
 				return;
 			}
 
@@ -183,14 +179,14 @@ namespace Jam
 			// reload jams, and this keeps such guns firing at all.
 			const RE::TESObjectWEAP* retry = &weapon;
 			if (g_retryLoads.compare_exchange_strong(retry, nullptr)) {
-				TraceLog::Line("jam", "clear, the reload after a jam always loads");
+				Trace::Line("jam", "clear, the reload after a jam always loads");
 				return;
 			}
 
 			// A gun that does not wear has no condition to jam from.
 			const auto health = Equipped::WeaponHealth(&a_player, &weapon);
 			if (health < 0.0F) {
-				TraceLog::Line("jam", "clear, it does not wear");
+				Trace::Line("jam", "clear, it does not wear");
 				return;
 			}
 
@@ -198,12 +194,12 @@ namespace Jam
 			// reload's.
 			const auto perMagazine = ChancePerMagazine(health);
 			if (perMagazine <= 0.0F) {
-				TraceLog::Line("jam", "clear, no chance at condition {:.3f}", health);
+				Trace::Line("jam", "clear, no chance at condition {:.3f}", health);
 				return;
 			}
 			const bool jammed = RollChance(perMagazine);
 
-			TraceLog::Line("jam", "{:s} at {:.2f}% on the reload, condition {:.3f}", jammed ? "JAMMED" : "clear", perMagazine * 100.0, health);
+			Trace::Line("jam", "{:s} at {:.2f}% on the reload, condition {:.3f}", jammed ? "JAMMED" : "clear", perMagazine * 100.0, health);
 			if (jammed) {
 				g_retryLoads = &weapon;
 				JamGun(a_player, weapon, RE::BGSEquipIndex{ a_equipIndex }, stats);
@@ -213,13 +209,13 @@ namespace Jam
 		// The one call to Actor::ReloadWeapon inside
 		// ReloadCompleteHandler::Handle, the function the reloadComplete
 		// animation event runs, through the actor's vtable slot 0xEF.
-		constexpr CallPatch::CallSite RELOAD_SITE{ CallPatch::AE{ 2235362, 0xAE }, CallPatch::OG{ 601919, 0xA5 }, "reload" };
-		constexpr CallPatch::Slot     RELOAD_WEAPON_SLOT{ 0xEF, 0xEF };
+		constexpr hxef::Patch::CallSite RELOAD_SITE{ hxef::Patch::AE{ 2235362, 0xAE }, hxef::Patch::OG{ 601919, 0xA5 }, "reload" };
+		constexpr hxef::Patch::Slot     RELOAD_WEAPON_SLOT{ 0xEF, 0xEF };
 
 		// Set when NEC runs on top of a mod's hook at this vtable call, so the
 		// reload goes on to that mod. Empty for the vanilla reload, which the
 		// hook reaches through the actor's table itself.
-		CallPatch::Link<bool(RE::Actor*, const RE::BGSObjectInstanceT<RE::TESObjectWEAP>&, std::uint32_t)> g_reloadLink;
+		hxef::Patch::Link<bool(RE::Actor*, const RE::BGSObjectInstanceT<RE::TESObjectWEAP>&, std::uint32_t)> g_reloadLink;
 
 		// Stands in for the actor's ReloadWeapon when the reloadComplete
 		// animation event finishes a reload. A gun that fires once per reload
@@ -252,7 +248,7 @@ namespace Jam
 
 	void Install()
 	{
-		if (CallPatch::PatchVirtualCall(RELOAD_SITE, RELOAD_WEAPON_SLOT, reinterpret_cast<std::uintptr_t>(&ReloadHk), g_reloadLink, Part::kReloadJam)) {
+		if (hxef::Patch::PatchVirtualCall(RELOAD_SITE, RELOAD_WEAPON_SLOT, reinterpret_cast<std::uintptr_t>(&ReloadHk), g_reloadLink, Part::kReloadJam)) {
 			REX::INFO("Guns that fire once per reload can jam as the reload finishes.");
 		} else {
 			REX::WARN("Guns that fire once per reload will not jam.");
@@ -267,7 +263,7 @@ namespace Jam
 	void Load()
 	{
 		// Read as game data loads, so a shot never waits on the strings file.
-		const auto* master = g_dataHandler ? g_dataHandler->LookupModByName("Fallout4.esm") : nullptr;
+		const auto* master = hxef::g_dataHandler ? hxef::g_dataHandler->LookupModByName(hxef::Vanilla::MASTER) : nullptr;
 		if (master) {
 			RE::BSFixedStringCS text;
 			RE::BGSLocalizedStringIL::LookupByID(text, master, JAMMED_TEXT_ID);
@@ -313,7 +309,7 @@ namespace Jam
 		}
 
 		if (a_health < 0.0F) {
-			TraceLog::Line("jam", "clear, it does not wear");
+			Trace::Line("jam", "clear, it does not wear");
 			return false;
 		}
 
@@ -321,7 +317,7 @@ namespace Jam
 		// would look like one the roll never reached.
 		const auto perMagazine = ChancePerMagazine(a_health);
 		if (perMagazine <= 0.0F) {
-			TraceLog::Line("jam", "clear, no chance at condition {:.3f}", a_health);
+			Trace::Line("jam", "clear, no chance at condition {:.3f}", a_health);
 			return false;
 		}
 		const auto capacity = static_cast<std::uint32_t>(stats.ammoCapacity);
@@ -330,7 +326,7 @@ namespace Jam
 
 		// Every roll goes to the trace log, so the chance can be watched
 		// climbing as a magazine empties.
-		TraceLog::Line("jam", "{:s} at {:.2f}% with {:d} of {:d} loaded, {:.2f} a magazine at condition {:.3f}",
+		Trace::Line("jam", "{:s} at {:.2f}% with {:d} of {:d} loaded, {:.2f} a magazine at condition {:.3f}",
 			jammed ? "JAMMED" : "clear", perShot * 100.0, loaded, capacity, perMagazine, a_health);
 		if (jammed) {
 			JamGun(a_player, weapon, index, stats);
@@ -340,17 +336,17 @@ namespace Jam
 
 	bool Jams()
 	{
-		return Clamped(Settings::fJamChance) > 0.0F && Clamped(Settings::fJamStart) > 0.0F;
+		return Settings::fJamChance.Held() > 0.0F && Settings::fJamStart.Held() > 0.0F;
 	}
 
 	float ChancePerMagazine(float a_health)
 	{
 		// The division runs only for a health below the start, so the start
 		// is above 0 there.
-		const auto start = Clamped(Settings::fJamStart);
+		const auto start = Settings::fJamStart.Held();
 		if (a_health >= start) {
 			return 0.0F;
 		}
-		return std::clamp(Clamped(Settings::fJamChance) * (1.0F - (a_health / start)), 0.0F, 1.0F);
+		return std::clamp(Settings::fJamChance.Held() * (1.0F - (a_health / start)), 0.0F, 1.0F);
 	}
 }

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 // Every line of a perk's description on the level up perk chart. The chart's
 // description field is 2 lines high and never shrinks its letters, so on its

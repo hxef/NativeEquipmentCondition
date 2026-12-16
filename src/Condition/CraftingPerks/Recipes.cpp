@@ -60,11 +60,11 @@ namespace CraftingPerks
 	Slots SlotsOffered()
 	{
 		Slots slots;
-		if (!g_dataHandler) {
+		if (!hxef::g_dataHandler) {
 			return slots;
 		}
 
-		for (const auto* weapon : g_dataHandler->GetFormArray<RE::TESObjectWEAP>()) {
+		for (const auto* weapon : hxef::g_dataHandler->GetFormArray<RE::TESObjectWEAP>()) {
 			if (!weapon || !Condition::KindWearsOut(*weapon)) {
 				continue;
 			}
@@ -78,7 +78,7 @@ namespace CraftingPerks
 				}
 			}
 		}
-		for (const auto* armor : g_dataHandler->GetFormArray<RE::TESObjectARMO>()) {
+		for (const auto* armor : hxef::g_dataHandler->GetFormArray<RE::TESObjectARMO>()) {
 			if (!armor || !Condition::KindWearsOut(*armor)) {
 				continue;
 			}

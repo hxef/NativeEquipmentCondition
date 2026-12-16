@@ -1,6 +1,7 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
+#include "hxef/Settings.h"
 
 #include <array>
 #include <atomic>
@@ -24,56 +25,21 @@
 // used, never copy it out. Every bool, float and whole number is a Live one,
 // so the MCM page can change it while game threads read it. The page also keeps
 // the change in NEC_custom.ini, or in the picked preset's file for a gameplay
-// setting, see UI/Mcm/Mcm.h and Core/Presets/Presets.h.
+// setting, see hxef/Mcm.h and hxef/Presets.h.
 //
 // A setting added here, in Features.h, Tuning.h or Hud.h is added
-// to publish/NEC.ini too, with a line saying what it does, and to EVERY_SWITCH
-// or NUMBERS in Line.cpp in NEC.ini's order. A setting left out of
-// those is missing from the Settings line, and neither the MCM page nor a
-// script can read or change it. A switch or CND stepper on a row of
-// Features.cpp goes in GATES too, and any other switch gets its place on the
-// Settings line in ReportLine.
+// to publish/NEC.ini too, with a line saying what it does, and to
+// EVERY_SETTING in Line.cpp in NEC.ini's order. A setting left out of it is
+// missing from the Settings line, and neither the MCM page nor a script can
+// read or change it. A switch or CND stepper on a row of Features.cpp goes in
+// GATES too.
 namespace Settings
 {
-	// Where a setting sits in NEC.ini, which is also its id on the MCM page.
-	struct Named
-	{
-		std::string_view section;
-		std::string_view key;
-	};
-
-	// A setting the MCM page can change while game threads read it. Every
-	// read and write goes through std::atomic_ref, so a hook reads the old
-	// value or the new one and never half of each.
-	template <class T>
-	class Live : public REX::TIniSetting<T>, public Named
-	{
-	public:
-		Live(std::string_view a_section, std::string_view a_key, T a_default) :
-			REX::TIniSetting<T>(a_section, a_key, a_default), Named{ a_section, a_key }
-		{}
-
-		[[nodiscard]] T GetValue() const
-		{
-			return std::atomic_ref{ const_cast<T&>(this->m_value) }.load(std::memory_order_relaxed);
-		}
-
-		void SetValue(T a_value) { std::atomic_ref{ this->m_value }.store(a_value, std::memory_order_relaxed); }
-
-		// NEC.ini's pass keeps its value as the default only. The pass after
-		// it sees both files, so the value is set once, see Load in
-		// Settings.cpp.
-		void Load(void* a_data, bool a_isBase) override
-		{
-			if (a_isBase) {
-				REX::Impl::IniSettingLoad<T>(a_data, section, key, this->m_valueDefault, this->m_valueDefault);
-				return;
-			}
-			T value{};
-			REX::Impl::IniSettingLoad<T>(a_data, section, key, value, this->m_valueDefault);
-			SetValue(value);
-		}
-	};
+	// Where a setting sits in NEC.ini, which is also its id on the MCM page,
+	// and a setting the MCM page can change while game threads read it, see
+	// hxef/Settings.h.
+	using hxef::Settings::Named;
+	using hxef::Settings::Live;
 }
 
 // Cnd, CndStep and Gate. Features.h and Hud.h make the CND steppers.
@@ -81,85 +47,32 @@ namespace Settings
 
 namespace Settings
 {
-	// Reads both files, once as the game starts, then the picked preset, see
-	// Presets::Load. Runs before the log opens, so Report says what was read
-	// afterwards.
-	void Load();
-
-	// Logs which files were read and a sLogLevel that is no level, then the
-	// Settings line. Once, as the log opens.
-	void Report();
-
-	// Logs the Settings line, every setting as it stands on one line, then
-	// the lines of what is left to other mods, what NEC shares with them and
-	// what that leaves of each setting while there is any, see
-	// CallPatch::Summary. With a_always false those lines follow only when
-	// they read differently from the last ones written, as after a change
-	// from the MCM page.
-	void ReportLine(bool a_always = true);
-
-	// Logs 1 change of a setting, whatever made it: "bSpawnCondition: true to
-	// false, from the MCM page." At info, or at the log's own level when that
-	// is higher, so no level hides it.
-	void LogChange(std::string_view a_key, std::string_view a_old, std::string_view a_new, std::string_view a_from);
-
-	// The level NEC.log opens at, from sLogLevel. An unknown word reads as
-	// info.
-	[[nodiscard]] REX::ELogLevel LogLevel();
-
-	// Whether a_word names a level, in any case.
-	[[nodiscard]] bool IsLogLevel(std::string_view a_word);
-
-	// The level NEC.log is at now, which the MCM page can change, or the one
-	// it opens at before it is open.
-	[[nodiscard]] REX::ELogLevel LogLevelNow();
-
-	// Sets NEC.log to the page's level a_index on the spot. The page's levels
-	// are the entries of LEVELS in LogLevel.cpp marked for it, in
-	// config.json's order. The MCM page keeps the word with its other changes.
-	void SetLogLevel(std::size_t a_index);
-
-	// The page's level for the level NEC.log is at now. A level the page does
-	// not list gives its nearest, critical gives error.
-	[[nodiscard]] std::size_t LogLevelIndex();
-
-	// The word for the level NEC.log is at now, as the Settings line prints
-	// it and NEC_custom.ini keeps it.
-	[[nodiscard]] std::string_view LogLevelWord();
-
-	// The word for the level NEC.ini gives, the same way.
-	[[nodiscard]] std::string_view LogLevelDefaultWord();
-
-	// NEC_custom.ini, where the MCM page keeps the player's changes.
-	[[nodiscard]] const std::filesystem::path& UserFile();
-
-	// NEC.ini, the values as the mod ships them.
-	[[nodiscard]] const std::filesystem::path& BaseFile();
-
-	// Writes key=a_text under [a_section] in a_file, changing that key's line
-	// alone, see IniText.h. A file that is not there yet is made, starting
-	// from a_first. a_file is NEC_custom.ini or a file in the presets' Custom
-	// folder, see Core/Presets/Presets.h. False when it cannot read the file
-	// it would change, the game would not read the edit, or it cannot write.
-	bool Keep(std::string_view a_section, std::string_view a_key, std::string_view a_text,
-		const std::filesystem::path& a_file = UserFile(), std::string_view a_first = {});
-
-	// Takes a_key's line out of [a_section] in a_file, so the value under it
-	// stands, and logs whose value stands as a_stands says, see
-	// Presets::Stands. A file without the line is left alone. A file that is
-	// not there is made from a_first only when a_first is not empty, which
-	// brings back an own preset removed by hand. False as for Keep.
-	bool Drop(std::string_view a_section, std::string_view a_key, const std::filesystem::path& a_file = UserFile(),
-		std::string_view a_first = {}, std::string_view a_stands = "NEC.ini's");
-
-	// Takes the lines of every key of a_keys out of a_file in 1 write. How
-	// many keys it took out, or nothing as for Keep.
-	std::optional<std::size_t> DropAll(const std::filesystem::path& a_file, std::span<const Named* const> a_keys);
-
-	// The whole text of a file Keep and Drop write, read under their lock, so
-	// a read never meets a rename. False when the file is there but cannot be
-	// read whole. No file gives an empty text.
-	bool ReadKept(const std::filesystem::path& a_file, std::string& a_text);
+	// Reading both files as the game starts, the Settings line, a change's
+	// line, the log level, keeping a change in NEC_custom.ini or a preset's
+	// file, and a switch or number found by its id: Hxef Core's, see
+	// hxef/Settings.h. Load reads the picked preset after both files, and
+	// Report says what it found, through NEC's answers in Hooks.cpp.
+	using hxef::Settings::BaseFile;
+	using hxef::Settings::Drop;
+	using hxef::Settings::DropAll;
+	using hxef::Settings::IsIdOf;
+	using hxef::Settings::IsLogLevel;
+	using hxef::Settings::Keep;
+	using hxef::Settings::Load;
+	using hxef::Settings::LogChange;
+	using hxef::Settings::LogLevel;
+	using hxef::Settings::LogLevelDefaultWord;
+	using hxef::Settings::LogLevelIndex;
+	using hxef::Settings::LogLevelNow;
+	using hxef::Settings::LogLevelWord;
+	using hxef::Settings::NumberById;
+	using hxef::Settings::ReadKept;
+	using hxef::Settings::Report;
+	using hxef::Settings::ReportLine;
+	using hxef::Settings::SetLogLevel;
+	using hxef::Settings::SettingByKey;
+	using hxef::Settings::SwitchById;
+	using hxef::Settings::UserFile;
 }
 
 // [Features]. Each setting joins the setting store as it is made, so they are
@@ -173,18 +86,18 @@ namespace Settings
 	// How far every ordinary loot roll moves toward worn, below 0, or toward
 	// new, above 0, as a share of the way from -100 to 100, see
 	// SpawnCondition/Band.cpp. 0 is the plain roll.
-	inline Live<std::int32_t> iLootShift{ "Loot", "iLootShift", 0 };
+	inline Live<std::int32_t> iLootShift{ "Loot", "iLootShift", 0, { .low = -100, .high = 100 } };
 
 	// 1 item in this many ignores its band and rolls across the whole scale, a
 	// trader's stock too, see SpawnCondition/Band.h. Counts as 0 to 1000, and
 	// 0 means no item does.
-	inline Live<std::int32_t> iLootSurpriseOdds{ "Loot", "iLootSurpriseOdds", 100 };
+	inline Live<std::int32_t> iLootSurpriseOdds{ "Loot", "iLootSurpriseOdds", 100, { .low = 0, .high = 1000 } };
 
 	// How far an area's value moves the roll of loot outside containers, as a
 	// multiplier of the built rule, see Provenance/Area.h. Counts as 0 to 5,
-	// and under 0.05, which the slider shows as 0, walks no cell and builds
-	// no ladder.
-	inline Live<float> fLootAreaEffect{ "Loot", "fLootAreaEffect", 1.0F };
+	// NaN as 0, and under 0.05, which the slider shows as 0, walks no cell
+	// and builds no ladder, see AreaEffect in Provenance.cpp.
+	inline Live<float> fLootAreaEffect{ "Loot", "fLootAreaEffect", 1.0F, { .low = 0.0F, .high = 5.0F, .nan = 0.0F } };
 }
 
 // [Balance] and [HUD]. Each setting joins the setting store as it is made, so
@@ -196,69 +109,28 @@ namespace Settings
 {
 	// Log. Read once, as the log is opened. The MCM page sets the level and
 	// switches the trace logs on the spot, see SetLogLevel and
-	// TraceLog::Switch.
+	// Trace::Switch.
 
-	// What NEC.log writes: trace, debug, info, warning or error. Info is what
-	// the plugin says about itself. Debug adds a line for each recheck that
-	// finds nothing changed, and CommonLibF4's own lines.
-	inline REX::TIniSetting<std::string> sLogLevel{ "Log", "sLogLevel", "info" };
-
-	// Whether the 5 trace logs are written, see TraceLog.h. They grow fast, so
-	// they are off unless a bug is being reported.
-	inline Live<bool> bTraceLogs{ "Log", "bTraceLogs", false };
-
-	// How many files each log keeps, its own file counted in, see LogFiles.h.
-	// Counts as 1 to 10: 2 keeps NEC.log and NEC.1.log, 1 keeps no earlier
-	// start. Read once, as NEC.log opens, so a change acts at the next start.
-	inline Live<std::int32_t> iLogFiles{ "Log", "iLogFiles", 2 };
+	// What NEC.log writes, whether the 5 trace logs are written, see
+	// TraceLog.h, and how many files each log keeps, see LogFiles.h. The
+	// library makes these 3, so each key has 1 object, the one the MCM page
+	// changes and NEC reads.
+	using hxef::Settings::sLogLevel;
+	using hxef::Settings::bTraceLogs;
+	using hxef::Settings::iLogFiles;
 
 	// Presets. The preset NEC's main MCM page picked, by its file name
 	// without .ini, such as NEC_New_Vegas, and empty for Default, see
-	// Core/Presets/Presets.h.
-	inline constexpr Named PRESET_KEY{ "Presets", "sPreset" };
-	inline REX::TIniSetting<std::string> sPreset{ PRESET_KEY.section, PRESET_KEY.key, "" };
+	// hxef/Presets.h. The library makes the key too, so it has 1 object, the
+	// one NEC reads and keeps.
+	using hxef::Settings::PRESET_KEY;
+	using hxef::Settings::sPreset;
 
-	// A number under [Features], [Loot], [Balance], [HUD] or [Log]: a float,
-	// or a whole number where the setting only takes whole steps.
-	using Number = std::variant<Live<float>*, Live<std::int32_t>*>;
-
-	// The 7 switches and 2 CND steppers that lead [Features] on the Settings
-	// line, among them every one a row of Features.cpp turns on with, and the
-	// 74 numbers under [Features], [Loot], [Balance], [HUD] and [Log], the 6
-	// CND steppers among them, in NEC.ini's order, for Report and the MCM
-	// page.
-	[[nodiscard]] std::span<const Gate>   Gates();
-	[[nodiscard]] std::span<const Number> Numbers();
-
-	// Every switch in NEC.ini, the 7 of Gates and the 30 others, for the
-	// presets.
-	[[nodiscard]] std::span<Live<bool>* const> EverySwitch();
-
-	// Whether a_id names a_setting as the MCM page and the Papyrus API write
-	// it, key:section, such as bSpawnCondition:Features. In any case, since
-	// Papyrus keeps 1 spelling of each text for the whole game, so a script's
-	// id can arrive as bspawncondition:features.
-	[[nodiscard]] bool IsIdOf(const Named& a_setting, std::string_view a_id);
-
-	// The switch a_id names, any switch in NEC.ini, or nullptr for an id
-	// NEC does not know.
-	[[nodiscard]] Live<bool>* SwitchById(std::string_view a_id);
-
-	// The switch or number a_key names without its section, such as
-	// bCardWearRate or iWeaponCnd, any of them, or nullptr.
-	[[nodiscard]] const Named* SettingByKey(std::string_view a_key);
-
-	// The number a_id names, a float or a whole number as T asks, or nullptr
-	// for an id NEC does not know or a number of the other kind.
-	template <class T>
-	[[nodiscard]] Live<T>* NumberById(std::string_view a_id)
-	{
-		for (const auto& number : Numbers()) {
-			auto* const* live = std::get_if<Live<T>*>(&number);
-			if (live && IsIdOf(**live, a_id)) {
-				return *live;
-			}
-		}
-		return nullptr;
-	}
+	// The 7 switches and 2 CND steppers a row of Features.cpp turns on with,
+	// and every switch and number in NEC.ini's order, the 37 switches and the
+	// 74 numbers, the 6 CND steppers among them. Hxef Core's hooks of the same
+	// names answer with these lists, see Hooks.cpp, and its Numbers and
+	// EverySwitch are their numbers and switches, in that order.
+	[[nodiscard]] std::span<const Gate>                    Gates();
+	[[nodiscard]] std::span<const hxef::Settings::Setting> EverySetting();
 }

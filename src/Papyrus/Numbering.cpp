@@ -5,6 +5,8 @@
 #include "Core/TraceLog/TraceLog.h"
 #include "Papyrus/Waiting.h"
 
+#include "hxef/Scripts.h"
+
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -65,8 +67,7 @@ namespace Papyrus
 		// handle. A VM call, so never under an inventory lock.
 		bool StillBound(std::uint16_t a_uid, const RE::TESObjectREFR& a_holder)
 		{
-			const auto* game = RE::GameVM::GetSingleton();
-			const auto  vm = game ? game->GetVM() : nullptr;
+			const auto vm = hxef::Scripts::Vm();
 			if (!vm) {
 				return false;
 			}
@@ -121,7 +122,7 @@ namespace Papyrus
 		for (std::uint32_t round = 0; round < ROUNDS; ++round) {
 			auto* inv = a_holder.inventoryList;
 			if (!inv) {
-				TraceLog::Papyrus::Line("gone", "{:s} has no inventory loaded", Hex(&a_holder));
+				Trace::Papyrus::Line("gone", "{:s} has no inventory loaded", Hex(&a_holder));
 				return std::nullopt;
 			}
 			if (!inv->rwLock.try_lock_write()) {
@@ -142,7 +143,7 @@ namespace Papyrus
 				}
 				const auto uid = numbers.Free(from, bound);
 				if (uid == 0) {
-					TraceLog::Papyrus::Line("number", "{:s} has all {:d} numbers taken", Hex(&a_holder), MOST_NUMBERS);
+					Trace::Papyrus::Line("number", "{:s} has all {:d} numbers taken", Hex(&a_holder), MOST_NUMBERS);
 					target.uid = 0;
 					continue;
 				}
@@ -154,7 +155,7 @@ namespace Papyrus
 				Equipped::ListStack find{ target.extra };
 				NumberStack         write{ uid, a_holder };
 				a_holder.FindAndWriteStackDataForInventoryItem(target.base, find, write);
-				TraceLog::Papyrus::Line("number", "base={:s} uid={:d} {:s}{:s} skip={:d}", Hex(target.base), uid,
+				Trace::Papyrus::Line("number", "base={:s} uid={:d} {:s}{:s} skip={:d}", Hex(target.base), uid,
 					write.given ? "given" : "refused", target.uid != 0 ? std::format(" was={:d}", target.uid) : "", bound.size());
 				target.uid = write.given ? uid : 0;
 				if (write.given) {
@@ -179,13 +180,13 @@ namespace Papyrus
 					}
 					if (a_hold.inside && !(*a_hold.inside)(items.back()) && gave.contains(target.extra)) {
 						UniqueID::Clear(*target.extra);
-						TraceLog::Papyrus::Line("number", "base={:s} uid={:d} taken back, its handle was not used", Hex(target.base),
+						Trace::Papyrus::Line("number", "base={:s} uid={:d} taken back, its handle was not used", Hex(target.base),
 							target.uid);
 					}
 				}
 				inv->rwLock.unlock_write();
 				if (waiting != 0) {
-					TraceLog::Papyrus::Line("number", "{:d} stacks left without a number", waiting);
+					Trace::Papyrus::Line("number", "{:d} stacks left without a number", waiting);
 				}
 				return items;
 			}

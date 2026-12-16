@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Core/Plugin.h"
-
 #include "Core/Parts.h"
+
+#include "hxef/Plugin.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -15,7 +15,7 @@ namespace FoodSpoil
 {
 	// The fridge list, in FridgeList.cpp. Containers named in a file in
 	// Data/F4SE/Plugins/NEC/Fridge/, 1 base form a line in the form
-	// Core/ListFiles.h gives. Food in them spoils at fFridgeSpoilSpeed. NEC
+	// hxef/ListFiles.h gives. Food in them spoils at fFridgeSpoilSpeed. NEC
 	// ships NEC_Default.ini there with the vanilla fridges and coolers.
 	void LoadFridges();
 
@@ -23,7 +23,7 @@ namespace FoodSpoil
 	void UnloadFridges();
 
 	// Whether a_base, a container's base form, is on the list. Safe from any
-	// thread, see Core/Snapshot.h.
+	// thread, see hxef/Snapshot.h.
 	[[nodiscard]] bool IsFridge(const RE::TESForm& a_base);
 
 	// Fridges, in Fridge.cpp. Food in a fridge keeps a stamp of its own: a
@@ -78,11 +78,11 @@ namespace FoodSpoil
 	// printed, in Sweep.cpp, so a load prints them again.
 	void ForgetStackTrace();
 
-	// a_percent as a share from 0 to 1, kept from 0 to 100 first. For
-	// iSpoiledHealing and iSpoiledHunger.
+	// a_percent, 0 to 100, as a share from 0 to 1. For iSpoiledHealing and
+	// iSpoiledHunger as they count.
 	[[nodiscard]] inline float ShareOf(std::int32_t a_percent)
 	{
-		return static_cast<float>(std::clamp(a_percent, 0, 100)) / 100.0F;
+		return static_cast<float>(a_percent) / 100.0F;
 	}
 
 	// Patches eating, in Eat.cpp: spoiled food gives SpoiledShare of the

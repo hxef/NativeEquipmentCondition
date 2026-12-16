@@ -1,11 +1,11 @@
 #pragma once
 
-#include "Core/Plugin.h"
-
 #include "Condition/Provenance/Provenance.h"
 #include "Core/TraceLog/TraceLog.h"
 #include "Gameplay/SpawnCondition/Band.h"
 #include "Gameplay/SpawnCondition/SpawnCondition.h"
+
+#include "hxef/Plugin.h"
 
 #include <format>
 #include <string>
@@ -46,10 +46,10 @@ namespace SpawnCondition
 	void Report(bool a_listed, std::string_view a_what, std::format_string<T...> a_fmt, T&&... a_args)
 	{
 		if (a_listed) {
-			TraceLog::Line("spawn", a_fmt, std::forward<T>(a_args)...);
+			Trace::Line("spawn", a_fmt, std::forward<T>(a_args)...);
 		} else {
-			TraceLog::Count("spawn", a_what);
-			TraceLog::Line("loot", a_fmt, std::forward<T>(a_args)...);
+			Trace::Count("spawn", a_what);
+			Trace::Line("loot", a_fmt, std::forward<T>(a_args)...);
 		}
 	}
 }

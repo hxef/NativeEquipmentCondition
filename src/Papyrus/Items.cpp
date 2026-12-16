@@ -5,6 +5,7 @@
 #include "Condition/Crew.h"
 #include "Condition/UniqueID.h"
 #include "Condition/WeaponWear/WeaponWear.h"
+#include "Core/Refs.h"
 #include "Core/ScriptEvents.h"
 #include "Core/TraceLog/TraceLog.h"
 #include "Papyrus/Natives.h"
@@ -35,8 +36,7 @@ namespace Papyrus
 			if (a_container) {
 				return RE::NiPointer<RE::TESObjectREFR>{ a_container };
 			}
-			const auto* handles = a_ref.extraList ? a_ref.extraList->GetByType<RE::ExtraReferenceHandles>() : nullptr;
-			return handles ? handles->containerRef.get() : nullptr;
+			return Refs::ContainerOf(a_ref);
 		}
 
 		// The stack a_item names in a_inv: the first in list order that holds
@@ -75,11 +75,11 @@ namespace Papyrus
 
 		void TraceFound(const Found& a_found)
 		{
-			if (!TraceLog::IsOpen()) {
+			if (!Trace::IsOpen()) {
 				return;
 			}
 			const auto health = a_found.extra ? Condition::HealthOf(a_found.extra) : Condition::INVALID_HEALTH;
-			TraceLog::Papyrus::Line("found", "holder={:s} base={:s} uid={:d} matches={:d} count={:d} health={:s}{:s}{:s}",
+			Trace::Papyrus::Line("found", "holder={:s} base={:s} uid={:d} matches={:d} count={:d} health={:s}{:s}{:s}",
 				Hex(a_found.holder.get()), Hex(a_found.base), a_found.uid, a_found.matches, a_found.count, ShownHealth(health),
 				Condition::IsUnrolled(health) ? " mark=unrolled" : "", a_found.equipped ? " equipped" : "");
 		}
@@ -93,7 +93,7 @@ namespace Papyrus
 	{
 		const auto why = ScriptEvents::Closed();
 		if (why) {
-			TraceLog::Papyrus::Line("closed", "{:s}", *why);
+			Trace::Papyrus::Line("closed", "{:s}", *why);
 			Log::Warn(ScriptEvents::Loading() ? Log::Warning::kLoading : Log::Warning::kFrozen);
 		}
 		return !why;
@@ -111,7 +111,7 @@ namespace Papyrus
 		} else if (ref) {
 			_found.holder = HolderOf(a_item.Container(), *ref);
 		} else {
-			TraceLog::Papyrus::Line("none", "no item");
+			Trace::Papyrus::Line("none", "no item");
 			Log::Warn(Log::Warning::kNone);
 			return;
 		}
@@ -133,7 +133,7 @@ namespace Papyrus
 			// An item lying in the world, with its own list and its own lock.
 			auto* base = a_ref->GetObjectReference();
 			if (a_ref->IsDeleted() || !base) {
-				TraceLog::Papyrus::Line("gone", "ref {:08X} is deleted or has no base", a_ref->GetFormID());
+				Trace::Papyrus::Line("gone", "ref {:08X} is deleted or has no base", a_ref->GetFormID());
 				Log::Warn(Log::Warning::kGone, Sought(_found, a_ref));
 				return;
 			}
@@ -158,7 +158,7 @@ namespace Papyrus
 
 		auto* inv = _found.holder->inventoryList;
 		if (!inv) {
-			TraceLog::Papyrus::Line("gone", "{:s} has no inventory loaded", Hex(_found.holder.get()));
+			Trace::Papyrus::Line("gone", "{:s} has no inventory loaded", Hex(_found.holder.get()));
 			return;
 		}
 		if (!inv->rwLock.try_lock_write()) {
@@ -170,9 +170,9 @@ namespace Papyrus
 		const auto* list = a_ref ? a_ref->extraList.get() : nullptr;
 		if (!FindStack(*inv, list, _found)) {
 			if (list) {
-				TraceLog::Papyrus::Line("gone", "no stack of {:s} holds ref {:08X}", Hex(_found.holder.get()), a_ref->GetFormID());
+				Trace::Papyrus::Line("gone", "no stack of {:s} holds ref {:08X}", Hex(_found.holder.get()), a_ref->GetFormID());
 			} else {
-				TraceLog::Papyrus::Line("gone", "no stack of {:s} holds uid {:d}", Hex(_found.holder.get()), _found.uid);
+				Trace::Papyrus::Line("gone", "no stack of {:s} holds uid {:d}", Hex(_found.holder.get()), _found.uid);
 			}
 			WarnLater(Log::Warning::kGone, Sought(_found, a_ref));
 			return;
@@ -201,8 +201,8 @@ namespace Papyrus
 		if (!why) {
 			return true;
 		}
-		TraceLog::Papyrus::Line("untracked", "{:s}", why);
-		WarnLater(Log::Warning::kUntracked, std::format("{:s}, which NEC gives no condition ({:s})", FormName(*_found.base), why));
+		Trace::Papyrus::Line("untracked", "{:s}", why);
+		WarnLater(Log::Warning::kUntracked, std::format("{:s}, which NEC gives no condition ({:s})", Trace::Form{ _found.base }, why));
 		return false;
 	}
 
@@ -245,11 +245,6 @@ namespace Papyrus
 		return ref->GetObjectReference();
 	}
 
-	std::string FormName(const RE::TESForm& a_form)
-	{
-		return std::format("{:s} [{:08X}]", RE::TESFullName::GetFullName(a_form), a_form.GetFormID());
-	}
-
 	std::string ShownHealth(float a_health)
 	{
 		return std::format("{:.9g}", a_health);
@@ -283,7 +278,7 @@ namespace Papyrus
 	bool Tracked(const Found& a_found)
 	{
 		if (const auto* why = Condition::WhyNoCondition(*a_found.base)) {
-			TraceLog::Papyrus::Line("untracked", "{:s}", why);
+			Trace::Papyrus::Line("untracked", "{:s}", why);
 			return false;
 		}
 		return true;
@@ -291,7 +286,7 @@ namespace Papyrus
 
 	bool Answer(bool a_ok)
 	{
-		TraceLog::Papyrus::Line("result", "{:s}", a_ok ? "true" : "false");
+		Trace::Papyrus::Line("result", "{:s}", a_ok ? "true" : "false");
 		return a_ok;
 	}
 
@@ -324,7 +319,7 @@ namespace Papyrus
 	RE::TESObjectREFR* GetHolder(std::monostate, Item a_item)
 	{
 		Log::Calling("GetHolder");
-		TraceLog::Papyrus::Begin("CALL", "NEC.GetHolder item={:s}", Shown(a_item));
+		Trace::Papyrus::Begin("CALL", "NEC.GetHolder item={:s}", Shown(a_item));
 		RE::TESObjectREFR* holder = nullptr;
 		{
 			Holding held{ a_item };
@@ -332,14 +327,14 @@ namespace Papyrus
 				holder = found->holder.get();
 			}
 		}
-		TraceLog::Papyrus::Line("result", "{:s}", Hex(holder));
+		Trace::Papyrus::Line("result", "{:s}", Hex(holder));
 		return holder;
 	}
 
 	RE::TESForm* GetBase(std::monostate, Item a_item)
 	{
 		Log::Calling("GetBase");
-		TraceLog::Papyrus::Begin("CALL", "NEC.GetBase item={:s}", Shown(a_item));
+		Trace::Papyrus::Begin("CALL", "NEC.GetBase item={:s}", Shown(a_item));
 		RE::TESForm* base = nullptr;
 		{
 			Holding held{ a_item };
@@ -347,14 +342,14 @@ namespace Papyrus
 				base = found->base;
 			}
 		}
-		TraceLog::Papyrus::Line("result", "{:s}", Hex(base));
+		Trace::Papyrus::Line("result", "{:s}", Hex(base));
 		return base;
 	}
 
 	std::int32_t GetCount(std::monostate, Item a_item)
 	{
 		Log::Calling("GetCount");
-		TraceLog::Papyrus::Begin("CALL", "NEC.GetCount item={:s}", Shown(a_item));
+		Trace::Papyrus::Begin("CALL", "NEC.GetCount item={:s}", Shown(a_item));
 		std::int32_t count = 0;
 		{
 			Holding held{ a_item };
@@ -362,7 +357,7 @@ namespace Papyrus
 				count = static_cast<std::int32_t>(found->count);
 			}
 		}
-		TraceLog::Papyrus::Line("result", "{:d}", count);
+		Trace::Papyrus::Line("result", "{:d}", count);
 		return count;
 	}
 }

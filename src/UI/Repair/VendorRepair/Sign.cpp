@@ -2,7 +2,6 @@
 
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
-#include "UI/Flash.h"
 #include "UI/Repair/VendorRepair/SignBack.h"
 #include "UI/Repair/VendorRepair/SignBlock.h"
 #include "UI/Repair/VendorRepair/SignLine.h"
@@ -11,6 +10,8 @@
 #include "UI/Repair/VendorRepair/Stock.h"
 #include "UI/Roles/Roles.h"
 #include "UI/Roles/TraderSide.h"
+
+#include "hxef/Flash.h"
 
 #include <algorithm>
 #include <array>
@@ -68,15 +69,15 @@ namespace VendorRepair::Sign
 		}
 		TakeOut(*a_menu, COMES_OUT);
 		if (!Settings::NecOn()) {
-			TraceLog::Line("menu", "All of NEC is off, so {:s}'s screen shows no sign", Trader(a_menu));
+			Trace::Line("menu", "All of NEC is off, so {:s}'s screen shows no sign", Trader(a_menu));
 			return;
 		}
 		if (!Settings::bVendorRepair.GetValue()) {
-			TraceLog::Line("menu", "Trader repairs are off, so {:s}'s screen shows no sign", Trader(a_menu));
+			Trace::Line("menu", "Trader repairs are off, so {:s}'s screen shows no sign", Trader(a_menu));
 			return;
 		}
 		if (!Settings::bTraderSign.GetValue()) {
-			TraceLog::Line("menu", "The trader sign is off, so {:s}'s screen shows none", Trader(a_menu));
+			Trace::Line("menu", "The trader sign is off, so {:s}'s screen shows none", Trader(a_menu));
 			return;
 		}
 
@@ -104,7 +105,7 @@ namespace VendorRepair::Sign
 				Roles::Noted(movie, missing, line ? ONLY_ABOVE : NO_SIGN);
 			}
 		} else {
-			TraceLog::Once("menu", "NEC does not hold the barter screen delete, so {:s}", ONLY_ABOVE);
+			Trace::Once("menu", "NEC does not hold the barter screen delete, so {:s}", ONLY_ABOVE);
 		}
 		Clips kept;
 		Forms forms;
@@ -123,7 +124,7 @@ namespace VendorRepair::Sign
 		}
 		Keep(*a_menu, kept, std::move(forms));
 		if (panel || line) {
-			TraceLog::Line("menu", "{:s}'s sign reads {:s}", Trader(a_menu), Reads(*ceilings));
+			Trace::Line("menu", "{:s}'s sign reads {:s}", Trader(a_menu), Reads(*ceilings));
 		}
 	}
 
@@ -197,7 +198,7 @@ namespace VendorRepair::Sign
 		}
 		const auto clips = ClipsOf(*a_menu);
 		return std::ranges::any_of(std::array{ &clips.sign, &clips.line },
-			[](const Scaleform::GFx::Value* a_clip) { return a_clip->IsDisplayObject() && Flash::Member(*a_clip, "parent"sv).IsDisplayObject(); });
+			[](const Scaleform::GFx::Value* a_clip) { return a_clip->IsDisplayObject() && hxef::Flash::Member(*a_clip, "parent"sv).IsDisplayObject(); });
 	}
 
 	bool TitleRowChanged(const Scaleform::GFx::Movie* a_movie)

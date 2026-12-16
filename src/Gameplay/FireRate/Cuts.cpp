@@ -1,8 +1,9 @@
 #include "Gameplay/FireRate/Cuts.h"
 
-#include "Core/CallPatch/CallPatch.h"
 #include "Core/TraceLog/TraceLog.h"
 #include "Gameplay/FireRate/FireRate.h"
+
+#include "hxef/Patch/Patch.h"
 
 #include <cstdint>
 #include <mutex>
@@ -16,9 +17,9 @@ namespace FireRate
 		// animation. A held attack like the Ripper's sends one every 0.2 s from
 		// a clip that plays at the same pace whatever the speed, so the pace is
 		// kept here, see CutHk.
-		constexpr CallPatch::CallSite CUT_SITE{ CallPatch::AE{ 2235282, 0x3E }, CallPatch::OG{ 88020, 0x3E }, "blade cut" };
+		constexpr hxef::Patch::CallSite CUT_SITE{ hxef::Patch::AE{ 2235282, 0x3E }, hxef::Patch::OG{ 88020, 0x3E }, "blade cut" };
 
-		CallPatch::Link<void(RE::Actor*, std::uint32_t, bool)> g_cutLink;
+		hxef::Patch::Link<void(RE::Actor*, std::uint32_t, bool)> g_cutLink;
 
 		// How far each actor's worn blade is towards its next cut, by form ID.
 		// Every HitFrame adds the blade's share and a cut costs 1, so a blade
@@ -106,8 +107,8 @@ namespace FireRate
 			}
 
 			const auto lands = CutLands(a_actor.formID, share);
-			TraceLog::For(!player).Line("blade cut", "{:s} with {:s}  x {:.4f}  {:s}",
-				TraceLog::Who{ &a_actor }, TraceLog::Who{ &weapon }, share, lands ? "lands" : "skipped");
+			Trace::For(!player).Line("blade cut", "{:s} with {:s}  x {:.4f}  {:s}",
+				Trace::Who{ &a_actor }, Trace::Who{ &weapon }, share, lands ? "lands" : "skipped");
 			return lands;
 		}
 
@@ -124,7 +125,7 @@ namespace FireRate
 
 	bool InstallCuts()
 	{
-		return CallPatch::PatchCall(CUT_SITE, RE::ID::Actor::QueueMeleeHit, reinterpret_cast<std::uintptr_t>(&CutHk), g_cutLink);
+		return hxef::Patch::PatchCall(CUT_SITE, RE::ID::Actor::QueueMeleeHit, reinterpret_cast<std::uintptr_t>(&CutHk), g_cutLink);
 	}
 
 	bool CutLive()

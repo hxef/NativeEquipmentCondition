@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 // A trader's own stock is in about the condition they repair the player's gear
 // to. Private to this folder.

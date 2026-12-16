@@ -1,9 +1,12 @@
 #include "Gameplay/FoodSpoil/Food.h"
 
 #include "Core/Settings/Settings.h"
-#include "Core/Snapshot.h"
+#include "Core/TraceLog/TraceLog.h"
 #include "Gameplay/FoodSpoil/FoodSpoil.h"
 #include "Gameplay/FoodSpoil/Kinds.h"
+
+#include "hxef/Snapshot.h"
+#include "hxef/Vanilla.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -28,9 +31,6 @@ namespace FoodSpoil
 		constexpr float MEAT_RADS = 15.0F;
 		constexpr float PLANT_RADS = 5.0F;
 
-		// The most fSpoiledRadsMult counts as.
-		constexpr float MOST_RADS_MULT = 5.0F;
-
 		struct Table
 		{
 			const RE::ActorValueInfo* rads = nullptr;
@@ -42,18 +42,7 @@ namespace FoodSpoil
 		};
 
 		// Read from other threads, since every card of spoiled food asks.
-		Snapshot<Table> g_table;
-
-		// Rads, found by editor ID. The game keeps an actor value's editor ID.
-		const RE::ActorValueInfo* FindRads()
-		{
-			for (const auto* value : g_dataHandler->GetFormArray<RE::ActorValueInfo>()) {
-				if (value && std::string_view{ value->GetFormEditorIDString().c_str() } == "Rads") {
-					return value;
-				}
-			}
-			return nullptr;
-		}
+		hxef::Snapshot<Table> g_table;
 
 		// Whether a_effect gives rads: harmful, on a_rads.
 		bool GivesRads(const RE::EffectItem* a_effect, const RE::ActorValueInfo* a_rads)
@@ -68,7 +57,7 @@ namespace FoodSpoil
 		RE::EffectSetting* MostUsedRads(const RE::ActorValueInfo* a_rads)
 		{
 			std::map<RE::TESFormID, std::pair<RE::EffectSetting*, std::size_t>> uses;
-			for (const auto* food : g_dataHandler->GetFormArray<RE::AlchemyItem>()) {
+			for (const auto* food : hxef::g_dataHandler->GetFormArray<RE::AlchemyItem>()) {
 				if (!food || KindOf(*food) == Kind::kNever) {
 					continue;
 				}
@@ -97,7 +86,7 @@ namespace FoodSpoil
 		std::vector<RE::TESFormID> MadeWithRaw()
 		{
 			std::vector<RE::TESFormID> dishes;
-			for (const auto* recipe : g_dataHandler->GetFormArray<RE::BGSConstructibleObject>()) {
+			for (const auto* recipe : hxef::g_dataHandler->GetFormArray<RE::BGSConstructibleObject>()) {
 				if (!recipe || !recipe->createdItem || !recipe->requiredItems) {
 					continue;
 				}
@@ -131,17 +120,17 @@ namespace FoodSpoil
 
 	void LoadRads()
 	{
-		if (!g_dataHandler) {
+		if (!hxef::g_dataHandler) {
 			return;
 		}
 		auto table = std::make_shared<Table>();
-		table->rads = FindRads();
+		table->rads = hxef::Vanilla::RadsValue();
 		table->foodRads = MostUsedRads(table->rads);
 		table->madeWithRaw = MadeWithRaw();
 		if (table->foodRads) {
 			Note(LogPart::kRads,
-				std::format("Spoiled food with no rads of its own gives them through {:s} [{:08X}], the rads effect most food that spoils has.",
-					RE::TESFullName::GetFullName(*table->foodRads), table->foodRads->formID));
+				std::format("Spoiled food with no rads of its own gives them through {:s}, the rads effect most food that spoils has.",
+					Trace::Form{ table->foodRads }));
 		} else {
 			Note(LogPart::kRads, "No food that spoils gives rads, so spoiled food adds its rads as they are.");
 		}
@@ -166,7 +155,7 @@ namespace FoodSpoil
 		if (!table || !player) {
 			return 0.0F;
 		}
-		const auto rads = RadsOf(*table, a_food) * std::clamp(Settings::fSpoiledRadsMult.GetValue(), 0.0F, MOST_RADS_MULT);
+		const auto rads = RadsOf(*table, a_food) * Settings::fSpoiledRadsMult.Held();
 		if (rads <= 0.0F) {
 			return 0.0F;
 		}

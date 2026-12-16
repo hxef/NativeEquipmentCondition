@@ -29,7 +29,7 @@ namespace QuickContainer
 
 		// The middle of a line's capitals and digits below its top, by the
 		// font's own ascent and CAPITALS_SHARE, in the field's own units.
-		double CapitalsMiddle(const Flash::TextLine& a_line)
+		double CapitalsMiddle(const hxef::Flash::TextLine& a_line)
 		{
 			return a_line.baseline - (CAPITALS_SHARE * (a_line.baseline - a_line.top) / 2.0);
 		}
@@ -40,11 +40,11 @@ namespace QuickContainer
 		// the same letters at full size, so the shown name's ascent is the
 		// number's times the share of its height the name keeps. A hidden
 		// name or one of more lines keeps its line as read.
-		Flash::TextLine Unrounded(const Flash::TextLine& a_line, const Value& a_name, const Value& a_number, const Flash::TextLine& a_own)
+		hxef::Flash::TextLine Unrounded(const hxef::Flash::TextLine& a_line, const Value& a_name, const Value& a_number, const hxef::Flash::TextLine& a_own)
 		{
-			const auto shown = Flash::Number(a_name, "textHeight"sv);
-			const auto full = Flash::Number(a_number, "textHeight"sv);
-			if (!Flash::Bool(a_name, "visible"sv) || Flash::Number(a_name, "numLines"sv) != 1.0 || !(shown > 0.0) || !(full > shown)) {
+			const auto shown = hxef::Flash::Number(a_name, "textHeight"sv);
+			const auto full = hxef::Flash::Number(a_number, "textHeight"sv);
+			if (!hxef::Flash::Bool(a_name, "visible"sv) || hxef::Flash::Number(a_name, "numLines"sv) != 1.0 || !(shown > 0.0) || !(full > shown)) {
 				return a_line;
 			}
 			auto line = a_line;
@@ -55,9 +55,9 @@ namespace QuickContainer
 		// The measures a row's percent is centred by, for the trace: the
 		// name's first line as getLineMetrics gives it and as it is drawn,
 		// its field's box, and the number's line.
-		void TraceMeasures(std::size_t a_index, Value& a_name, const Flash::TextLine& a_line, const Flash::TextLine& a_own)
+		void TraceMeasures(std::size_t a_index, Value& a_name, const hxef::Flash::TextLine& a_line, const hxef::Flash::TextLine& a_own)
 		{
-			if (!TraceLog::IsOpen()) {
+			if (!Trace::IsOpen()) {
 				return;
 			}
 			Value       metrics;
@@ -65,10 +65,10 @@ namespace QuickContainer
 			if (!a_name.Invoke("getLineMetrics", &metrics, &line, 1) || !metrics.IsObject()) {
 				return;
 			}
-			TraceLog::Line("menu",
+			Trace::Line("menu",
 				"Quick container row {:d} name's line 0 has ascent {:.2f}, descent {:.2f}, height {:.2f} and leading {:.2f}, drawn {:.2f} lower, in a field at y {:.2f}, {:.2f} high at scaleY {:.3f} with textHeight {:.2f}, and the CND's line has its top at {:.2f} and its baseline at {:.2f}",
-				a_index, Flash::Number(metrics, "ascent"sv), Flash::Number(metrics, "descent"sv), Flash::Number(metrics, "height"sv), Flash::Number(metrics, "leading"sv),
-				a_line.drop, Flash::Number(a_name, "y"sv), Flash::Number(a_name, "height"sv), Flash::Number(a_name, "scaleY"sv, 1.0), Flash::Number(a_name, "textHeight"sv),
+				a_index, hxef::Flash::Number(metrics, "ascent"sv), hxef::Flash::Number(metrics, "descent"sv), hxef::Flash::Number(metrics, "height"sv), hxef::Flash::Number(metrics, "leading"sv),
+				a_line.drop, hxef::Flash::Number(a_name, "y"sv), hxef::Flash::Number(a_name, "height"sv), hxef::Flash::Number(a_name, "scaleY"sv, 1.0), hxef::Flash::Number(a_name, "textHeight"sv),
 				a_own.top, a_own.baseline);
 		}
 	}
@@ -101,16 +101,16 @@ namespace QuickContainer
 		if (!Settings::bQuickContainerCndAtRight.GetValue()) {
 			return after;
 		}
-		const auto left = Flash::Number(a_name, "x"sv);
+		const auto left = hxef::Flash::Number(a_name, "x"sv);
 		const auto x = a_end - a_width;
 		if (!std::isfinite(x) || x < after.x) {
 			return after;
 		}
 		if (a_afterRedraw || a_drawn.probed != x) {
-			const auto top = Flash::Number(a_name, "y"sv);
-			const auto bottom = top + Flash::Number(a_name, "height"sv);
+			const auto top = hxef::Flash::Number(a_name, "y"sv);
+			const auto bottom = top + hxef::Flash::Number(a_name, "height"sv);
 			a_drawn.probed = x;
-			a_drawn.edgeFree = Roles::QuickRow::Clear(a_row, Flash::Box{ x, top, a_end, bottom }, Flash::Box{ left, top, a_end, bottom });
+			a_drawn.edgeFree = Roles::QuickRow::Clear(a_row, hxef::Flash::Box{ x, top, a_end, bottom }, hxef::Flash::Box{ left, top, a_end, bottom });
 			if (!a_drawn.edgeFree) {
 				Roles::Noted(a_movie, "free right edge on a quick container row"sv, "that row's CND follows its name"sv);
 			}
@@ -127,8 +127,8 @@ namespace QuickContainer
 		if (!a_drawn.numberShown) {
 			return;
 		}
-		auto number = Flash::Child(a_row, NUMBER_NAME);
-		Flash::Set(number, "visible"sv, Value(false));
+		auto number = hxef::Flash::Child(a_row, NUMBER_NAME);
+		hxef::Flash::Set(number, "visible"sv, Value(false));
 		a_drawn.numberShown = false;
 		a_drawn.number.clear();
 	}
@@ -183,7 +183,7 @@ namespace QuickContainer
 		double a_end, bool a_afterRedraw)
 	{
 		auto&      last = drawn[a_index];
-		const auto selected = Flash::Bool(a_row, "selected"sv);
+		const auto selected = hxef::Flash::Bool(a_row, "selected"sv);
 		const auto number = HudParts::Readout::PercentText(a_reading.tenths);
 		const auto text = WordBefore(last.word) + number;
 		const auto renumbered = number != last.number;
@@ -194,10 +194,10 @@ namespace QuickContainer
 			last.numberSelected = selected;
 		}
 		if (changed || a_afterRedraw) {
-			const auto wanted = Flash::TintOf(a_name);
-			const auto now = Flash::TintOf(a_number);
+			const auto wanted = hxef::Flash::TintOf(a_name);
+			const auto now = hxef::Flash::TintOf(a_number);
 			if (wanted && (!now || !now->Near(*wanted))) {
-				Flash::SetTint(a_number, *wanted);
+				hxef::Flash::SetTint(a_number, *wanted);
 			}
 		}
 
@@ -213,21 +213,21 @@ namespace QuickContainer
 		if (!changed && !a_afterRedraw && !moved) {
 			return;
 		}
-		const auto name = Flash::DrawnLine(a_name);
-		const auto own = Flash::FirstLine(a_number);
+		const auto name = hxef::Flash::DrawnLine(a_name);
+		const auto own = hxef::Flash::FirstLine(a_number);
 		if (!name || !own) {
 			Roles::Noted(a_movie, "quick container name's line"sv, "that row shows no CND"sv);
 			HideNumber(a_row, last);
 			return;
 		}
-		const auto middle = Flash::Number(a_name, "y"sv) + (CapitalsMiddle(Unrounded(*name, a_name, a_number, *own)) * Flash::Number(a_name, "scaleY"sv, 1.0));
-		Flash::Set(a_number, "x"sv, Value(x - (Flash::FIELD_MARGIN * Flash::Number(a_number, "scaleX"sv, 1.0))));
-		Flash::Set(a_number, "y"sv, Value(middle - (CapitalsMiddle(*own) * Flash::Number(a_number, "scaleY"sv, 1.0))));
-		Flash::Set(a_number, "visible"sv, Value(true));
+		const auto middle = hxef::Flash::Number(a_name, "y"sv) + (CapitalsMiddle(Unrounded(*name, a_name, a_number, *own)) * hxef::Flash::Number(a_name, "scaleY"sv, 1.0));
+		hxef::Flash::Set(a_number, "x"sv, Value(x - (hxef::Flash::FIELD_MARGIN * hxef::Flash::Number(a_number, "scaleX"sv, 1.0))));
+		hxef::Flash::Set(a_number, "y"sv, Value(middle - (CapitalsMiddle(*own) * hxef::Flash::Number(a_number, "scaleY"sv, 1.0))));
+		hxef::Flash::Set(a_number, "visible"sv, Value(true));
 		last.numberX = x;
 		last.numberShown = true;
 		if (renumbered || moved) {
-			TraceLog::Line("menu", "Quick container row {:d} CND drawn as {:s} at {:.0f}, after icons {:.0f} wide from the name's end at {:.1f}, {:s}, centred on the name's capitals at y {:.1f}",
+			Trace::Line("menu", "Quick container row {:d} CND drawn as {:s} at {:.0f}, after icons {:.0f} wide from the name's end at {:.1f}, {:s}, centred on the name's capitals at y {:.1f}",
 				a_index, text, x, a_icons, *nameEnd, Standing(spot.edge), middle);
 			TraceMeasures(a_index, a_name, *name, *own);
 		}

@@ -1,9 +1,10 @@
 #include "UI/Hud/QuickContainer/Rows.h"
 
 #include "Condition/Condition.h"
-#include "Core/CallPatch/CallPatch.h"
 #include "Core/TraceLog/TraceLog.h"
 #include "Gameplay/FoodSpoil/FoodSpoil.h"
+
+#include "hxef/Patch/Patch.h"
 
 #include <algorithm>
 #include <array>
@@ -17,9 +18,9 @@ namespace QuickContainer
 {
 	namespace
 	{
-		using CallPatch::AE;
-		using CallPatch::CallSite;
-		using CallPatch::OG;
+		using hxef::Patch::AE;
+		using hxef::Patch::CallSite;
+		using hxef::Patch::OG;
 
 		// -------------------------------------------------------------------
 		// Where the game builds the rows
@@ -96,7 +97,7 @@ namespace QuickContainer
 		// One line whenever the rows change, as the widget shows them.
 		void TraceRows(const Rows& a_rows)
 		{
-			if (!TraceLog::IsOpen()) {
+			if (!Trace::IsOpen()) {
 				return;
 			}
 
@@ -123,7 +124,7 @@ namespace QuickContainer
 				}
 				g_traced = text;
 			}
-			TraceLog::Line("cnd", "quick container rows {:s}", text.empty() ? "none"sv : std::string_view{ text });
+			Trace::Line("cnd", "quick container rows {:s}", text.empty() ? "none"sv : std::string_view{ text });
 		}
 
 		void Publish(const Rows& a_rows)
@@ -176,8 +177,8 @@ namespace QuickContainer
 		// reads it.
 		std::atomic<bool> g_fridge{ false };
 
-		std::array<CallPatch::Link<RE::InventoryItemDisplayData*(RE::InventoryItemDisplayData*, const RE::ObjectRefHandle&, const RE::InventoryUserUIInterfaceEntry&)>, 1> g_rowLink;
-		std::array<CallPatch::Link<void(RE::HUDQuickContainerDataModel*, RE::QuickContainerStateData&)>, 1> g_rowsLink;
+		std::array<hxef::Patch::Link<RE::InventoryItemDisplayData*(RE::InventoryItemDisplayData*, const RE::ObjectRefHandle&, const RE::InventoryUserUIInterfaceEntry&)>, 1> g_rowLink;
+		std::array<hxef::Patch::Link<void(RE::HUDQuickContainerDataModel*, RE::QuickContainerStateData&)>, 1> g_rowsLink;
 
 		// Stands in for InventoryItemDisplayData's constructor in AddItemRows.
 		// The owner's handle arrives by address. It is the container the rows
@@ -291,12 +292,12 @@ namespace QuickContainer
 
 	bool PatchRows()
 	{
-		const auto rowHooks = CallPatch::PerSite<std::size(ROW_SITES)>([]<std::size_t I>() { return &RowHk; });
-		const auto row = CallPatch::PatchAll(ROW_SITES, RE::ID::InventoryItemDisplayData::ctor, rowHooks, g_rowLink,
+		const auto rowHooks = hxef::Patch::PerSite<std::size(ROW_SITES)>([]<std::size_t I>() { return &RowHk; });
+		const auto row = hxef::Patch::PatchAll(ROW_SITES, RE::ID::InventoryItemDisplayData::ctor, rowHooks, g_rowLink,
 			"Quick container rows note their CND");
 
-		const auto rowsHooks = CallPatch::PerSite<std::size(ROWS_SITES)>([]<std::size_t I>() { return &RowsHk; });
-		const auto rows = CallPatch::PatchAll(ROWS_SITES, RE::ID::HUDQuickContainerDataModel::AddItemRows, rowsHooks, g_rowsLink,
+		const auto rowsHooks = hxef::Patch::PerSite<std::size(ROWS_SITES)>([]<std::size_t I>() { return &RowsHk; });
+		const auto rows = hxef::Patch::PatchAll(ROWS_SITES, RE::ID::HUDQuickContainerDataModel::AddItemRows, rowsHooks, g_rowsLink,
 			"Quick container rows hand their CND to the HUD");
 
 		return row > 0 && rows > 0;

@@ -3,8 +3,9 @@
 #include "Condition/Condition.h"
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
-#include "UI/Flash.h"
 #include "UI/Hud/HudParts/HudParts.h"
+
+#include "hxef/Flash.h"
 
 #include <algorithm>
 #include <cmath>
@@ -70,7 +71,7 @@ namespace HudParts
 			bool AddMarkBox(Scaleform::GFx::Movie& a_movie, Value& a_readout, const char* a_name, double a_alpha, bool a_notches)
 			{
 				const auto added = a_notches ? AddNotches(a_movie, a_readout, a_name, NOTCH_DEEP) : AddBox(a_movie, a_readout, a_name);
-				auto       box = Flash::Child(a_readout, a_name);
+				auto       box = hxef::Flash::Child(a_readout, a_name);
 				if (!added || !box.IsDisplayObject()) {
 					return false;
 				}
@@ -111,7 +112,7 @@ namespace HudParts
 		{
 			// ActionScript's "normal" is anti-alias for animation, "advanced"
 			// for readability.
-			auto label = Flash::Child(a_readout, LABEL_NAME);
+			auto label = hxef::Flash::Child(a_readout, LABEL_NAME);
 			if (label.IsDisplayObject()) {
 				label.SetMember("antiAliasType"sv, Value("normal"));
 			}
@@ -119,7 +120,7 @@ namespace HudParts
 
 		double SetLabel(Value& a_readout, const Label& a_label)
 		{
-			auto label = Flash::Child(a_readout, LABEL_NAME);
+			auto label = hxef::Flash::Child(a_readout, LABEL_NAME);
 			if (!label.IsDisplayObject()) {
 				return 0.0;
 			}
@@ -132,15 +133,15 @@ namespace HudParts
 			SetTranslatedText(label, CND_TEXT, WRITTEN_SIZE);
 			label.SetMember("scaleX"sv, Value(a_label.wide * scale));
 			label.SetMember("scaleY"sv, Value(scale));
-			const auto margin = Flash::FIELD_MARGIN * a_label.wide * scale;
+			const auto margin = hxef::Flash::FIELD_MARGIN * a_label.wide * scale;
 			label.SetMember("x"sv, Value(a_label.gap - margin));
-			label.SetMember("y"sv, Value(a_label.drop - (Flash::Number(label, "height"sv) / 2.0)));
-			return a_label.gap + Flash::Number(label, "width"sv) - (margin * 2.0);
+			label.SetMember("y"sv, Value(a_label.drop - (hxef::Flash::Number(label, "height"sv) / 2.0)));
+			return a_label.gap + hxef::Flash::Number(label, "width"sv) - (margin * 2.0);
 		}
 
 		LabelPlace LabelExtent(Value& a_readout)
 		{
-			auto label = Flash::Child(a_readout, LABEL_NAME);
+			auto label = hxef::Flash::Child(a_readout, LABEL_NAME);
 			return ExtentOf(label);
 		}
 
@@ -151,16 +152,16 @@ namespace HudParts
 			}
 
 			// The field is made from code, so its box starts at its own 0,0.
-			const auto       left = Flash::Number(a_field, "x"sv);
-			const auto       top = Flash::Number(a_field, "y"sv);
-			const auto       across = Flash::Number(a_field, "scaleX"sv);
-			const auto       down = Flash::Number(a_field, "scaleY"sv);
-			const Flash::Box field{ left, top, left + Flash::Number(a_field, "width"sv), top + Flash::Number(a_field, "height"sv) };
-			if (const auto line = Flash::FirstLine(a_field)) {
+			const auto             left = hxef::Flash::Number(a_field, "x"sv);
+			const auto             top = hxef::Flash::Number(a_field, "y"sv);
+			const auto             across = hxef::Flash::Number(a_field, "scaleX"sv);
+			const auto             down = hxef::Flash::Number(a_field, "scaleY"sv);
+			const hxef::Flash::Box field{ left, top, left + hxef::Flash::Number(a_field, "width"sv), top + hxef::Flash::Number(a_field, "height"sv) };
+			if (const auto line = hxef::Flash::FirstLine(a_field)) {
 				return LabelPlace{ field, { left + (line->left * across), top + (line->top * down), left + (line->right * across), top + (line->baseline * down) }, true,
 					line->descent * down };
 			}
-			const auto margin = Flash::FIELD_MARGIN;
+			const auto margin = hxef::Flash::FIELD_MARGIN;
 			return LabelPlace{ field, { field.left + (margin * across), field.top + (margin * down), field.right - (margin * across), field.bottom - (margin * down) } };
 		}
 
@@ -178,18 +179,18 @@ namespace HudParts
 			if (a_shown == shown) {
 				return;
 			}
-			auto label = Flash::Child(a_readout, LABEL_NAME);
+			auto label = hxef::Flash::Child(a_readout, LABEL_NAME);
 			if (!label.IsDisplayObject()) {
 				return;
 			}
 			label.SetMember("visible"sv, Value(shown));
 			a_shown = shown;
-			TraceLog::Line("menu", "{:s} CND word {:s}", a_bar, shown ? "shows" : "hides, the bar stays");
+			Trace::Line("menu", "{:s} CND word {:s}", a_bar, shown ? "shows" : "hides, the bar stays");
 		}
 
 		void SetTrack(Value& a_readout, double a_width, double a_deep)
 		{
-			auto track = Flash::Child(a_readout, TRACK_NAME);
+			auto track = hxef::Flash::Child(a_readout, TRACK_NAME);
 			if (!track.IsDisplayObject()) {
 				return;
 			}
@@ -208,15 +209,15 @@ namespace HudParts
 
 		void SetPercent(Value& a_readout, double a_width, double a_deep, std::int32_t a_percent, Still a_still, const Mark& a_mark)
 		{
-			auto fill = Flash::Child(a_readout, FILL_NAME);
+			auto fill = hxef::Flash::Child(a_readout, FILL_NAME);
 			if (!fill.IsDisplayObject()) {
 				return;
 			}
-			auto track = Flash::Child(a_readout, TRACK_NAME);
-			auto trackPast = Flash::Child(a_readout, TRACK_PAST_NAME);
-			auto fillPast = Flash::Child(a_readout, FILL_PAST_NAME);
-			auto notches = Flash::Child(a_readout, NOTCHES_NAME);
-			auto line = Flash::Child(a_readout, LINE_NAME);
+			auto track = hxef::Flash::Child(a_readout, TRACK_NAME);
+			auto trackPast = hxef::Flash::Child(a_readout, TRACK_PAST_NAME);
+			auto fillPast = hxef::Flash::Child(a_readout, FILL_PAST_NAME);
+			auto notches = hxef::Flash::Child(a_readout, NOTCHES_NAME);
+			auto line = hxef::Flash::Child(a_readout, LINE_NAME);
 
 			// Every span is counted from the end that stays still, so on the
 			// HUD 0 is the right end and on the Pip-Boy the left end.
@@ -291,10 +292,10 @@ namespace HudParts
 		{
 			// The bar runs from -a_width to 0, so a field from x to x + width
 			// mirrors to -a_width - (x + width).
-			auto label = Flash::Child(a_readout, LABEL_NAME);
+			auto label = hxef::Flash::Child(a_readout, LABEL_NAME);
 			if (label.IsDisplayObject()) {
-				const auto x = Flash::Number(label, "x"sv);
-				label.SetMember("x"sv, Value(-a_width - (x + Flash::Number(label, "width"sv))));
+				const auto x = hxef::Flash::Number(label, "x"sv);
+				label.SetMember("x"sv, Value(-a_width - (x + hxef::Flash::Number(label, "width"sv))));
 			}
 		}
 
@@ -304,18 +305,12 @@ namespace HudParts
 				return;
 			}
 			a_said = a_flipped;
-			TraceLog::Line("menu", "{:s} drawn {:s}", a_bars, a_flipped ? "flipped" : "as shipped");
-		}
-
-		double Held(const Settings::Live<float>& a_value, double a_least, double a_most)
-		{
-			const auto value = a_value.GetValue();
-			return std::isfinite(value) ? std::clamp(static_cast<double>(value), a_least, a_most) : 1.0;
+			Trace::Line("menu", "{:s} drawn {:s}", a_bars, a_flipped ? "flipped" : "as shipped");
 		}
 
 		Size SizeFrom(const Settings::Live<float>& a_length, const Settings::Live<float>& a_thickness)
 		{
-			return Size{ Held(a_length, LEAST_SIZE, MOST_SIZE), Held(a_thickness, LEAST_SIZE, MOST_SIZE) };
+			return Size{ a_length.Held(), a_thickness.Held() };
 		}
 
 		Mark PenaltyMark(Condition::Kind a_kind, double a_deep, double a_wide)
@@ -324,7 +319,7 @@ namespace HudParts
 			if (at == 0) {
 				return Mark{};
 			}
-			return Mark{ at, a_wide * Held(Settings::fPenaltyMarkWidth, MARK_LEAST, MARK_MOST), a_deep * STEP_SHARE, Settings::bPenaltyMarkAsLine.GetValue() };
+			return Mark{ at, a_wide * Settings::fPenaltyMarkWidth.Held(), a_deep * STEP_SHARE, Settings::bPenaltyMarkAsLine.GetValue() };
 		}
 
 		// -------------------------------------------------------------------
@@ -333,7 +328,7 @@ namespace HudParts
 
 		Value ExtraIn(Value& a_readout, Extra a_extra)
 		{
-			return Flash::Child(a_readout, NameOf(a_extra));
+			return hxef::Flash::Child(a_readout, NameOf(a_extra));
 		}
 
 		Value ExtraOf(Scaleform::GFx::Movie& a_movie, Value& a_readout, Extra a_extra)
@@ -343,14 +338,14 @@ namespace HudParts
 			}
 			const auto* name = NameOf(a_extra);
 			const auto  added = a_extra == Extra::kLine ? AddBox(a_movie, a_readout, name) : AddField(a_movie, a_readout, name);
-			auto       made = added ? Flash::Child(a_readout, name) : Value{};
+			auto       made = added ? hxef::Flash::Child(a_readout, name) : Value{};
 			if (!made.IsDisplayObject()) {
 				return Value{};
 			}
 			made.SetMember("visible"sv, Value(false));
 			if (a_extra != Extra::kLine) {
-				const auto label = Flash::Child(a_readout, LABEL_NAME);
-				if (const auto how = Flash::Member(label, "antiAliasType"sv); how.IsString()) {
+				const auto label = hxef::Flash::Child(a_readout, LABEL_NAME);
+				if (const auto how = hxef::Flash::Member(label, "antiAliasType"sv); how.IsString()) {
 					made.SetMember("antiAliasType"sv, how);
 				}
 			}
@@ -359,28 +354,28 @@ namespace HudParts
 
 		Value LabelOf(Value& a_readout)
 		{
-			return Flash::Child(a_readout, LABEL_NAME);
+			return hxef::Flash::Child(a_readout, LABEL_NAME);
 		}
 
 		void ShowBar(Value& a_readout, bool a_shown)
 		{
 			for (const auto* name : { TRACK_NAME, FILL_NAME }) {
-				auto box = Flash::Child(a_readout, name);
-				Flash::Set(box, "visible"sv, Value(a_shown));
+				auto box = hxef::Flash::Child(a_readout, name);
+				hxef::Flash::Set(box, "visible"sv, Value(a_shown));
 			}
 			if (a_shown) {
 				return;
 			}
 			for (const auto* name : { TRACK_PAST_NAME, FILL_PAST_NAME, NOTCHES_NAME, LINE_NAME }) {
-				auto box = Flash::Child(a_readout, name);
-				Flash::Set(box, "visible"sv, Value(false));
+				auto box = hxef::Flash::Child(a_readout, name);
+				hxef::Flash::Set(box, "visible"sv, Value(false));
 			}
 		}
 
 		void ShowLabel(Value& a_readout, bool a_shown)
 		{
-			auto label = Flash::Child(a_readout, LABEL_NAME);
-			Flash::Set(label, "visible"sv, Value(a_shown));
+			auto label = hxef::Flash::Child(a_readout, LABEL_NAME);
+			hxef::Flash::Set(label, "visible"sv, Value(a_shown));
 		}
 
 		LabelPlace WriteText(Value& a_field, std::string_view a_text, double a_size, double a_wide)

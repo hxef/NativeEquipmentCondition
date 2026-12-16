@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 // The fridge icon beside the container's name at the top of the quick
 // container, while the crosshair rests on a fridge, see FoodSpoil::IsFridgeRef,

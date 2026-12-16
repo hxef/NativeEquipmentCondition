@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Core/Plugin.h"
-#include "UI/Flash.h"
+#include "hxef/Flash.h"
+#include "hxef/Plugin.h"
 
 #include <optional>
 
@@ -45,5 +45,5 @@ namespace FridgeIcon
 	// Sizes the icon a_height high, centres it on a_middle and puts its edge
 	// nearest the text at a_edge, all in its parent's units. a_box is the
 	// icon's own bounds. False when that gives no place.
-	bool Put(Value& a_icon, const Flash::Box& a_box, Side a_side, double a_edge, double a_height, double a_middle);
+	bool Put(Value& a_icon, const hxef::Flash::Box& a_box, Side a_side, double a_edge, double a_height, double a_middle);
 }

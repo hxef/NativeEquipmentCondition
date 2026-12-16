@@ -1,13 +1,14 @@
 #include "Papyrus/Pack.h"
 
+#include "hxef/Scripts.h"
+
 namespace Papyrus
 {
 	RE::BSScript::Variable PackAs(const RE::TESForm* a_form, RE::BSScript::ENUM_TYPE_ID a_type)
 	{
 		RE::BSScript::Variable var;
 		var = nullptr;
-		const auto* game = RE::GameVM::GetSingleton();
-		const auto  vm = game ? game->GetVM() : nullptr;
+		const auto vm = hxef::Scripts::Vm();
 		RE::BSTSmartPointer<RE::BSScript::ObjectTypeInfo> info;
 		if (!a_form || !vm || !vm->GetScriptObjectType(a_type, info) || !info) {
 			return var;

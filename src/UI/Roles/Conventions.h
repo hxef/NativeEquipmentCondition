@@ -75,6 +75,6 @@ namespace Roles::Conventions
 		{ "BSScrollingList::selectionChange", "entryList", "formid", "description" },
 	};
 
-	// The message box mod in MessageBox.h is FallUI's Confirm Boxes. DEF_UI's
+	// The message box mod in hxef/Box.h is FallUI's Confirm Boxes. DEF_UI's
 	// box has no style, so it is left as it is.
 }

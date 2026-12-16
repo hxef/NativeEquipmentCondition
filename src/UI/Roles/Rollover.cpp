@@ -1,6 +1,6 @@
 #include "UI/Roles/Rollover.h"
 
-#include "UI/Flash.h"
+#include "hxef/Flash.h"
 
 namespace Roles::Rollover
 {
@@ -24,13 +24,13 @@ namespace Roles::Rollover
 
 	Value Name(const Value& a_prompt)
 	{
-		auto field = Flash::Member(a_prompt, NAME_FIELD);
+		auto field = hxef::Flash::Member(a_prompt, NAME_FIELD);
 		return field.IsDisplayObject() ? field : Value{};
 	}
 
 	Value Hints(const Value& a_prompt)
 	{
-		auto hints = Flash::Member(a_prompt, HINTS_NAME);
+		auto hints = hxef::Flash::Member(a_prompt, HINTS_NAME);
 		return hints.IsDisplayObject() ? hints : Value{};
 	}
 }

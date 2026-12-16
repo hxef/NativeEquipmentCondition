@@ -1,7 +1,8 @@
 #include "UI/Inventory/ItemCard/Cards.h"
 
 #include "Core/TraceLog/TraceLog.h"
-#include "UI/Flash.h"
+
+#include "hxef/Flash.h"
 
 #include <cstdint>
 #include <format>
@@ -46,22 +47,22 @@ namespace ItemCard
 			text += label;
 			if (entry.GetMember("value"sv, &value)) {
 				text += " ";
-				text += value.IsString() ? std::string{ value.GetString() } : Short(Flash::AsNumber(value));
+				text += value.IsString() ? std::string{ value.GetString() } : Short(hxef::Flash::AsNumber(value));
 			}
 
 			Value flag;
 			if (entry.GetMember("showAsPercent"sv, &flag) && flag.IsBoolean() && flag.GetBoolean()) {
 				text += "%";
 			}
-			if (const auto difference = Flash::Number(entry, "difference"sv); difference != 0.0) {
+			if (const auto difference = hxef::Flash::Number(entry, "difference"sv); difference != 0.0) {
 				text += std::format(" ({:s}{:s})", difference > 0.0 ? "+" : "", Short(difference));
 			}
 			if (Value type; (label == "$dmg"sv || label == "$dr"sv) && entry.GetMember("damageType"sv, &type)) {
-				text += std::format(" type {:s}", Short(Flash::AsNumber(type)));
+				text += std::format(" type {:s}", Short(hxef::Flash::AsNumber(type)));
 			}
 		}
 		if (!text.empty()) {
-			TraceLog::First("menu", "{:s} card shows {:s}", a_movieFile, text);
+			Trace::First("menu", "{:s} card shows {:s}", a_movieFile, text);
 		}
 	}
 }

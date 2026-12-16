@@ -1,7 +1,9 @@
 #include "UI/Inventory/ItemCard/Cards.h"
 
-#include "Core/CallPatch/CallPatch.h"
+#include "Core/Parts.h"
 #include "Gameplay/FoodSpoil/FoodSpoil.h"
+
+#include "hxef/Patch/Patch.h"
 
 #include <array>
 #include <cstddef>
@@ -23,9 +25,9 @@ namespace ItemCard
 {
 	namespace
 	{
-		using CallPatch::AE;
-		using CallPatch::CallSite;
-		using CallPatch::OG;
+		using hxef::Patch::AE;
+		using hxef::Patch::CallSite;
+		using hxef::Patch::OG;
 
 		constexpr CallSite EFFECT_SITES[] = {
 			// The row of 1 effect on the card of every menu but the Pip-Boy,
@@ -41,12 +43,12 @@ namespace ItemCard
 			{ AE{ 2225857, 0x14C }, OG{ 675101, 0x15A }, "food stat effect" },
 			// The green health still to come from the effects running on the
 			// player, which OG works out through the health bar call above.
-			{ AE{ 2249733, 0x0F9 }, CallPatch::NO_OG_COVERED, "food health to come" },
+			{ AE{ 2249733, 0x0F9 }, hxef::Patch::NO_OG_COVERED, "food health to come" },
 		};
 
 		using Display_t = void (*)(RE::MagicItem*, RE::EffectItem*, float*, float*);
 
-		std::array<CallPatch::Link<Display_t>, std::size(EFFECT_SITES)> g_links;
+		std::array<hxef::Patch::Link<Display_t>, std::size(EFFECT_SITES)> g_links;
 
 		// Whether a_setting is harmful, as eating counts it, see
 		// FoodSpoil/Eat.cpp.
@@ -128,8 +130,8 @@ namespace ItemCard
 
 	void PatchFoodEffects()
 	{
-		const auto hooks = CallPatch::PerSite<std::size(EFFECT_SITES)>([]<std::size_t I>() { return &DisplayHk<I>; });
-		CallPatch::PatchAll(EFFECT_SITES, RE::ID::nsStatsMenuUtils::GetEffectDisplayInfo, hooks, g_links,
+		const auto hooks = hxef::Patch::PerSite<std::size(EFFECT_SITES)>([]<std::size_t I>() { return &DisplayHk<I>; });
+		hxef::Patch::PatchAll(EFFECT_SITES, RE::ID::nsStatsMenuUtils::GetEffectDisplayInfo, hooks, g_links,
 			"Menus show what spoiled food gives", Part::kFoodBite);
 	}
 }

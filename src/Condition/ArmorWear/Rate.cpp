@@ -29,7 +29,7 @@ namespace ArmorWear
 	float BlowsToBreak()
 	{
 		// The setting stops at 0, as in Rate.
-		const auto mult = Settings::fArmorWearRateMult.GetValue();
+		const auto mult = Settings::fArmorWearRateMult.Held();
 		return mult > 0.0F ? 1.0F / (RATE_AT_REFERENCE * mult) : 0.0F;
 	}
 
@@ -69,21 +69,20 @@ namespace ArmorWear
 		// decides how fast that runs out.
 		const auto reference = WeaponWear::ReferenceDamage();
 
-		// fArmorWearRateMult stops at 0, since below it a piece would gain
-		// condition from every blow. An NPC's piece takes
-		// fNpcArmorWearRateMult instead, and its line ends with it.
-		const auto mult = std::max(0.0F, (a_theirs ? Settings::fNpcArmorWearRateMult : Settings::fArmorWearRateMult).GetValue());
+		// An NPC's piece takes fNpcArmorWearRateMult instead, and its line
+		// ends with it.
+		const auto mult = (a_theirs ? Settings::fNpcArmorWearRateMult : Settings::fArmorWearRateMult).Held();
 		const auto wear = RATE_AT_REFERENCE * mult * (a_damage / reference) * share.value;
 
-		auto tail = a_theirs && TraceLog::IsOpen() ? std::format(", NPC rate x{:.2f}", mult) : std::string{};
-		if (share.lasts != 1.0F && TraceLog::IsOpen()) {
+		auto tail = a_theirs && Trace::IsOpen() ? std::format(", NPC rate x{:.2f}", mult) : std::string{};
+		if (share.lasts != 1.0F && Trace::IsOpen()) {
 			tail += std::format(", Health x{:.2f}", share.lasts);
 		}
-		if (TraceLog::IsOpen()) {
+		if (Trace::IsOpen()) {
 			const auto& instance = Condition::InstanceDataOf<RE::TESObjectARMO::InstanceData>(a_extra, a_armor.armorData);
 			tail += WearList::Of(a_armor, &instance, a_extra).WearTail();
 		}
-		TraceLog::For(a_theirs).Line("rate", "a blow of {:.0f} on armor at quality {:.1f} costs {:.6f}{:s}", a_damage, share.quality, wear, tail);
+		Trace::For(a_theirs).Line("rate", "a blow of {:.0f} on armor at quality {:.1f} costs {:.6f}{:s}", a_damage, share.quality, wear, tail);
 		return wear;
 	}
 }

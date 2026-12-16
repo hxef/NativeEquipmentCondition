@@ -2,11 +2,13 @@
 
 #include "Condition/CraftingPerks/CraftingPerks.h"
 #include "Condition/CraftingPerks/Perks.h"
-#include "Core/CallPatch/CallPatch.h"
 #include "Core/ScriptEvents.h"
 #include "Core/Settings/Settings.h"
 #include "Core/Text/Text.h"
 #include "Core/TraceLog/TraceLog.h"
+
+#include "hxef/Forms.h"
+#include "hxef/Patch/Patch.h"
 
 #include <algorithm>
 #include <array>
@@ -29,9 +31,9 @@ namespace CraftingPerks
 		// of a long description to fit, and UI/PerkChart.cpp grows the chart's
 		// field, 2 lines high on its own, to every line. A menu that reads
 		// the words itself gets the line from LineFor.
-		constexpr CallPatch::CallSite DESCRIPTION_SITES[]{
-			{ CallPatch::AE{ 2206559, 0x434 }, CallPatch::OG{ 1471750, 0x382 }, "perk chart" },
-			{ CallPatch::AE{ 2225718, 0x36A }, CallPatch::OG{ 1034674, 0x29A }, "Pip-Boy perks page" },
+		constexpr hxef::Patch::CallSite DESCRIPTION_SITES[]{
+			{ hxef::Patch::AE{ 2206559, 0x434 }, hxef::Patch::OG{ 1471750, 0x382 }, "perk chart" },
+			{ hxef::Patch::AE{ 2225718, 0x36A }, hxef::Patch::OG{ 1034674, 0x29A }, "Pip-Boy perks page" },
 		};
 
 		// DESCRIPTION_SITES[1], the Pip-Boy perks page, see RetellPipboy.
@@ -39,7 +41,7 @@ namespace CraftingPerks
 
 		using GetDescription_t = void (*)(RE::TESDescription*, RE::BSString&, const RE::TESForm*);
 
-		std::array<CallPatch::Link<GetDescription_t>, std::size(DESCRIPTION_SITES)> g_links;
+		std::array<hxef::Patch::Link<GetDescription_t>, std::size(DESCRIPTION_SITES)> g_links;
 
 		// Whether the bench repairs, see SetBench. Set once at install.
 		bool (*g_benchRepairs)() = nullptr;
@@ -166,11 +168,11 @@ namespace CraftingPerks
 			}
 
 			// A screen asks at every draw, so the trace says each once.
-			if (!added.empty() && TraceLog::IsOpen()) {
+			if (!added.empty() && Trace::IsOpen()) {
 				const auto* perk = kept->perk;
-				TraceLog::Once("menu", "{:s} rank {:d} [{:08X}] reads \"{:s}\"",
+				Trace::Once("menu", "{:s} rank {:d} [{:08X}] reads \"{:s}\"",
 					perk ? RE::TESFullName::GetFullName(*perk) : "a perk"sv, kept->rank,
-					perk ? perk->formID : 0U, Spelled(kept->handed));
+					hxef::Forms::IdOf(perk), Spelled(kept->handed));
 			}
 			if constexpr (I == PIPBOY) {
 				const std::scoped_lock l{ g_keptLock };
@@ -276,27 +278,27 @@ namespace CraftingPerks
 				const auto  name = perk ? RE::TESFullName::GetFullName(*perk) : "a perk"sv;
 				if (retold->rewritten) {
 					rewritten++;
-					TraceLog::Line("menu", "Pip-Boy perks page now gives {:s} rank {:d} [{:08X}] \"{:s}\"",
-						name, retold->kept.rank, perk ? perk->formID : 0U, Spelled(retold->gives));
+					Trace::Line("menu", "Pip-Boy perks page now gives {:s} rank {:d} [{:08X}] \"{:s}\"",
+						name, retold->kept.rank, hxef::Forms::IdOf(perk), Spelled(retold->gives));
 				}
 				if (retold->noText) {
-					TraceLog::Line("menu", "Pip-Boy perks page keeps {:s} rank {:d}'s text, since the rank holds no text value NEC can rewrite",
+					Trace::Line("menu", "Pip-Boy perks page keeps {:s} rank {:d}'s text, since the rank holds no text value NEC can rewrite",
 						name, retold->kept.rank);
 				}
 				if (retold->changed) {
-					TraceLog::Line("menu", "Pip-Boy perks page keeps {:s} rank {:d}'s text, which another mod changed after NEC",
+					Trace::Line("menu", "Pip-Boy perks page keeps {:s} rank {:d}'s text, which another mod changed after NEC",
 						name, retold->kept.rank);
 				}
 			}
-			TraceLog::Line("menu", "Pip-Boy perks page reads {:d} of NEC's {:d} ranks again after a setting changed",
+			Trace::Line("menu", "Pip-Boy perks page reads {:d} of NEC's {:d} ranks again after a setting changed",
 				rewritten, a_kept);
 		}
 	}
 
 	void InstallDescriptions()
 	{
-		const auto hooks = CallPatch::PerSite<std::size(DESCRIPTION_SITES)>([]<std::size_t I>() { return &DescriptionHk<I>; });
-		CallPatch::PatchAll(DESCRIPTION_SITES, RE::ID::TESDescription::GetDescription, hooks, g_links,
+		const auto hooks = hxef::Patch::PerSite<std::size(DESCRIPTION_SITES)>([]<std::size_t I>() { return &DescriptionHk<I>; });
+		hxef::Patch::PatchAll(DESCRIPTION_SITES, RE::ID::TESDescription::GetDescription, hooks, g_links,
 			"Crafting perks say what they do to a repair");
 	}
 
@@ -365,7 +367,7 @@ namespace CraftingPerks
 				}
 			}
 		}
-		if (TraceLog::IsOpen()) {
+		if (Trace::IsOpen()) {
 			Say(walked, ranks.size());
 		}
 	}

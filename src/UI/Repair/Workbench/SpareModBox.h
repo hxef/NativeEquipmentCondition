@@ -1,9 +1,9 @@
 #pragma once
 
-#include "Core/Plugin.h"
-
 #include "UI/Repair/Workbench/SpareMods.h"
 #include "UI/Repair/Workbench/Spares.h"
+
+#include "hxef/Plugin.h"
 
 #include <cstdint>
 #include <vector>

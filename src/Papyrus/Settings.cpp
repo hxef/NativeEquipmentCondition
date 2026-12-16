@@ -1,9 +1,10 @@
 #include "Papyrus/Natives.h"
 
-#include "Core/CallPatch/CallPatch.h"
-#include "Core/Feature.h"
 #include "Core/Settings/Settings.h"
 #include "Papyrus/Log.h"
+
+#include "hxef/Feature.h"
+#include "hxef/Patch/Patch.h"
 
 #include <cstdint>
 #include <string>
@@ -17,13 +18,13 @@ namespace Papyrus
 {
 	bool FeatureRuns(std::string_view a_feature)
 	{
-		const auto* row = FeatureNamed(a_feature);
+		const auto* row = hxef::FeatureNamed(a_feature);
 		if (!Settings::NecOn() || !row || (row->on && !row->on.On()) || !row->Runs()) {
 			return false;
 		}
 		// With its switch or stepper on, a loss that leaves no piece working
 		// means another DLL took all of it.
-		const auto loss = CallPatch::LossOf(row->part);
+		const auto loss = hxef::Patch::LossOf(row->part);
 		return !loss || !loss->works.empty();
 	}
 
@@ -36,8 +37,8 @@ namespace Papyrus
 	bool IsFeatureTakenOver(std::monostate, std::string a_feature)
 	{
 		Log::Calling("IsFeatureTakenOver");
-		const auto* row = FeatureNamed(a_feature);
-		return row && CallPatch::LossOf(row->part).has_value();
+		const auto* row = hxef::FeatureNamed(a_feature);
+		return row && hxef::Patch::LossOf(row->part).has_value();
 	}
 
 	float GetSettingFloat(std::monostate, std::string a_id)

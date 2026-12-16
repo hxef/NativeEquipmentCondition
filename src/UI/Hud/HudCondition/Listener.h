@@ -1,13 +1,13 @@
 #pragma once
 
-#include "Core/Plugin.h"
-
 #include "Core/Settings/Settings.h"
-#include "UI/Flash.h"
 #include "UI/Hud/HudCondition/Place.h"
 #include "UI/Hud/HudCondition/Spot.h"
 #include "UI/Hud/HudCondition/Table.h"
 #include "UI/Hud/HudParts/HudParts.h"
+
+#include "hxef/Flash.h"
+#include "hxef/Plugin.h"
 
 #include <array>
 #include <chrono>
@@ -106,8 +106,8 @@ namespace HudCondition
 
 		// When a reading may first copy the counter's colour, and the
 		// colour last traced.
-		Clock::time_point          recolorFrom;
-		std::optional<Flash::Tint> toldTint;
+		Clock::time_point                recolorFrom;
+		std::optional<hxef::Flash::Tint> toldTint;
 
 		// The divider's own visible from before NEC's bar covered it, given
 		// back when the bar moves off.

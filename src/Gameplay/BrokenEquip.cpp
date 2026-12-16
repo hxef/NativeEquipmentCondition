@@ -1,7 +1,8 @@
 #include "Gameplay/BrokenEquip.h"
 
-#include "Core/CallPatch/CallPatch.h"
 #include "Core/TraceLog/TraceLog.h"
+
+#include "hxef/Patch/Patch.h"
 
 #include <array>
 #include <cstddef>
@@ -17,23 +18,23 @@ namespace BrokenEquip
 		// The 2 calls to ActorEquipManager::CanEquip: the toggle's, before it
 		// equips or takes off, and the container screen's, before it shows
 		// its equip button.
-		constexpr CallPatch::CallSite TOGGLE_SITE{ CallPatch::AE{ RE::ID::ActorEquipManager::ToggleEquipInventoryItem.ae(), 0x188 }, CallPatch::OG{ RE::ID::ActorEquipManager::ToggleEquipInventoryItem.og(), 0x17A }, "equip check" };
-		constexpr CallPatch::CallSite BUTTON_SITE{ CallPatch::AE{ RE::ID::ContainerMenu::GetCanEquipItem.ae(), 0x19C }, CallPatch::OG{ RE::ID::ContainerMenu::GetCanEquipItem.og(), 0x1A1 }, "equip button" };
+		constexpr hxef::Patch::CallSite TOGGLE_SITE{ hxef::Patch::AE{ RE::ID::ActorEquipManager::ToggleEquipInventoryItem.ae(), 0x188 }, hxef::Patch::OG{ RE::ID::ActorEquipManager::ToggleEquipInventoryItem.og(), 0x17A }, "equip check" };
+		constexpr hxef::Patch::CallSite BUTTON_SITE{ hxef::Patch::AE{ RE::ID::ContainerMenu::GetCanEquipItem.ae(), 0x19C }, hxef::Patch::OG{ RE::ID::ContainerMenu::GetCanEquipItem.og(), 0x1A1 }, "equip button" };
 
 		// The toggle for each item the game took off for a while and now puts
 		// back.
-		constexpr CallPatch::CallSite PUT_BACK_SITE{ CallPatch::AE{ RE::ID::Actor::EquipShouldEquipItems.ae(), 0xDE }, CallPatch::OG{ RE::ID::Actor::EquipShouldEquipItems.og(), 0xDE }, "put back" };
+		constexpr hxef::Patch::CallSite PUT_BACK_SITE{ hxef::Patch::AE{ RE::ID::Actor::EquipShouldEquipItems.ae(), 0xDE }, hxef::Patch::OG{ RE::ID::Actor::EquipShouldEquipItems.og(), 0xDE }, "put back" };
 
 		// The item the game is putting back, while it does. The question is
 		// asked inside the toggle on the same thread, about the same handle.
 		thread_local std::optional<std::uint32_t> t_puttingBack;
 
 		// The equip pair.
-		CallPatch::Held                                                      g_held;
+		hxef::Patch::Held                                                      g_held;
 		using CanEquip_t = Result (*)(RE::ActorEquipManager*, RE::Actor*, const std::uint32_t&, std::uint32_t);
 		using Toggle_t = bool (*)(RE::ActorEquipManager*, RE::Actor*, const std::uint32_t&, std::uint32_t, const RE::BGSEquipSlot*, bool, bool);
-		std::array<CallPatch::Link<CanEquip_t>, 2>                           g_canEquipLinks;
-		CallPatch::Link<Toggle_t>                                            g_putBackLink;
+		std::array<hxef::Patch::Link<CanEquip_t>, 2>                           g_canEquipLinks;
+		hxef::Patch::Link<Toggle_t>                                            g_putBackLink;
 
 		template <std::size_t I>
 		Result CanEquipHk(RE::ActorEquipManager* a_manager, RE::Actor* a_actor, const std::uint32_t& a_handleID, std::uint32_t a_stackID)
@@ -78,8 +79,8 @@ namespace BrokenEquip
 			// CanEquip checked the object before it answered any of the 3.
 			if (answer != result) {
 				const auto* why = on ? "but may come off" : (back ? "but goes back on" : "so it stays off");
-				TraceLog::For(a_actor != RE::PlayerCharacter::GetSingleton())
-					.Line("equip", "{:s} is broken, {:s}", TraceLog::Who{ item->object }, why);
+				Trace::For(a_actor != RE::PlayerCharacter::GetSingleton())
+					.Line("equip", "{:s} is broken, {:s}", Trace::Who{ item->object }, why);
 			}
 			return answer;
 		}
@@ -106,7 +107,7 @@ namespace BrokenEquip
 		// Both or neither: the button without the toggle offers what the
 		// toggle refuses.
 		const auto& canEquip = RE::ID::ActorEquipManager::CanEquip;
-		g_held = CallPatch::PatchTogether({ { TOGGLE_SITE, canEquip, reinterpret_cast<std::uintptr_t>(&CanEquipHk<0>), &g_canEquipLinks[0] },
+		g_held = hxef::Patch::PatchTogether({ { TOGGLE_SITE, canEquip, reinterpret_cast<std::uintptr_t>(&CanEquipHk<0>), &g_canEquipLinks[0] },
 			{ BUTTON_SITE, canEquip, reinterpret_cast<std::uintptr_t>(&CanEquipHk<1>), &g_canEquipLinks[1] } });
 		if (!g_held) {
 			REX::WARN("A broken item that is on will be stuck on.");
@@ -117,7 +118,7 @@ namespace BrokenEquip
 		// The put back hook only marks what CanEquipHk reads, so it goes in
 		// after it or not at all.
 		const auto& toggle = RE::ID::ActorEquipManager::ToggleEquipInventoryItem;
-		if (!CallPatch::PatchCall(PUT_BACK_SITE, toggle, reinterpret_cast<std::uintptr_t>(&PutBackHk), g_putBackLink)) {
+		if (!hxef::Patch::PatchCall(PUT_BACK_SITE, toggle, reinterpret_cast<std::uintptr_t>(&PutBackHk), g_putBackLink)) {
 			REX::WARN("A broken piece taken off for the barber chair or the surgeon stays off.");
 		}
 	}

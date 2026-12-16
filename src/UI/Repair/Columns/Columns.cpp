@@ -2,9 +2,10 @@
 
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
-#include "UI/MessageBox.h"
 #include "UI/Repair/Columns/Cells.h"
 #include "UI/Repair/Columns/Fit.h"
+
+#include "hxef/Box.h"
 
 #include <algorithm>
 #include <atomic>
@@ -89,7 +90,7 @@ namespace Columns
 				}
 				out.push_back(Centred(Lined(a_table.kept, row, every, ROW_SIZE)));
 			}
-			TraceLog::Line("menu", "{:s} could not measure its cells, so its rows are plain and centred: {:s}", a_box, Traced(out));
+			Trace::Line("menu", "{:s} could not measure its cells, so its rows are plain and centred: {:s}", a_box, Traced(out));
 			return out;
 		}
 
@@ -117,7 +118,7 @@ namespace Columns
 				const auto cells = Tabbed(a_fit.table.kept, row, a_fit.shown, a_fit.size);
 				out.push_back(std::format(R"(<p align="center"><textformat tabstops="[{:s}]">{:s}{:s}</textformat></p>)", stops, cells, ROW_END));
 			}
-			TraceLog::Line("menu", "{:s} lays its rows in {:d} columns, centred with {:.0f} px left on each side in a field the room wide, at tab stops [{:s}], {:.0f} px apart, the gains at size {:d}, {:.0f} px wide for a room of {:.0f} px, {:s}: {:s}",
+			Trace::Line("menu", "{:s} lays its rows in {:d} columns, centred with {:.0f} px left on each side in a field the room wide, at tab stops [{:s}], {:.0f} px apart, the gains at size {:d}, {:.0f} px wide for a room of {:.0f} px, {:s}: {:s}",
 				a_box, a_fit.shown.size(), side, fromEdge, GAP, GAIN_SIZE, laid.wide, a_room, a_steps, Traced(out));
 			return out;
 		}
@@ -130,7 +131,7 @@ namespace Columns
 			for (const auto& row : a_fit.table.rows) {
 				out.push_back(Centred(Lined(a_fit.table.kept, row, a_fit.shown, a_fit.size)));
 			}
-			TraceLog::Line("menu", "{:s} lays its rows as 1 centred line each, its cells 2 spaces apart, the gains at size {:d}, {:.0f} px wide for a room of {:.0f} px, {:s}: {:s}",
+			Trace::Line("menu", "{:s} lays its rows as 1 centred line each, its cells 2 spaces apart, the gains at size {:d}, {:.0f} px wide for a room of {:.0f} px, {:s}: {:s}",
 				a_box, GAIN_SIZE, a_fit.wide, a_room, a_steps, Traced(out));
 			return out;
 		}
@@ -162,7 +163,7 @@ namespace Columns
 		}
 		const auto lines = !Settings::bRepairBoxColumns.GetValue();
 		// Whole pixels, so a closing stop rounded up leaves ROW_END_ROOM free.
-		const auto room = std::floor(MessageBox::RowRoom());
+		const auto room = std::floor(hxef::Box::RowRoom());
 		const auto fit = Fitted(*meter, a_table, all, kept, lines ? room : room - ROW_END_ROOM, lines);
 		if (!fit) {
 			return Plain(a_table, a_box);

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 // The player's companions and settlers, whose weapons wear at
 // fCompanionWearRateMult and fSettlerWearRateMult and whose armor wears at

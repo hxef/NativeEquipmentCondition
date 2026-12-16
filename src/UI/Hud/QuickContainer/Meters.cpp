@@ -2,12 +2,14 @@
 
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
-#include "UI/Flash.h"
+#include "UI/Hud/HudParts/HudParts.h"
 #include "UI/Hud/HudParts/Readout.h"
 #include "UI/Hud/QuickContainer/Draw.h"
 #include "UI/Hud/QuickContainer/RowLayout.h"
 #include "UI/Hud/QuickContainer/Rows.h"
 #include "UI/Roles/Roles.h"
+
+#include "hxef/Flash.h"
 
 #include <algorithm>
 #include <array>
@@ -66,8 +68,8 @@ namespace QuickContainer
 	// waiting to redraw alone.
 	void Meters::Update(Scaleform::GFx::Movie& a_movie, const Value& a_widget, bool a_afterRedraw)
 	{
-		auto list = Flash::Member(a_widget, "ListItems_mc"sv);
-		if (!Flash::Bool(a_widget, "visible"sv) || !list.IsDisplayObject()) {
+		auto list = hxef::Flash::Member(a_widget, "ListItems_mc"sv);
+		if (!hxef::Flash::Bool(a_widget, "visible"sv) || !list.IsDisplayObject()) {
 			return;
 		}
 
@@ -77,8 +79,8 @@ namespace QuickContainer
 		HudParts::Readout::TellForm(form, saidForm, "Quick container CND"sv);
 		if (!Settings::NecOn() || form == Settings::Cnd::kOff) {
 			for (std::size_t i = 0; i < MAX_ROWS; i++) {
-				auto row = Flash::Child(list, ROW_NAMES[i]);
-				if (a_afterRedraw || !Flash::Bool(row, "bIsDirty"sv)) {
+				auto row = hxef::Flash::Child(list, ROW_NAMES[i]);
+				if (a_afterRedraw || !hxef::Flash::Bool(row, "bIsDirty"sv)) {
 					Withdraw(a_movie, row, i);
 				}
 			}
@@ -91,11 +93,11 @@ namespace QuickContainer
 		std::array<Shown, MAX_ROWS> shown;
 		std::size_t                 size = 0;
 		for (std::size_t i = 0; i < MAX_ROWS; i++) {
-			rows[i] = Flash::Child(list, ROW_NAMES[i]);
+			rows[i] = hxef::Flash::Child(list, ROW_NAMES[i]);
 			Value data;
 			if (size == i && rows[i].IsDisplayObject() && rows[i].GetMember("data"sv, &data) && data.IsObject()) {
-				shown[i].text = Flash::String(data, "text"sv);
-				shown[i].count = static_cast<std::uint32_t>(Flash::Number(data, "count"sv));
+				shown[i].text = hxef::Flash::String(data, "text"sv);
+				shown[i].count = static_cast<std::uint32_t>(hxef::Flash::Number(data, "count"sv));
 				size++;
 			}
 		}
@@ -108,19 +110,19 @@ namespace QuickContainer
 		if (asNumber != saidNumbers && (!asNumber || readings)) {
 			saidNumbers = asNumber;
 			if (asNumber) {
-				TraceLog::Line("menu", "Quick container rows show CND as numbers");
+				Trace::Line("menu", "Quick container rows show CND as numbers");
 			}
 		}
 		const auto atRight = Settings::bQuickContainerCndAtRight.GetValue();
 		if (saidAtRight != atRight) {
 			saidAtRight = atRight;
-			TraceLog::Line("menu", "Quick container CND stands {:s}", atRight ? "at each row's right edge"sv : "after each row's name"sv);
+			Trace::Line("menu", "Quick container CND stands {:s}", atRight ? "at each row's right edge"sv : "after each row's name"sv);
 		}
 		// A row waiting to redraw would undo anything changed now. The render
 		// listener comes back to it, and its room as last measured counts.
 		std::array<bool, MAX_ROWS> measured{};
 		for (std::size_t i = 0; i < size; i++) {
-			measured[i] = (a_afterRedraw || !Flash::Bool(rows[i], "bIsDirty"sv)) && Measure(a_movie, rows[i], i, shown[i], a_afterRedraw);
+			measured[i] = (a_afterRedraw || !hxef::Flash::Bool(rows[i], "bIsDirty"sv)) && Measure(a_movie, rows[i], i, shown[i], a_afterRedraw);
 		}
 
 		// Every row's CND ends at the smallest room end of the rows with a
@@ -177,13 +179,13 @@ namespace QuickContainer
 	// asks then.
 	void Meters::Recolor(Value& a_meter, const Value& a_name, std::size_t a_index)
 	{
-		const auto wanted = Flash::TintOf(a_name);
+		const auto wanted = hxef::Flash::TintOf(a_name);
 		auto&      carried = tints[a_index];
-		if (!wanted || wanted->Near(carried) || !Flash::SetTint(a_meter, *wanted)) {
+		if (!wanted || wanted->Near(carried) || !hxef::Flash::SetTint(a_meter, *wanted)) {
 			return;
 		}
 		carried = *wanted;
-		TraceLog::Line("menu", "Quick container row {:d} CND meter takes its name's colour, times {:.3f} {:.3f} {:.3f} plus {:.0f} {:.0f} {:.0f}",
+		Trace::Line("menu", "Quick container row {:d} CND meter takes its name's colour, times {:.3f} {:.3f} {:.3f} plus {:.0f} {:.0f} {:.0f}",
 			a_index, carried.red, carried.green, carried.blue, carried.redAdd, carried.greenAdd, carried.blueAdd);
 	}
 
@@ -208,8 +210,8 @@ namespace QuickContainer
 
 			void Call(const Params& a_params) override
 			{
-				auto       on = a_params.argCount > 0 ? Flash::Member(a_params.args[0], "currentTarget"sv) : Value{};
-				const auto widget = afterRedraw ? Flash::Member(Flash::Member(Flash::ChildAt(on, 0), "CenterGroup_mc"sv), "QuickContainerWidget_mc"sv) : Flash::Member(on, "parent"sv);
+				auto       on = a_params.argCount > 0 ? hxef::Flash::Member(a_params.args[0], "currentTarget"sv) : Value{};
+				const auto widget = afterRedraw ? hxef::Flash::Member(hxef::Flash::Member(hxef::Flash::ChildAt(on, 0), "CenterGroup_mc"sv), "QuickContainerWidget_mc"sv) : hxef::Flash::Member(on, "parent"sv);
 				if (a_params.movie) {
 					g_meters.Update(*a_params.movie, widget, afterRedraw);
 				}
@@ -238,7 +240,7 @@ namespace QuickContainer
 
 		std::array<Value, MAX_ROWS> rows;
 		for (std::size_t i = 0; i < MAX_ROWS; i++) {
-			rows[i] = Flash::Child(list, ROW_NAMES[i]);
+			rows[i] = hxef::Flash::Child(list, ROW_NAMES[i]);
 			Value field;
 			if (!rows[i].IsDisplayObject() || !rows[i].GetMember("ItemName_tf"sv, &field) || !field.IsDisplayObject()) {
 				REX::WARN("The quick container has no row {:s} with a name in it, so its rows show no CND.", ROW_NAMES[i]);
@@ -266,32 +268,20 @@ namespace QuickContainer
 			row.Invoke("addChild", std::array{ meter });
 		}
 
-		Value stage;
-		if (!a_movie.GetVariable(&stage, "_root.stage") || !stage.IsObject()) {
+		// The rows redraw from their own render listeners at default priority.
+		// The lowest priority runs after them.
+		const auto heard = hxef::Flash::Listen(a_movie, g_renderListener, "render", nullptr, nullptr, std::numeric_limits<std::int32_t>::min());
+		if (heard == hxef::Flash::Heard::kNoStage) {
 			REX::WARN("The HUD has no stage to listen on, so the quick container rows show no CND.");
 			return false;
 		}
 
-		// The rows redraw from their own render listeners at default priority.
-		// The lowest priority runs after them.
-		Value render;
-		a_movie.CreateFunction(&render, &g_renderListener);
-		const std::array<Value, 4> renderArgs{
-			Value("render"),
-			render,
-			Value(false),
-			Value(std::numeric_limits<std::int32_t>::min()),
-		};
-
-		Value frame;
-		a_movie.CreateFunction(&frame, &g_frameListener);
-
-		if (!stage.Invoke("addEventListener", renderArgs) || !list.Invoke("addEventListener", std::array{ Value("enterFrame"), frame })) {
+		if (heard == hxef::Flash::Heard::kRefused || !HudParts::HearFrames(a_movie, list, g_frameListener)) {
 			REX::WARN("The HUD refused the quick container listeners, so its rows show no CND.");
 			return false;
 		}
 
-		TraceLog::Line("menu", "HUDMenu.swf loaded, quick container rows carry a CND meter");
+		Trace::Line("menu", "HUDMenu.swf loaded, quick container rows carry a CND meter");
 		return true;
 	}
 }

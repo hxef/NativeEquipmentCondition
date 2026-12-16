@@ -2,7 +2,8 @@
 
 #include "Condition/ArmorWear/ArmorWear.h"
 #include "Condition/Materials/Index.h"
-#include "Core/Snapshot.h"
+
+#include "hxef/Snapshot.h"
 
 #include <algorithm>
 #include <format>
@@ -19,7 +20,7 @@ namespace Materials
 	{
 		// The index wear and the bench read, see Index.h. A recipe is kept,
 		// not what it asks for, so the components are read fresh.
-		Snapshot<Index> g_index;
+		hxef::Snapshot<Index> g_index;
 
 		// Vanilla's own medians, see ReferenceQuality in Materials.h, used
 		// until Load has measured this load order, and the base the limits
@@ -186,7 +187,7 @@ namespace Materials
 			// weapon or a wearable itself crafts it and counts for nothing here.
 			// A list counts by its own forms, without what a script added, see
 			// ReadScrapLists.
-			for (auto* recipe : g_dataHandler->GetFormArray<RE::BGSConstructibleObject>()) {
+			for (auto* recipe : hxef::g_dataHandler->GetFormArray<RE::BGSConstructibleObject>()) {
 				const auto* built = recipe ? recipe->createdItem : nullptr;
 				if (!built) {
 					continue;
@@ -302,11 +303,11 @@ namespace Materials
 		}
 
 		std::vector<std::string> moved;
-		const auto built = ChangedKeys(was->mods, now->mods) + ChangedKeys(was->scrapping.recipes, now->scrapping.recipes);
+		const auto built = hxef::ChangedKeys(was->mods, now->mods) + hxef::ChangedKeys(was->scrapping.recipes, now->scrapping.recipes);
 		if (built > 0) {
 			moved.push_back(std::format("what {:d} {:s}", built, built == 1 ? "item or mod is built from" : "items and mods are built from"));
 		}
-		if (const auto spellings = ChangedKeys(was->pricedBy, now->pricedBy); spellings > 0) {
+		if (const auto spellings = hxef::ChangedKeys(was->pricedBy, now->pricedBy); spellings > 0) {
 			moved.push_back(std::format("{:d} {:s}", spellings, spellings == 1 ? "component spelling" : "component spellings"));
 		}
 		const auto& before = was->scrapping;
@@ -328,7 +329,7 @@ namespace Materials
 	void Load()
 	{
 		Unload();
-		if (!g_dataHandler) {
+		if (!hxef::g_dataHandler) {
 			return;
 		}
 
@@ -338,7 +339,7 @@ namespace Materials
 		// and no mod with a priced recipe in any of the mod sets their object
 		// template can give them. Buffer 0 of each set lists its mods.
 		std::size_t borrowing = 0;
-		for (const auto* weapon : g_dataHandler->GetFormArray<RE::TESObjectWEAP>()) {
+		for (const auto* weapon : hxef::g_dataHandler->GetFormArray<RE::TESObjectWEAP>()) {
 			if (!weapon || !Condition::KindWearsOut(*weapon) || BuiltPriced(*index, weapon)) {
 				continue;
 			}

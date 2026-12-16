@@ -21,11 +21,6 @@ namespace Workbench
 		using Repair::DebtTenths;
 		using Repair::Whole;
 
-		// The most fBenchCostMult counts for. The order lays a bill out one
-		// unit at a time, so a multiple in the millions runs the game out of
-		// memory.
-		constexpr float MAX_COST_MULT = 10.0F;
-
 		// The whole number of units an item at a condition in tenths still
 		// owes, rounded once on the whole bill.
 		[[nodiscard]] std::uint32_t Owed(const Priced& a_priced, std::uint32_t a_tenths)
@@ -38,8 +33,7 @@ namespace Workbench
 
 	float Scaled(float a_multiple)
 	{
-		const auto mult = Settings::fBenchCostMult.GetValue();
-		return a_multiple * (mult > 0.0F ? std::min(mult, MAX_COST_MULT) : 0.0F);
+		return a_multiple * Settings::fBenchCostMult.Held();
 	}
 
 	float MultipleOf(const CraftingPerks::Standing& a_standing)
@@ -55,7 +49,7 @@ namespace Workbench
 		// The scrap lists are read first, so an item a script added to one
 		// since the last loading screen is priced as the bench would scrap it.
 		Materials::ReadScrapLists();
-		TraceLog::Line("menu", "Workbench read the scrap lists to price {:s}", a_selection.Name());
+		Trace::Line("menu", "Workbench read the scrap lists to price {:s}", a_selection.Name());
 		return PriceAsLastRead(a_selection);
 	}
 

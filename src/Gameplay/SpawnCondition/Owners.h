@@ -1,23 +1,15 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
-// Who a stack is going to, and which of them get it at full condition.
+// Who a stack is going to, and which of them get it at full condition. Whether
+// it goes to the player, whose own are listed one by one in the trace log and
+// everybody else's counted, and the record that makes its owner essential,
+// read from the record since the game marks the character only once they are
+// up and about, are Hxef Core's Items::PlayersList and EssentialHolder.
 // Private to this folder.
 namespace SpawnCondition
 {
-	// Whether a stack is going to the player. The player's own are listed one
-	// by one in the trace log and everybody else's counted, since a cell
-	// loading hands dozens to the characters and containers in it at once.
-	[[nodiscard]] bool Players(const RE::BGSInventoryList* a_list);
-
-	// The record that makes the owner of a_list essential, a companion's for
-	// example, or nothing. Read from the record, since the game marks the
-	// character only once they are up and about, long after their gear
-	// arrives. A leveled character is judged by the record placed in the
-	// world, as the game reads it.
-	[[nodiscard]] const RE::TESActorBase* Essential(const RE::BGSInventoryList* a_list);
-
 	// The outfit on the player's own record that a_extra comes from, or
 	// nothing. A new game dresses the player from it, in the Vault 111
 	// Jumpsuit and Pip-Boy. The game tags each piece with its outfit's ID

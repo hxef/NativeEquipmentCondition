@@ -1,7 +1,10 @@
 #include "Core/ScriptEvents.h"
 
-#include "Core/Runtime.h"
 #include "Core/TraceLog/TraceLog.h"
+
+#include "hxef/Events.h"
+#include "hxef/Forms.h"
+#include "hxef/Runtime.h"
 
 #include <atomic>
 #include <cstdint>
@@ -74,7 +77,7 @@ namespace ScriptEvents
 			// The site's note, and its list, go after the lock.
 			if (full) {
 				g_overflowed++;
-				TraceLog::Papyrus::Line("dropped", "{:d} events wait, so this one is dropped", MOST_NOTES);
+				Trace::Papyrus::Line("dropped", "{:d} events wait, so this one is dropped", MOST_NOTES);
 			}
 		}
 
@@ -82,7 +85,7 @@ namespace ScriptEvents
 		{
 			Note note;
 			note.kind = a_kind;
-			note.holder = a_holder ? a_holder->GetFormID() : 0;
+			note.holder = hxef::Forms::IdOf(a_holder);
 			note.base = a_base.GetFormID();
 			note.list.reset(a_list);
 			return note;
@@ -115,7 +118,7 @@ namespace ScriptEvents
 		if (!vm) {
 			return false;
 		}
-		const auto at = Runtime::OldGen() ? FREEZE_AT.og : FREEZE_AT.ae;
+		const auto at = hxef::Runtime::OldGen() ? FREEZE_AT.og : FREEZE_AT.ae;
 		return *(reinterpret_cast<const volatile std::uint8_t*>(vm) + at) != 0;
 	}
 
@@ -215,16 +218,11 @@ namespace ScriptEvents
 
 	void Kick()
 	{
-		const auto* tasks = F4SE::GetTaskInterface();
-		if (!tasks || !g_task || g_queued.exchange(true)) {
-			return;
+		// The flag is free again as the task starts, so a note pushed while
+		// it runs queues the next one.
+		if (g_task) {
+			hxef::Events::LaterOnce(g_queued, [] { g_task(); });
 		}
-		// Cleared as the task starts, so a note pushed while it runs queues
-		// the next one.
-		tasks->AddTask([] {
-			g_queued = false;
-			g_task();
-		});
 	}
 
 	void KickIfWaiting()

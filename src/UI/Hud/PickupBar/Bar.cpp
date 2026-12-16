@@ -3,11 +3,12 @@
 #include "Condition/Condition.h"
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
-#include "UI/Flash.h"
 #include "UI/Hud/HudParts/HudParts.h"
 #include "UI/Hud/PickupBar/Look.h"
 #include "UI/Hud/PickupBar/Names.h"
 #include "UI/Roles/Rollover.h"
+
+#include "hxef/Flash.h"
 
 #include <algorithm>
 #include <array>
@@ -78,12 +79,12 @@ namespace PickupBar
 						target = HudParts::AddColorTarget(*menu, readout);
 						rolloverPart = HudParts::RolloverPart(*menu);
 						colored = true;
-						TraceLog::Line("menu", "Pickup CND is a HUD part of its own, in the gameplay HUD colour, {:s}",
+						Trace::Line("menu", "Pickup CND is a HUD part of its own, in the gameplay HUD colour, {:s}",
 							rolloverPart ? "and follows the prompt's warning colour" : "but found no pickup prompt part to follow the warning colour by");
 					}
 				}
 
-				const auto prompt = Flash::Member(readout, "parent"sv);
+				const auto prompt = hxef::Flash::Member(readout, "parent"sv);
 				const auto name = Roles::Rollover::Name(prompt);
 				const auto hints = Roles::Rollover::Hints(prompt);
 
@@ -92,8 +93,8 @@ namespace PickupBar
 				Readout::TellForm(form, saidForm, "Pickup CND"sv);
 				const auto kept = Kept();
 				const auto wanted = Settings::NecOn() && form != Settings::Cnd::kOff && kept && kept->percent >= 0 && hints.IsDisplayObject() &&
-				                    Flash::Bool(prompt, "visible"sv) &&
-				                    Names(Flash::String(name, "text"sv), kept->name);
+				                    hxef::Flash::Bool(prompt, "visible"sv) &&
+				                    Names(hxef::Flash::String(name, "text"sv), kept->name);
 				if (!wanted) {
 					Show(readout, false);
 					return;
@@ -134,7 +135,7 @@ namespace PickupBar
 					}
 					Readout::SetTrack(readout, width, deep);
 					if (size != laidOutSize) {
-						TraceLog::Line("menu", "Pickup CND bar sized to {:g} times its length and {:g} times its thickness, {:.0f} across and {:.1f} deep",
+						Trace::Line("menu", "Pickup CND bar sized to {:g} times its length and {:g} times its thickness, {:.0f} across and {:.1f} deep",
 							size.length, size.thickness, width, deep);
 					}
 					laidOutSize = size;
@@ -152,10 +153,10 @@ namespace PickupBar
 				// long name wraps upward. The readout's origin is the bar's
 				// right end. Whole pixels keep the bar's edges sharp.
 				// The movie's y runs down, so above 0 is taken off to go up.
-				const auto centre = Flash::Number(name, "x"sv) + (Flash::Number(name, "width"sv) / 2.0);
-				const auto below = Flash::Number(name, "y"sv) + Flash::Number(name, "height"sv);
+				const auto centre = hxef::Flash::Number(name, "x"sv) + (hxef::Flash::Number(name, "width"sv) / 2.0);
+				const auto below = hxef::Flash::Number(name, "y"sv) + hxef::Flash::Number(name, "height"sv);
 				const auto x = std::round(centre + (width / 2.0) + Offset(Settings::fPickupBarX));
-				const auto y = std::round(((below + Flash::Number(hints, "y"sv)) / 2.0) - Offset(Settings::fPickupBarY));
+				const auto y = std::round(((below + hxef::Flash::Number(hints, "y"sv)) / 2.0) - Offset(Settings::fPickupBarY));
 				if (x != shownX || y != shownY) {
 					readout.SetMember("x"sv, Value(x));
 					readout.SetMember("y"sv, Value(y));
@@ -174,7 +175,7 @@ namespace PickupBar
 					Readout::SetPercent(readout, width, deep, kept->percent, Readout::StillEnd(Readout::Still::kRightEnd, laidOutFlipped), mark);
 					Readout::TellFlipped(laidOutFlipped, saidFlipped, "Pickup CND bar"sv);
 					if (kept->percent != shownPercent || kept->name != shownName) {
-						TraceLog::Line("menu", "Pickup CND bar drawn at {:d}% for {:s}, its right end at {:.0f},{:.0f} in the prompt, the name's middle at {:.1f}",
+						Trace::Line("menu", "Pickup CND bar drawn at {:d}% for {:s}, its right end at {:.0f},{:.0f} in the prompt, the name's middle at {:.1f}",
 							kept->percent, kept->name, x, y, centre);
 					}
 					shownPercent = kept->percent;
@@ -218,10 +219,10 @@ namespace PickupBar
 			// the item changes, since it is measured.
 			void ShowPercent(Value& a_readout, const Value& a_name, const Value& a_hints, const Looked& a_kept)
 			{
-				const auto centre = Flash::Number(a_name, "x"sv) + (Flash::Number(a_name, "width"sv) / 2.0);
-				const auto below = Flash::Number(a_name, "y"sv) + Flash::Number(a_name, "height"sv);
+				const auto centre = hxef::Flash::Number(a_name, "x"sv) + (hxef::Flash::Number(a_name, "width"sv) / 2.0);
+				const auto below = hxef::Flash::Number(a_name, "y"sv) + hxef::Flash::Number(a_name, "height"sv);
 				const auto x = std::round(centre + Offset(Settings::fPickupBarX));
-				const auto y = std::round(((below + Flash::Number(a_hints, "y"sv)) / 2.0) - Offset(Settings::fPickupBarY));
+				const auto y = std::round(((below + hxef::Flash::Number(a_hints, "y"sv)) / 2.0) - Offset(Settings::fPickupBarY));
 				if (x != shownX || y != shownY) {
 					a_readout.SetMember("x"sv, Value(x));
 					a_readout.SetMember("y"sv, Value(y));
@@ -236,7 +237,7 @@ namespace PickupBar
 				auto       label = Readout::LabelOf(a_readout);
 				const auto text = worded ? Readout::WordAndPercent(label, a_kept.tenths) : number;
 				Readout::ShowNumber(a_readout, text, Readout::Label{ .size = WORD.size }, Readout::Align::kMiddle);
-				TraceLog::Line("menu", "Pickup CND drawn as {:s} for {:s}", text, a_kept.name);
+				Trace::Line("menu", "Pickup CND drawn as {:s} for {:s}", text, a_kept.name);
 				shownNumber = number;
 				shownName = a_kept.name;
 				shownWorded = worded;
@@ -250,7 +251,7 @@ namespace PickupBar
 				const auto stealing = rolloverPart && rolloverPart->displayWarningColor;
 				if (stealing != warned && HudParts::SetWarningColor(target, stealing)) {
 					warned = stealing;
-					TraceLog::Line("menu", "Pickup CND bar {:s}", stealing ? "in the warning colour, taking is stealing" : "back in the HUD colour");
+					Trace::Line("menu", "Pickup CND bar {:s}", stealing ? "in the warning colour, taking is stealing" : "back in the HUD colour");
 				}
 			}
 
@@ -269,12 +270,12 @@ namespace PickupBar
 				saidMark = a_mark;
 				saidName = a_kept.name;
 				if (a_mark.at != 0 && a_kept.kind) {
-					TraceLog::Line("menu", "Pickup CND bar marks {:s} penalties from {:d}% {:s} {:.2f} wide for {:s}", *a_kept.kind == Condition::Kind::kArmor ? "armor" : "weapon",
+					Trace::Line("menu", "Pickup CND bar marks {:s} penalties from {:d}% {:s} {:.2f} wide for {:s}", *a_kept.kind == Condition::Kind::kArmor ? "armor" : "weapon",
 						a_mark.at, a_mark.line ? "with a line" : "with notches", a_mark.wide, a_kept.name);
 				} else if (!switched) {
-					TraceLog::Line("menu", "Pickup CND bar draws no penalty mark, bPickupPenaltyMark is off");
+					Trace::Line("menu", "Pickup CND bar draws no penalty mark, bPickupPenaltyMark is off");
 				} else {
-					TraceLog::Line("menu", "Pickup CND bar marks no penalty start for {:s}", a_kept.name);
+					Trace::Line("menu", "Pickup CND bar marks no penalty start for {:s}", a_kept.name);
 				}
 			}
 
@@ -283,7 +284,7 @@ namespace PickupBar
 				if (shown != a_shown) {
 					a_readout.SetMember("visible"sv, Value(a_shown));
 					shown = a_shown;
-					TraceLog::Line("menu", "Pickup CND bar {:s}", a_shown ? "shows" : "hides");
+					Trace::Line("menu", "Pickup CND bar {:s}", a_shown ? "shows" : "hides");
 				}
 			}
 
@@ -353,12 +354,10 @@ namespace PickupBar
 		// A new HUD movie starts with nothing drawn.
 		g_frameListener.Reset();
 
-		Value listener;
-		a_movie.CreateFunction(&listener, &g_frameListener);
-		if (!readout.Invoke("addEventListener", std::array{ Value("enterFrame"), listener })) {
+		if (!HudParts::HearFrames(a_movie, readout, g_frameListener)) {
 			REX::WARN("The HUD refused the pickup CND bar's frame listener, so the pickup prompt shows no CND bar.");
 			return;
 		}
-		TraceLog::Line("menu", "HUDMenu.swf loaded, the pickup prompt carries a CND bar");
+		Trace::Line("menu", "HUDMenu.swf loaded, the pickup prompt carries a CND bar");
 	}
 }

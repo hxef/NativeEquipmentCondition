@@ -2,9 +2,11 @@
 
 #include "Condition/Condition.h"
 #include "Condition/Equipped.h"
-#include "Core/CallPatch/CallPatch.h"
+#include "Core/Parts.h"
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
+
+#include "hxef/Patch/Patch.h"
 
 #include <limits>
 #include <utility>
@@ -15,13 +17,13 @@ namespace CritMeter
 	{
 		// The one call to CombatFormulas::CalcVATSCriticalCharge, inside the
 		// function VATS calls whenever it adds charge.
-		constexpr CallPatch::CallSite CHARGE_SITE{ CallPatch::AE{ 2237284, 0x108 }, CallPatch::OG{ 197436, 0xFA }, "crit meter" };
+		constexpr hxef::Patch::CallSite CHARGE_SITE{ hxef::Patch::AE{ 2237284, 0x108 }, hxef::Patch::OG{ 197436, 0xFA }, "crit meter" };
 
 		// 2 calls inside HitData::RollCritical: the perk check on the chance,
 		// entry point 1, with the attacker and the weapon, and the roll itself,
 		// a random number the chance is compared with.
-		constexpr CallPatch::CallSite CHANCE_SITE{ CallPatch::AE{ 2236866, 0x1B9 }, CallPatch::OG{ 470088, 0xCF }, "crit chance" };
-		constexpr CallPatch::CallSite ROLL_SITE{ CallPatch::AE{ 2236866, 0x22A }, CallPatch::OG{ 470088, 0x12F }, "crit roll" };
+		constexpr hxef::Patch::CallSite CHANCE_SITE{ hxef::Patch::AE{ 2236866, 0x1B9 }, hxef::Patch::OG{ 470088, 0xCF }, "crit chance" };
+		constexpr hxef::Patch::CallSite ROLL_SITE{ hxef::Patch::AE{ 2236866, 0x22A }, hxef::Patch::OG{ 470088, 0x12F }, "crit roll" };
 
 		// A straight line from fCritMeterFloor at nothing to 1 at
 		// fWeaponPenaltyStart, the shape of HealthDamage/Curve.h. Lower than
@@ -40,7 +42,7 @@ namespace CritMeter
 			return Settings::fCritMeterFloor.GetValue() != 1.0F;
 		}
 
-		CallPatch::Link<float(const RE::ActorValueOwner*, const RE::BGSObjectInstanceT<RE::TESObjectWEAP>&)> g_chargeLink;
+		hxef::Patch::Link<float(const RE::ActorValueOwner*, const RE::BGSObjectInstanceT<RE::TESObjectWEAP>&)> g_chargeLink;
 
 		float CritChargeHk(const RE::ActorValueOwner* a_avOwner, const RE::BGSObjectInstanceT<RE::TESObjectWEAP>& a_weapon)
 		{
@@ -61,8 +63,8 @@ namespace CritMeter
 				return base;
 			}
 
-			TraceLog::Line("crit meter", "{:s}  health {:.6f}  {:.4f} x {:.4f} = {:.4f} of a meter",
-				TraceLog::Who{ a_weapon.object }, health, base, mult, base * mult);
+			Trace::Line("crit meter", "{:s}  health {:.6f}  {:.4f} x {:.4f} = {:.4f} of a meter",
+				Trace::Who{ a_weapon.object }, health, base, mult, base * mult);
 
 			return base * mult;
 		}
@@ -82,9 +84,9 @@ namespace CritMeter
 		thread_local Blow t_blow{};
 
 		// The chance and roll hooks.
-		CallPatch::Held                                                                                                     g_rolled;
-		CallPatch::Link<void(RE::BGSEntryPoint::ENTRY_POINT, RE::Actor*, const RE::BGSObjectInstanceT<RE::TESObjectWEAP>*, const void*, float*)> g_chanceLink;
-		CallPatch::Link<float()>                                                                                            g_rollLink;
+		hxef::Patch::Held                                                                                                     g_rolled;
+		hxef::Patch::Link<void(RE::BGSEntryPoint::ENTRY_POINT, RE::Actor*, const RE::BGSObjectInstanceT<RE::TESObjectWEAP>*, const void*, float*)> g_chanceLink;
+		hxef::Patch::Link<float()>                                                                                            g_rollLink;
 
 		// Stands in for BGSEntryPoint::HandleEntryPoint where the roll asks the
 		// perks about the chance, and notes whose blow it is. The arguments are
@@ -127,8 +129,8 @@ namespace CritMeter
 
 			// Whether it landed is the engine's own test, which follows this
 			// call.
-			TraceLog::Npc::Line("crit", "{:s} with {:s}  health {:.6f}  chance {:.2f} x {:.4f} = {:.2f}  {:s}",
-				TraceLog::Who{ blow.attacker }, TraceLog::Who{ blow.weapon }, health, chance, mult, chance * mult,
+			Trace::Npc::Line("crit", "{:s} with {:s}  health {:.6f}  chance {:.2f} x {:.4f} = {:.2f}  {:s}",
+				Trace::Who{ blow.attacker }, Trace::Who{ blow.weapon }, health, chance, mult, chance * mult,
 				chance * 0.01F >= scaled ? "critical"sv : "no critical"sv);
 			return scaled;
 		}
@@ -140,11 +142,11 @@ namespace CritMeter
 
 		// The meter and the NPC pair each go alone, so another mod on one
 		// leaves the other working.
-		const auto meter = CallPatch::PatchCall(CHARGE_SITE, RE::ID::CombatFormulas::CalcVATSCriticalCharge,
+		const auto meter = hxef::Patch::PatchCall(CHARGE_SITE, RE::ID::CombatFormulas::CalcVATSCriticalCharge,
 			reinterpret_cast<std::uintptr_t>(&CritChargeHk), g_chargeLink);
 
 		// The roll reads what the chance noted, so the 2 go in together.
-		g_rolled = CallPatch::PatchTogether({
+		g_rolled = hxef::Patch::PatchTogether({
 			{ CHANCE_SITE, RE::ID::BGSEntryPoint::HandleEntryPoint, reinterpret_cast<std::uintptr_t>(&ChanceHk), &g_chanceLink },
 			{ ROLL_SITE, RE::ID::BSRandom::Float0To1, reinterpret_cast<std::uintptr_t>(&RollHk), &g_rollLink },
 		}, Part::kNpcCrits);

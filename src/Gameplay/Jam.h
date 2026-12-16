@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 // Worn guns jam, as they did in Fallout 3 and New Vegas.
 //

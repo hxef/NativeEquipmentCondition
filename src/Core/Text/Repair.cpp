@@ -160,7 +160,7 @@ namespace Text
 	std::string BenchCannotRepair(bool a_trader)
 	{
 		const auto* cannot = Pick(BENCH_CANNOT_REPAIR);
-		return a_trader ? Say(SENTENCES, cannot, Pick(REPAIR_LOCKED_TRADER)) : std::string{ cannot };
+		return a_trader ? Sentences(cannot, Pick(REPAIR_LOCKED_TRADER), Out::kPage) : std::string{ cannot };
 	}
 
 	std::string RepairLocked(std::string_view a_perk, std::uint32_t a_rank, std::string_view a_condition, bool a_spare, bool a_trader)
@@ -170,7 +170,7 @@ namespace Text
 			return needs;
 		}
 		const auto* way = a_spare && a_trader ? Pick(REPAIR_LOCKED_BOTH) : Pick(a_spare ? REPAIR_LOCKED_SPARE : REPAIR_LOCKED_TRADER);
-		return Say(SENTENCES, needs, way);
+		return Sentences(needs, way, Out::kPage);
 	}
 
 	std::string CannotModify()

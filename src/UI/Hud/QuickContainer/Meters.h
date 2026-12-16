@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 // The meters on the HUD's rows. Private to this folder.
 namespace QuickContainer

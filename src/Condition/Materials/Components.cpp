@@ -61,7 +61,7 @@ namespace Materials
 
 	void LoadComponents(Index& a_index, bool a_again)
 	{
-		const auto& components = g_dataHandler->GetFormArray<RE::BGSComponent>();
+		const auto& components = hxef::g_dataHandler->GetFormArray<RE::BGSComponent>();
 
 		// A mod's recipe asks for the component itself, steel. A scrap recipe
 		// asks for the scrap item instead, c_Steel_scrap, a separate form with

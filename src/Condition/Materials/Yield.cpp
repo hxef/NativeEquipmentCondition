@@ -3,6 +3,8 @@
 #include "Condition/Materials/Index.h"
 #include "Condition/Repair.h"
 
+#include "hxef/Vanilla.h"
+
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -28,8 +30,8 @@ namespace Materials
 		[[nodiscard]] Scalars ScrapperScalars()
 		{
 			Scalars out{};
-			for (std::size_t i = 0; i < out.size() && g_dataHandler; i++) {
-				out[i] = g_dataHandler->LookupForm(SCRAPPER_SCALARS[i], "Fallout4.esm");
+			for (std::size_t i = 0; i < out.size(); i++) {
+				out[i] = hxef::FormIn<RE::TESForm>(SCRAPPER_SCALARS[i], hxef::Vanilla::MASTER);
 			}
 			return out;
 		}

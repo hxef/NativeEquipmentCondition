@@ -1,9 +1,11 @@
 #include "Gameplay/FoodSpoil/Food.h"
 
-#include "Core/CallPatch/CallPatch.h"
 #include "Gameplay/FoodSpoil/FoodSpoil.h"
 #include "Gameplay/FoodSpoil/Kinds.h"
 #include "Gameplay/FoodSpoil/Stamp.h"
+
+#include "hxef/Items.h"
+#include "hxef/Patch/Patch.h"
 
 #include <algorithm>
 #include <array>
@@ -24,20 +26,20 @@ namespace FoodSpoil
 		// Where a bench copies everything it reaches into the 1 list its rows
 		// count from: as it opens and after each build. OG's open goes
 		// through the 2nd call.
-		constexpr CallPatch::CallSite COOK_SITES[] = {
-			{ CallPatch::AE{ RE::ID::WorkbenchMenuBase::ProcessMessage.ae(), 0x318 }, CallPatch::NO_OG_COVERED, "cook mark open" },
-			{ CallPatch::AE{ RE::ID::WorkbenchMenuBase::UpdateOptimizedAutoBuildInv.ae(), 0x00D }, CallPatch::OG{ RE::ID::WorkbenchMenuBase::UpdateOptimizedAutoBuildInv.og(), 0x00D }, "cook mark" },
+		constexpr hxef::Patch::CallSite COOK_SITES[] = {
+			{ hxef::Patch::AE{ RE::ID::WorkbenchMenuBase::ProcessMessage.ae(), 0x318 }, hxef::Patch::NO_OG_COVERED, "cook mark open" },
+			{ hxef::Patch::AE{ RE::ID::WorkbenchMenuBase::UpdateOptimizedAutoBuildInv.ae(), 0x00D }, hxef::Patch::OG{ RE::ID::WorkbenchMenuBase::UpdateOptimizedAutoBuildInv.og(), 0x00D }, "cook mark" },
 		};
 
 		// Where a build takes each ingredient from the bench's containers.
-		constexpr CallPatch::CallSite TAKE_SITE{ CallPatch::AE{ RE::ID::ExamineMenu::ConsumeSelectedItems.ae(), 0x0BA }, CallPatch::OG{ RE::ID::ExamineMenu::ConsumeSelectedItems.og(), 0x0CA }, "fresh take" };
+		constexpr hxef::Patch::CallSite TAKE_SITE{ hxef::Patch::AE{ RE::ID::ExamineMenu::ConsumeSelectedItems.ae(), 0x0BA }, hxef::Patch::OG{ RE::ID::ExamineMenu::ConsumeSelectedItems.og(), 0x0CA }, "fresh take" };
 
 		using Build_t = std::uintptr_t (*)(RE::WorkbenchMenuBase*);
 		using Take_t = void (*)(RE::WorkbenchMenuBase*, RE::TESBoundObject*, std::uint32_t);
 
-		CallPatch::Held                                             g_cook;
-		std::array<CallPatch::Link<Build_t>, std::size(COOK_SITES)> g_buildLinks;
-		CallPatch::Link<Take_t>                                     g_takeLink;
+		hxef::Patch::Held                                             g_cook;
+		std::array<hxef::Patch::Link<Build_t>, std::size(COOK_SITES)> g_buildLinks;
+		hxef::Patch::Link<Take_t>                                     g_takeLink;
 
 		// The station whose list is filling, on the thread that fills it.
 		thread_local const RE::WorkbenchMenuBase* t_station = nullptr;
@@ -87,23 +89,17 @@ namespace FoodSpoil
 		// in the chain, so they shift as stacks before it go.
 		std::optional<std::uint32_t> StackID(const RE::TESObjectREFR& a_holder, const RE::TESBoundObject& a_food, const RE::ExtraDataList* a_extra)
 		{
-			auto* inv = a_holder.inventoryList;
-			if (!inv) {
-				return std::nullopt;
-			}
-			const RE::BSAutoReadLock l(inv->rwLock);
-			for (const auto& item : inv->data) {
-				if (item.object != &a_food) {
-					continue;
-				}
+			std::optional<std::uint32_t> found;
+			hxef::Items::Entry(a_holder, a_food, [&](const RE::BGSInventoryItem& a_item) {
 				std::uint32_t id = 0;
-				for (const auto* stack = item.stackData.get(); stack; stack = stack->nextStack.get(), id++) {
+				for (const auto* stack = a_item.stackData.get(); stack; stack = stack->nextStack.get(), id++) {
 					if (stack->extra.get() == a_extra) {
-						return id;
+						found = id;
+						return;
 					}
 				}
-			}
-			return std::nullopt;
+			});
+			return found;
 		}
 
 		// -------------------------------------------------------------------
@@ -223,10 +219,10 @@ namespace FoodSpoil
 	{
 		// All or none: a mark with no fresh take would let a build take the
 		// spoiled pieces the rows left out.
-		const CallPatch::Together cook{ a_group };
-		const auto                builds = CallPatch::PerSite<std::size(COOK_SITES)>([]<std::size_t I>() { return &BuildHk<I>; });
-		CallPatch::PatchAll(COOK_SITES, RE::ID::WorkbenchMenuBase::BuildSharedContainers, builds, g_buildLinks, "Cooking and chemistry stations count only fresh food");
-		CallPatch::PatchCall(TAKE_SITE, RE::ID::WorkbenchMenuBase::RemoveObjectFromContainers, reinterpret_cast<std::uintptr_t>(&TakeHk), g_takeLink);
+		const hxef::Patch::Together cook{ a_group };
+		const auto                builds = hxef::Patch::PerSite<std::size(COOK_SITES)>([]<std::size_t I>() { return &BuildHk<I>; });
+		hxef::Patch::PatchAll(COOK_SITES, RE::ID::WorkbenchMenuBase::BuildSharedContainers, builds, g_buildLinks, "Cooking and chemistry stations count only fresh food");
+		hxef::Patch::PatchCall(TAKE_SITE, RE::ID::WorkbenchMenuBase::RemoveObjectFromContainers, reinterpret_cast<std::uintptr_t>(&TakeHk), g_takeLink);
 		g_cook = cook.Set();
 	}
 }

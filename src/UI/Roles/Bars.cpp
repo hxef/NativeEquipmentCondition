@@ -1,7 +1,8 @@
 #include "UI/Roles/Bars.h"
 
-#include "UI/Flash.h"
 #include "UI/Roles/Conventions.h"
+
+#include "hxef/Flash.h"
 
 #include <cmath>
 #include <cstdint>
@@ -35,7 +36,7 @@ namespace Roles::Bars
 			if (a_list.IsArray()) {
 				return a_list.GetArraySize();
 			}
-			const auto length = Flash::Number(a_list, "length"sv, -1.0);
+			const auto length = hxef::Flash::Number(a_list, "length"sv, -1.0);
 			if (!std::isfinite(length) || length < 0.0) {
 				return std::nullopt;
 			}
@@ -48,7 +49,7 @@ namespace Roles::Bars
 		{
 			Value at;
 			return a_list.IsObject() && a_hint.IsObject() && a_list.Invoke("indexOf", &at, &a_hint, 1) &&
-			       Flash::AsNumber(at) >= 0.0;
+			       hxef::Flash::AsNumber(at) >= 0.0;
 		}
 
 		// The trace line for a bar, once per movie load: the engine's, or one
@@ -95,10 +96,10 @@ namespace Roles::Bars
 		// at most. A bar's own children are buttons, so the walk stops there.
 		void Walk(Value& a_clip, std::uint32_t a_depth, std::uint32_t& a_budget, std::vector<Own>& a_bars)
 		{
-			const auto children = Flash::Number(a_clip, "numChildren"sv, 0.0);
+			const auto children = hxef::Flash::Number(a_clip, "numChildren"sv, 0.0);
 			for (std::uint32_t i = 0; i < children && a_budget > 0; i++) {
 				a_budget--;
-				auto child = Flash::ChildAt(a_clip, i);
+				auto child = hxef::Flash::ChildAt(a_clip, i);
 				if (!child.IsDisplayObject()) {
 					continue;
 				}
@@ -188,9 +189,9 @@ namespace Roles::Bars
 
 		// Handing the list back is how the engine's bar hears of a change.
 		if (a_hints.convention) {
-			Flash::Call(a_hints.bar, a_hints.convention->redraw);
+			hxef::Flash::Call(a_hints.bar, a_hints.convention->redraw);
 		} else {
-			Flash::Call(a_hints.bar, "SetButtonHintData", std::span{ &a_hints.list, 1 });
+			hxef::Flash::Call(a_hints.bar, "SetButtonHintData", std::span{ &a_hints.list, 1 });
 		}
 		return true;
 	}
@@ -210,11 +211,11 @@ namespace Roles::Bars
 		auto* const engine = a_menu.buttonHintBar.get();
 		if (const auto held = engine ? CountOf(engine->sourceButtons) : std::nullopt; held && *held > 0) {
 			SayFound(movie, nullptr);
-			Flash::Call(engine->sourceButtons, "forEach", args);
+			hxef::Flash::Call(engine->sourceButtons, "forEach", args);
 		}
 		for (auto& bar : OwnBars(a_menu)) {
 			SayFound(movie, bar.convention);
-			Flash::Call(bar.list, "forEach", args);
+			hxef::Flash::Call(bar.list, "forEach", args);
 		}
 	}
 
@@ -227,11 +228,11 @@ namespace Roles::Bars
 		// How far down its movie's screen a clip starts, 0 to 1.
 		const auto top = [](Scaleform::GFx::Movie& a_movie, Value& a_clip) -> std::optional<double> {
 			const auto shown = a_movie.GetVisibleFrameRect();
-			const auto bounds = Flash::StageBounds(a_clip);
+			const auto bounds = hxef::Flash::StageBounds(a_clip);
 			if (shown.y2 <= shown.y1 || !bounds) {
 				return std::nullopt;
 			}
-			const auto share = (Flash::Number(*bounds, "y"sv) - shown.y1) / (shown.y2 - shown.y1);
+			const auto share = (hxef::Flash::Number(*bounds, "y"sv) - shown.y1) / (shown.y2 - shown.y1);
 			return std::isfinite(share) ? std::optional{ share } : std::nullopt;
 		};
 

@@ -2,8 +2,9 @@
 
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
-#include "UI/Flash.h"
 #include "UI/Hud/HudParts/HudParts.h"
+
+#include "hxef/Flash.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -47,7 +48,7 @@ namespace PaperDoll
 		// Writes a_text a_size big over its bar, its baseline on the bar's
 		// bottom, and returns where its letters sit from the readout's
 		// origin.
-		Flash::Box Put(Value& a_readout, std::size_t a_region, const NumberSpot& a_spot, const std::string& a_text, double a_size)
+		hxef::Flash::Box Put(Value& a_readout, std::size_t a_region, const NumberSpot& a_spot, const std::string& a_text, double a_size)
 		{
 			const auto across = AcrossFor(a_region, a_spot);
 			const auto written = Readout::ShowNumber(a_readout, a_text, Readout::Label{ .size = a_size, .gap = across.x }, across.align);
@@ -127,7 +128,7 @@ namespace PaperDoll
 				std::format_to(std::back_inserter(drawn), "{:s}{:s} {:s}", drawn.empty() ? "" : ", ", ENTRY_NAMES[region], Text(numbers[region], worded));
 			}
 		}
-		TraceLog::Line("menu", "Pip-Boy doll CND drawn as numbers {:s}, at size {:.1f}", drawn.empty() ? std::string{ "none" } : drawn, wanted);
+		Trace::Line("menu", "Pip-Boy doll CND drawn as numbers {:s}, at size {:.1f}", drawn.empty() ? std::string{ "none" } : drawn, wanted);
 
 		// A room too small even for the least size is named once each time
 		// it changes, as a bar that covers its limit is.
@@ -135,7 +136,7 @@ namespace PaperDoll
 		if (tight != tightSaid) {
 			tightSaid = tight;
 			if (tight) {
-				TraceLog::Line("menu", "Pip-Boy doll CND numbers have only {:.1f} of room under {:s}, so their least size overlaps it", *tight, tightUnder);
+				Trace::Line("menu", "Pip-Boy doll CND numbers have only {:.1f} of room under {:s}, so their least size overlaps it", *tight, tightUnder);
 			}
 		}
 	}

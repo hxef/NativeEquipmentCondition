@@ -1,14 +1,16 @@
 #include "UI/Roles/Roles.h"
 
 #include "Core/TraceLog/TraceLog.h"
-#include "UI/Flash.h"
-#include "UI/MenuMovies.h"
+
+#include "hxef/Flash.h"
+#include "hxef/Movies.h"
 
 #include <algorithm>
 #include <array>
 #include <cctype>
 #include <cmath>
 #include <cstdint>
+#include <format>
 #include <mutex>
 #include <set>
 #include <string>
@@ -48,14 +50,6 @@ namespace Roles
 			return key;
 		}
 
-		// The movie's file name for a line and a key, HUDMenu.swf, or a stand
-		// in when the game gives none. Every function here goes through it, so
-		// a movie load clears the same key its lines sit under.
-		[[nodiscard]] std::string_view NameOf(std::string_view a_file)
-		{
-			return a_file.empty() ? "a menu movie"sv : a_file;
-		}
-
 		// Adds a_part to a_set, true when it was not there yet.
 		[[nodiscard]] bool First(Parts& a_set, std::string_view a_part)
 		{
@@ -72,7 +66,7 @@ namespace Roles
 			if (!given.IsObject() || !a_clip.IsDisplayObject() || !a_clip.Invoke(a_how, &mapped, &given, 1) || !mapped.IsObject()) {
 				return std::nullopt;
 			}
-			const Point point{ Flash::Number(mapped, "x"sv), Flash::Number(mapped, "y"sv) };
+			const Point point{ hxef::Flash::Number(mapped, "x"sv), hxef::Flash::Number(mapped, "y"sv) };
 			return std::isfinite(point.x) && std::isfinite(point.y) ? std::optional{ point } : std::nullopt;
 		}
 	}
@@ -81,10 +75,22 @@ namespace Roles
 	// A movie loads
 	// -------------------------------------------------------------------
 
+	std::string BoxSaid(const Box& a_box)
+	{
+		return std::format("{:.1f},{:.1f} to {:.1f},{:.1f}", a_box.left, a_box.top, a_box.right, a_box.bottom);
+	}
+
+	// Every function here goes through it, so a movie load clears the same key
+	// its lines sit under.
+	std::string_view MovieName(std::string_view a_file)
+	{
+		return a_file.empty() ? "a menu movie"sv : a_file;
+	}
+
 	void OnMovieLoaded(Scaleform::GFx::Movie&, std::string_view a_file)
 	{
 		const std::scoped_lock lock{ g_lock };
-		g_said.erase(KeyOf(NameOf(a_file)));
+		g_said.erase(KeyOf(MovieName(a_file)));
 	}
 
 	// -------------------------------------------------------------------
@@ -94,20 +100,20 @@ namespace Roles
 	bool OnScreen(Scaleform::GFx::Movie& a_movie, Value& a_clip)
 	{
 		// A NaN alpha fails too, since it is never above 0.
-		return a_clip.IsDisplayObject() && Flash::Opacity(a_clip) > 0.0 && InFrame(a_movie, a_clip);
+		return a_clip.IsDisplayObject() && hxef::Flash::Opacity(a_clip) > 0.0 && InFrame(a_movie, a_clip);
 	}
 
 	bool InFrame(Scaleform::GFx::Movie& a_movie, Value& a_clip)
 	{
 		// A clip outside the display list is not shown.
-		const auto bounds = Flash::StageBounds(a_clip);
+		const auto bounds = hxef::Flash::StageBounds(a_clip);
 		if (!bounds) {
 			return false;
 		}
-		const auto left = Flash::Number(*bounds, "x"sv);
-		const auto top = Flash::Number(*bounds, "y"sv);
-		const auto right = left + Flash::Number(*bounds, "width"sv);
-		const auto bottom = top + Flash::Number(*bounds, "height"sv);
+		const auto left = hxef::Flash::Number(*bounds, "x"sv);
+		const auto top = hxef::Flash::Number(*bounds, "y"sv);
+		const auto right = left + hxef::Flash::Number(*bounds, "width"sv);
+		const auto bottom = top + hxef::Flash::Number(*bounds, "height"sv);
 		if (!std::isfinite(right) || !std::isfinite(bottom)) {
 			return false;
 		}
@@ -129,10 +135,10 @@ namespace Roles
 			!a_clip.Invoke("getBounds", &bounds, &a_space, 1) || !bounds.IsObject()) {
 			return std::nullopt;
 		}
-		const auto left = Flash::Number(bounds, "x"sv);
-		const auto top = Flash::Number(bounds, "y"sv);
-		const auto width = Flash::Number(bounds, "width"sv);
-		const auto height = Flash::Number(bounds, "height"sv);
+		const auto left = hxef::Flash::Number(bounds, "x"sv);
+		const auto top = hxef::Flash::Number(bounds, "y"sv);
+		const auto width = hxef::Flash::Number(bounds, "width"sv);
+		const auto height = hxef::Flash::Number(bounds, "height"sv);
 		if (!std::isfinite(left) || !std::isfinite(top) || !(width > 0.0) || !(height > 0.0) ||
 			!std::isfinite(width) || !std::isfinite(height)) {
 			return std::nullopt;
@@ -183,41 +189,41 @@ namespace Roles
 	// Reads as "BarterMenu.swf: button bar found at vanilla's place".
 	void Found(Scaleform::GFx::Movie& a_movie, std::string_view a_part, std::string_view a_how)
 	{
-		if (!TraceLog::IsOpen()) {
+		if (!Trace::IsOpen()) {
 			return;
 		}
-		const auto file = NameOf(MenuMovies::FileOf(a_movie));
+		const auto file = MovieName(hxef::Movies::FileOf(a_movie));
 		{
 			const std::scoped_lock lock{ g_lock };
 			if (!First(g_said[KeyOf(file)].found, a_part)) {
 				return;
 			}
 		}
-		TraceLog::Line("menu", "{:s}: {:s} found {:s}", file, a_part, a_how);
+		Trace::Line("menu", "{:s}: {:s} found {:s}", file, a_part, a_how);
 	}
 
 	// Reads as "HUDMenu.swf: no ammo divider found, so the CND bar keeps its
 	// last place".
 	void Noted(Scaleform::GFx::Movie& a_movie, std::string_view a_part, std::string_view a_effect)
 	{
-		if (!TraceLog::IsOpen()) {
+		if (!Trace::IsOpen()) {
 			return;
 		}
-		const auto file = NameOf(MenuMovies::FileOf(a_movie));
+		const auto file = MovieName(hxef::Movies::FileOf(a_movie));
 		{
 			const std::scoped_lock lock{ g_lock };
 			if (!First(g_said[KeyOf(file)].noted, a_part)) {
 				return;
 			}
 		}
-		TraceLog::Line("menu", "{:s}: no {:s} found, so {:s}", file, a_part, a_effect);
+		Trace::Line("menu", "{:s}: no {:s} found, so {:s}", file, a_part, a_effect);
 	}
 
 	// Reads as "HUDMenu.swf: no ammo counter found, so the HUD shows no CND
 	// bar outside power armor." in NEC.log, once per game start.
 	void Missing(Scaleform::GFx::Movie& a_movie, std::string_view a_part, std::string_view a_effect)
 	{
-		const auto file = NameOf(MenuMovies::FileOf(a_movie));
+		const auto file = MovieName(hxef::Movies::FileOf(a_movie));
 		bool       first = false;
 		{
 			const std::scoped_lock lock{ g_lock };

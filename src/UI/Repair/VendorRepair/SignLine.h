@@ -1,8 +1,9 @@
 #pragma once
 
-#include "UI/Flash.h"
 #include "UI/Repair/VendorRepair/Stock.h"
 #include "UI/Roles/TraderSide.h"
+
+#include "hxef/Flash.h"
 
 #include <optional>
 #include <string>
@@ -26,13 +27,13 @@ namespace VendorRepair::Sign
 	// A form of the line, in the order LineOf makes them.
 	struct Form
 	{
-		std::string               said;        // where the trace says the sign shows above the list
-		std::string               saidLeft;    // and left of the frame
-		std::string               saidFramed;  // and in its frame, for a 1 line form
-		std::string               html;        // what the field shows
-		Flash::Box                own;         // the field's box with it, in its own units
-		std::optional<Flash::Box> frame;       // a 1 line form's 2 frame lines, in the field's units
-		long                      size = 0;    // the letters' size
+		std::string                     said;        // where the trace says the sign shows above the list
+		std::string                     saidLeft;    // and left of the frame
+		std::string                     saidFramed;  // and in its frame, for a 1 line form
+		std::string                     html;        // what the field shows
+		hxef::Flash::Box                own;         // the field's box with it, in its own units
+		std::optional<hxef::Flash::Box> frame;       // a 1 line form's 2 frame lines, in the field's units
+		long                            size = 0;    // the letters' size
 	};
 
 	// The frame is 1 Shape drawn in the field's units, so it goes where the
@@ -68,9 +69,9 @@ namespace VendorRepair::Sign
 
 	struct Spot
 	{
-		double     x = 0.0;
-		double     y = 0.0;
-		Flash::Box box;  // what it draws, in the side's units
+		double           x = 0.0;
+		double           y = 0.0;
+		hxef::Flash::Box box;  // what it draws, in the side's units
 	};
 
 	// A form's spot: the field's right edge on the bracket's, or with
@@ -83,7 +84,7 @@ namespace VendorRepair::Sign
 	// right end on the list frame's right end, its bottom GAP above the
 	// frame's top. The field and the frame both go to it. Its box is the
 	// frame's.
-	[[nodiscard]] Spot FramedOf(const Flash::Box& a_frame, const Roles::TraderSide::Room& a_room);
+	[[nodiscard]] Spot FramedOf(const hxef::Flash::Box& a_frame, const Roles::TraderSide::Room& a_room);
 
 	// The list frame's right end in the side's units: its frame lines' box
 	// where they show, else the bracket's.
@@ -142,7 +143,7 @@ namespace VendorRepair::Sign
 	// top with a hook down at each end, broken from a_gap's first to its
 	// second across, and a bottom line with a hook up at each end. False when
 	// the movie refuses a call.
-	bool DrawFrame(Scaleform::GFx::Value& a_shape, const Flash::Box& a_frame, std::optional<std::pair<double, double>> a_gap = std::nullopt);
+	bool DrawFrame(Scaleform::GFx::Value& a_shape, const hxef::Flash::Box& a_frame, std::optional<std::pair<double, double>> a_gap = std::nullopt);
 
 	// Draws a_form's frame on the line's frame Shape in place of the lines it
 	// held. False when the movie refuses a call.

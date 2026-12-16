@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Core/Plugin.h"
-
 #include "Papyrus/Items.h"
+
+#include "hxef/Plugin.h"
 
 // An event's arguments, each packed as exactly the type the callback
 // declares. The VM hands an event to a callback only when every argument's

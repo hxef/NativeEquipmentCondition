@@ -3,6 +3,8 @@
 #include "Condition/CraftingPerks/Ladder.h"
 #include "Condition/CraftingPerks/Recipes.h"
 
+#include "hxef/Vanilla.h"
+
 #include <algorithm>
 #include <cstdint>
 #include <span>
@@ -43,7 +45,7 @@ namespace CraftingPerks
 		// gives, which is what a spare is worth, see Materials::Yield.
 		void TellScrapper(Perks& a_perks)
 		{
-			const auto* first = g_dataHandler ? g_dataHandler->LookupForm<RE::BGSPerk>(SCRAPPER, "Fallout4.esm") : nullptr;
+			const auto* first = hxef::FormIn<RE::BGSPerk>(SCRAPPER, hxef::Vanilla::MASTER);
 			const auto* walk = first;
 			while (walk && a_perks.scrapper.size() < LADDER_LIMIT) {
 				a_perks.scrapper.push_back(walk);
@@ -84,7 +86,7 @@ namespace CraftingPerks
 	std::shared_ptr<Perks> Measure(Counted& a_counted)
 	{
 		auto perks = std::make_shared<Perks>();
-		for (const auto* perk : g_dataHandler->GetFormArray<RE::BGSPerk>()) {
+		for (const auto* perk : hxef::g_dataHandler->GetFormArray<RE::BGSPerk>()) {
 			if (perk) {
 				perks->all.insert(perk);
 			}
@@ -103,7 +105,7 @@ namespace CraftingPerks
 		std::vector<const RE::BGSPerk*>       ladders;
 		std::vector<const RE::BGSPerk*>       alone;
 
-		for (const auto* recipe : g_dataHandler->GetFormArray<RE::BGSConstructibleObject>()) {
+		for (const auto* recipe : hxef::g_dataHandler->GetFormArray<RE::BGSConstructibleObject>()) {
 			const auto* built = recipe ? recipe->createdItem : nullptr;
 			if (!built) {
 				continue;

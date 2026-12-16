@@ -1,12 +1,15 @@
 #include "Gameplay/SpawnCondition/Handover.h"
 
 #include "Condition/Condition.h"
-#include "Core/CallPatch/CallPatch.h"
+#include "Core/Parts.h"
 #include "Core/Settings/Settings.h"
 #include "Gameplay/SpawnCondition/Guards.h"
 #include "Gameplay/SpawnCondition/Owners.h"
 #include "Gameplay/SpawnCondition/Roll.h"
 #include "Gameplay/SpawnCondition/Trace.h"
+
+#include "hxef/Items.h"
+#include "hxef/Patch/Patch.h"
 
 #include <array>
 #include <cstddef>
@@ -59,15 +62,15 @@ namespace SpawnCondition
 		// RemoveItem with a target: trades, followers and looting a body.
 		// Death items, a perk's Add Leveled List and harvesting a plant come
 		// through with no old container, and those are births. RemoveItem's
-		// own call goes through a register form CallPatch cannot patch, so
+		// own call goes through a register form hxef::Patch cannot patch, so
 		// these 2 are patched instead. OG has no place of its own for the
 		// slot 0x7A body, since its body calls the actor handover's function
 		// there, so the actor handover site sees that road and the site is
 		// left out.
-		constexpr CallPatch::CallSite HANDOVER_SITES[] = {
-			{ CallPatch::AE{ RE::ID::TESObjectREFR::MoveRefIntoInventory.ae(), 0x2E5 }, CallPatch::OG{ RE::ID::TESObjectREFR::MoveRefIntoInventory.og(), 0x30B }, "pickup" },
-			{ CallPatch::AE{ 2201031, 0x2A3 }, CallPatch::NO_OG_COVERED, "handover" },
-			{ CallPatch::AE{ 2200918, 0x06F }, CallPatch::OG{ 1129665, 0x06F }, "actor handover" },
+		constexpr hxef::Patch::CallSite HANDOVER_SITES[] = {
+			{ hxef::Patch::AE{ RE::ID::TESObjectREFR::MoveRefIntoInventory.ae(), 0x2E5 }, hxef::Patch::OG{ RE::ID::TESObjectREFR::MoveRefIntoInventory.og(), 0x30B }, "pickup" },
+			{ hxef::Patch::AE{ 2201031, 0x2A3 }, hxef::Patch::NO_OG_COVERED, "handover" },
+			{ hxef::Patch::AE{ 2200918, 0x06F }, hxef::Patch::OG{ 1129665, 0x06F }, "actor handover" },
 		};
 
 		// The list goes by value. AddInventoryItem releases the copy it is
@@ -75,7 +78,7 @@ namespace SpawnCondition
 		// the same way hands a copy on and drops its own, which balances.
 		using AddInventoryItem_t = void (*)(RE::TESObjectREFR*, RE::TESBoundObject*, RE::BSTSmartPointer<RE::ExtraDataList>,
 			std::uint32_t, RE::TESObjectREFR*, const RE::INSTANCE_FILTER*, RE::TESObjectREFR*);
-		std::array<CallPatch::Link<AddInventoryItem_t>, std::size(HANDOVER_SITES)> g_handoverLinks;
+		std::array<hxef::Patch::Link<AddInventoryItem_t>, std::size(HANDOVER_SITES)> g_handoverLinks;
 
 		// A world item the trade on this thread bought, and how many copies.
 		struct Bought
@@ -169,12 +172,12 @@ namespace SpawnCondition
 		// with that stack's own extra data list, so a write would reach the
 		// character too. The command's other copy call cannot run and is left
 		// alone. On OG the one place also carries that other copy.
-		constexpr CallPatch::CallSite SPAWN_DUPE_SITE[] = {
-			{ CallPatch::AE{ 2205763, 0x0D3 }, CallPatch::OG{ 1098931, 0x073 }, "spawndupe" },
+		constexpr hxef::Patch::CallSite SPAWN_DUPE_SITE[] = {
+			{ hxef::Patch::AE{ 2205763, 0x0D3 }, hxef::Patch::OG{ 1098931, 0x073 }, "spawndupe" },
 		};
 
-		std::array<CallPatch::Link<AddInventoryItem_t>, 1> g_spawnDupeLink;
-		CallPatch::Held                                    g_spawnDupe;
+		std::array<hxef::Patch::Link<AddInventoryItem_t>, 1> g_spawnDupeLink;
+		hxef::Patch::Held                                    g_spawnDupe;
 
 		void SpawnDupeHk(RE::TESObjectREFR* a_receiver, RE::TESBoundObject* a_object, RE::BSTSmartPointer<RE::ExtraDataList> a_extra,
 			std::uint32_t a_count, RE::TESObjectREFR* a_oldContainer, const RE::INSTANCE_FILTER* a_filter, RE::TESObjectREFR* a_worldRef)
@@ -192,11 +195,11 @@ namespace SpawnCondition
 		// menu opens CookingMenu: a cooking or chemistry station, or a mod's
 		// bench of that kind. The weapons, armor, power armor and robot benches
 		// only fit mods in place and never add an item.
-		constexpr CallPatch::CallSite MADE_SITE[] = {
-			{ CallPatch::AE{ RE::ID::CookingMenu::BuildConfirmed.ae(), 0x09D }, CallPatch::OG{ RE::ID::CookingMenu::BuildConfirmed.og(), 0x09D }, "made at a bench" },
+		constexpr hxef::Patch::CallSite MADE_SITE[] = {
+			{ hxef::Patch::AE{ RE::ID::CookingMenu::BuildConfirmed.ae(), 0x09D }, hxef::Patch::OG{ RE::ID::CookingMenu::BuildConfirmed.og(), 0x09D }, "made at a bench" },
 		};
 
-		std::array<CallPatch::Link<AddInventoryItem_t>, 1> g_madeLink;
+		std::array<hxef::Patch::Link<AddInventoryItem_t>, 1> g_madeLink;
 
 		// The made item's adds run inside this call on this thread, so the
 		// mark covers them and nothing a cell loads on another thread. Like
@@ -247,7 +250,7 @@ namespace SpawnCondition
 		const auto name = NameOf(*a_object, "unnamed item");
 		const auto id = a_object->formID;
 		const auto count = a_stack->count;
-		const auto  players = Players(a_list);
+		const auto  players = hxef::Items::PlayersList(a_list);
 		const auto* restock = Restocking(a_list);
 		const auto  listed = players || restock;
 		OpenBlock(restock);
@@ -350,23 +353,23 @@ namespace SpawnCondition
 
 	void InstallHandover()
 	{
-		const auto hooks = CallPatch::PerSite<std::size(HANDOVER_SITES)>([]<std::size_t I>() { return &HandoverHk<I>; });
-		CallPatch::PatchAll(HANDOVER_SITES, RE::ID::TESObjectREFR::AddInventoryItem, hooks, g_handoverLinks,
+		const auto hooks = hxef::Patch::PerSite<std::size(HANDOVER_SITES)>([]<std::size_t I>() { return &HandoverHk<I>; });
+		hxef::Patch::PatchAll(HANDOVER_SITES, RE::ID::TESObjectREFR::AddInventoryItem, hooks, g_handoverLinks,
 			"Weapons and armor that change hands keep their condition, and loose loot rolls for its first holder");
 
 		// Filed under Quest rewards arrive new and patched alone, so losing it
 		// leaves the rest of Worn loot working. It has no piece of its own, so
 		// only NEC.log tells of it. Patched before SpawnDupe's set opens, or it
 		// would join that set.
-		const auto madeHooks = CallPatch::PerSite<std::size(MADE_SITE)>([]<std::size_t I>() { return &MadeHk; });
-		if (CallPatch::PatchAll(MADE_SITE, RE::ID::TESObjectREFR::AddInventoryItem, madeHooks, g_madeLink,
+		const auto madeHooks = hxef::Patch::PerSite<std::size(MADE_SITE)>([]<std::size_t I>() { return &MadeHk; });
+		if (hxef::Patch::PatchAll(MADE_SITE, RE::ID::TESObjectREFR::AddInventoryItem, madeHooks, g_madeLink,
 				"Weapons and armor made at a workbench arrive at full condition", Part::kGifts) == 0) {
 			REX::WARN("Weapons and armor made at a workbench will be rolled like any other loot.");
 		}
 
-		const CallPatch::Together spawnDupe{ Part::kConsoleNew };
-		const auto                dupeHooks = CallPatch::PerSite<std::size(SPAWN_DUPE_SITE)>([]<std::size_t I>() { return &SpawnDupeHk; });
-		CallPatch::PatchAll(SPAWN_DUPE_SITE, RE::ID::TESObjectREFR::AddInventoryItem, dupeHooks, g_spawnDupeLink,
+		const hxef::Patch::Together spawnDupe{ Part::kConsoleNew };
+		const auto                dupeHooks = hxef::Patch::PerSite<std::size(SPAWN_DUPE_SITE)>([]<std::size_t I>() { return &SpawnDupeHk; });
+		hxef::Patch::PatchAll(SPAWN_DUPE_SITE, RE::ID::TESObjectREFR::AddInventoryItem, dupeHooks, g_spawnDupeLink,
 			"SpawnDupe's copies keep the condition of the character they copy");
 		g_spawnDupe = spawnDupe.Set();
 		if (!g_spawnDupe) {

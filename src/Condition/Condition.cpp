@@ -197,8 +197,7 @@ namespace Condition
 
 	float Start(Kind a_kind)
 	{
-		const auto start = (a_kind == Kind::kArmor ? Settings::fArmorPenaltyStart : Settings::fWeaponPenaltyStart).GetValue();
-		return start < 1.0F ? std::max(start, 0.0F) : 1.0F;
+		return (a_kind == Kind::kArmor ? Settings::fArmorPenaltyStart : Settings::fWeaponPenaltyStart).Held();
 	}
 
 	std::int32_t StartPercent(Kind a_kind)
@@ -296,8 +295,8 @@ namespace Condition
 		if (Changes(before, a_amount)) {
 			return true;
 		}
-		TraceLog::For(a_theirs).Line("wear", "{:s} [{:08X}] at {:.6f} loses nothing from {:s}, so it is not written",
-			RE::TESFullName::GetFullName(a_object), a_object.formID, before, a_source);
+		Trace::For(a_theirs).Line("wear", "{:s} at {:.6f} loses nothing from {:s}, so it is not written",
+			Trace::Form{ &a_object }, before, a_source);
 		return false;
 	}
 
@@ -313,8 +312,8 @@ namespace Condition
 		// bash, a power attack or a charged shot cost.
 		const auto newHealth = SetHealth(a_extra, curHealth - a_amount);
 		const auto scale = a_scale != 1.0F ? std::format(" at x{:.2f}", a_scale) : std::string{};
-		TraceLog::For(a_theirs).Line("wear", "{:s} [{:08X}] {:.6f} -> {:.6f} (-{:.6f}) from {:s}{:s}",
-			RE::TESFullName::GetFullName(a_object), a_object.formID, curHealth, newHealth, a_amount, a_source, scale);
+		Trace::For(a_theirs).Line("wear", "{:s} {:.6f} -> {:.6f} (-{:.6f}) from {:s}{:s}",
+			Trace::Form{ &a_object }, curHealth, newHealth, a_amount, a_source, scale);
 		return newHealth != curHealth;
 	}
 }

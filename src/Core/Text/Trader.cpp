@@ -95,7 +95,7 @@ namespace Text
 			g_currency.clear();
 			return;
 		}
-		TraceLog::Line("menu", "The barter screen calls caps {:s}, so the trader's lines say {:s}", word, g_currency);
+		Trace::Line("menu", "The barter screen calls caps {:s}, so the trader's lines say {:s}", word, g_currency);
 	}
 
 	void ForgetCurrency()

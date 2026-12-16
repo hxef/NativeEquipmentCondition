@@ -17,6 +17,9 @@
 #include "UI/Repair/Workbench/SpareMods.h"
 #include "UI/Repair/Workbench/Spares.h"
 
+#include "hxef/Hud.h"
+#include "hxef/Items.h"
+
 #include <algorithm>
 #include <cstddef>
 #include <format>
@@ -107,7 +110,7 @@ namespace Workbench
 		auto* menu = OpenBench();
 		auto* player = RE::PlayerCharacter::GetSingleton();
 		if (!menu || !player || !RepairsIn(menu)) {
-			TraceLog::Line("menu", "Workbench dropped the spare, the bench is gone or repairs are off");
+			Trace::Line("menu", "Workbench dropped the spare, the bench is gone or repairs are off");
 			return;
 		}
 
@@ -123,7 +126,7 @@ namespace Workbench
 			}
 		}
 		if (!spare) {
-			TraceLog::Line("menu", "Workbench found the item or the spare gone, so it asks again with nothing used");
+			Trace::Line("menu", "Workbench found the item or the spare gone, so it asks again with nothing used");
 			AskWhichSpare(a_object, a_item, a_priced);
 			return;
 		}
@@ -139,7 +142,7 @@ namespace Workbench
 		{
 			const RE::PlayerCharacter::ScopedInventoryChangeMessageContext quiet{ true, true };
 			if (!spare->withItem && !RemoveOne(*player, a_object, a_spare)) {
-				TraceLog::Line("menu", "Workbench could not take the spare {:s}, so it repaired nothing", spare->name);
+				Trace::Line("menu", "Workbench could not take the spare {:s}, so it repaired nothing", spare->name);
 				return;
 			}
 		}
@@ -161,7 +164,7 @@ namespace Workbench
 		const auto paid = PayExperience(*player);
 		PlaySound(*menu, a_object, payment.taken);
 
-		TraceLog::Line("menu",
+		Trace::Line("menu",
 			"Workbench used up {:s}{:s} at {:s}% on {:s}, from {:s}% to {:s}%{:s}, taking {:s} and giving back {:s}, worth {:d} for {:g} experience before Intelligence and perks",
 			spare->equipped ? "the equipped " : "", spare->name, Condition::CardText(spare->tenths), name, Condition::CardText(from), Condition::CardText(level),
 			mended ? std::format(", mended for nothing from {:s}% up", Condition::PointText(FreeFromTenths())) : std::string{},
@@ -171,13 +174,13 @@ namespace Workbench
 		RefreshKept(*menu, a_object, written);
 
 		if (const auto kept = KeptLine(spare->kept); !kept.empty()) {
-			RE::SendHUDMessage::ShowHUDMessage(kept.c_str(), nullptr, true, true);
+			hxef::Hud::Line(kept);
 		}
 		if (const auto said = Salvaged(payment.back); !said.empty()) {
-			RE::SendHUDMessage::ShowHUDMessage(said.c_str(), nullptr, true, true);
+			hxef::Hud::Line(said);
 		}
 		if (level >= FULL_TENTHS || !written) {
-			TraceLog::Line("menu", "Workbench asks no more, {:s} is at {:s}%", name, Condition::CardText(level));
+			Trace::Line("menu", "Workbench asks no more, {:s} is at {:s}%", name, Condition::CardText(level));
 			return;
 		}
 		AskWhichSpare(a_object, written, a_priced);
@@ -188,7 +191,7 @@ namespace Workbench
 		const auto item = RepairsIn(OpenBench()) ? Held(a_object, a_extra) : std::nullopt;
 		const auto spares = item ? Spares(*item, a_priced) : std::vector<Spare>{};
 		if (spares.empty()) {
-			TraceLog::Line("menu", "Workbench asks nothing, the item is gone, at full or has no spare left");
+			Trace::Line("menu", "Workbench asks nothing, the item is gone, at full or has no spare left");
 			return;
 		}
 
@@ -208,7 +211,7 @@ namespace Workbench
 		table.name = NAME_CELL;
 		for (std::size_t i = 0; i < spares.size(); i++) {
 			Gains::AddRow(table, CellsOf(spares[i]), gains, i);
-			TraceLog::Line("menu", "Workbench spare {:d} brings {:s} to {:s}%, its card {:s}", i + 1, item->Name(), Condition::CardText(levels[i]),
+			Trace::Line("menu", "Workbench spare {:d} brings {:s} to {:s}%, its card {:s}", i + 1, item->Name(), Condition::CardText(levels[i]),
 				Gains::Spelled(gains, i));
 		}
 		auto* bench = OpenBench();
@@ -257,10 +260,10 @@ namespace Workbench
 			credit = byScrapper > 0 ? std::format("{:s} {:d}, which raises {:d} of them", scrapper.Name(), scrapper.rank, byScrapper) :
 			                          std::format("nobody, as {:s} {:d} raises none of them", scrapper.Name(), scrapper.rank);
 		}
-		TraceLog::Line("menu", "Workbench asks which of {:d} spares to use up on {:s} at {:s}%, crediting {:s}",
+		Trace::Line("menu", "Workbench asks which of {:d} spares to use up on {:s} at {:s}%, crediting {:s}",
 			spares.size(), item->Name(), Condition::CardText(item->tenths), credit);
 		if (pricing.perk && pricing.rank > 0) {
-			TraceLog::Line("menu", "Workbench credits {:s} {:d}, the perk pricing {:s}, which raises {:d} of them", pricing.Name(),
+			Trace::Line("menu", "Workbench credits {:s} {:d}, the perk pricing {:s}, which raises {:d} of them", pricing.Name(),
 				pricing.rank, item->Name(), byPrice);
 		}
 
@@ -277,7 +280,7 @@ namespace Workbench
 				}
 				Pick(*object, a_extra, lists[a_row], priced, std::nullopt);
 			},
-			[] { TraceLog::Line("menu", "Workbench spare box closed with nothing used"); });
+			[] { Trace::Line("menu", "Workbench spare box closed with nothing used"); });
 	}
 
 	// -------------------------------------------------------------------
@@ -287,36 +290,34 @@ namespace Workbench
 	const RE::ExtraDataList* Written(const RE::TESBoundObject& a_object, const RE::ExtraDataList* a_was, bool a_split,
 		std::uint32_t a_tenths, std::string_view a_name)
 	{
-		auto* player = RE::PlayerCharacter::GetSingleton();
-		auto* list = player ? player->inventoryList : nullptr;
-		if (!list) {
+		const auto* player = RE::PlayerCharacter::GetSingleton();
+		if (!player) {
 			return nullptr;
 		}
 
-		const RE::BSAutoReadLock l{ list->rwLock };
-		for (const auto& entry : list->data) {
-			if (entry.object != &a_object) {
-				continue;
-			}
-			const auto at = [&entry](const RE::BGSInventoryItem::Stack* a_stack) {
-				return Condition::Tenths(entry, a_stack).value_or(FULL_TENTHS);
+		const RE::ExtraDataList* found = nullptr;
+		hxef::Items::Entry(*player, a_object, [&](const RE::BGSInventoryItem& a_entry) {
+			const auto at = [&a_entry](const RE::BGSInventoryItem::Stack* a_stack) {
+				return Condition::Tenths(a_entry, a_stack).value_or(FULL_TENTHS);
 			};
 			const RE::ExtraDataList* before = nullptr;
-			for (const auto* stack = entry.stackData.get(); stack; stack = stack->nextStack.get()) {
+			for (const auto* stack = a_entry.stackData.get(); stack; stack = stack->nextStack.get()) {
 				const auto* extra = stack->extra.get();
 				if ((!a_split && extra == a_was) || (a_split && before == a_was && at(stack) == a_tenths)) {
-					return extra;
+					found = extra;
+					return;
 				}
 				before = extra;
 			}
-			for (const auto* stack = entry.stackData.get(); stack; stack = stack->nextStack.get()) {
-				const auto* shown = entry.GetDisplayFullName(stack->extra.get());
+			for (const auto* stack = a_entry.stackData.get(); stack; stack = stack->nextStack.get()) {
+				const auto* shown = a_entry.GetDisplayFullName(stack->extra.get());
 				if (at(stack) == a_tenths && shown && a_name == shown) {
-					return stack->extra.get();
+					found = stack->extra.get();
+					return;
 				}
 			}
-		}
-		return nullptr;
+		});
+		return found;
 	}
 
 	namespace
@@ -334,7 +335,7 @@ namespace Workbench
 			auto*      inventory = RE::BGSInventoryInterface::GetSingleton();
 			const auto held = a_extra ? Held(a_object, a_extra) : std::nullopt;
 			if (!inventory || !held) {
-				TraceLog::Line("menu", "Workbench left the highlight to the list, it found no stack of the item repaired");
+				Trace::Line("menu", "Workbench left the highlight to the list, it found no stack of the item repaired");
 				return false;
 			}
 			for (auto& row : a_menu.invInterface.stackedEntries) {
@@ -345,7 +346,7 @@ namespace Workbench
 					return true;
 				}
 			}
-			TraceLog::Line("menu", "Workbench left the highlight to the list, no row of it holds the item repaired");
+			Trace::Line("menu", "Workbench left the highlight to the list, no row of it holds the item repaired");
 			return false;
 		}
 	}

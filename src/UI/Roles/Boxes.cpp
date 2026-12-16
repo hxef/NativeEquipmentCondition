@@ -1,13 +1,12 @@
 #include "UI/Roles/Boxes.h"
 
 #include "Core/TraceLog/TraceLog.h"
-#include "UI/Flash.h"
+
+#include "hxef/Flash.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include <utility>
-#include <vector>
 
 namespace Roles::Boxes
 {
@@ -28,9 +27,6 @@ namespace Roles::Boxes
 		constexpr const char* HOLDER_NAME = "ButtonBarHolder_mc";
 		constexpr const char* BAR_NAME = "ButtonHintBar_mc";
 
-		// The message box's list of buttons.
-		constexpr const char* MESSAGE_LIST_NAME = "List_mc";
-
 		// The barter and container screens' quantity box.
 		constexpr const char* QUANTITY_NAME = "QuantityMenu_mc";
 
@@ -45,11 +41,11 @@ namespace Roles::Boxes
 		// not finite, as a row's originalY is before a late layout writes it.
 		[[nodiscard]] std::optional<double> NumberOf(Value& a_clip, std::string_view a_name)
 		{
-			const auto member = Flash::Member(a_clip, a_name);
-			if (!Flash::IsAnyNumber(member)) {
+			const auto member = hxef::Flash::Member(a_clip, a_name);
+			if (!hxef::Flash::IsAnyNumber(member)) {
 				return std::nullopt;
 			}
-			const auto number = Flash::AsNumber(member);
+			const auto number = hxef::Flash::AsNumber(member);
 			return std::isfinite(number) ? std::optional{ number } : std::nullopt;
 		}
 
@@ -57,7 +53,7 @@ namespace Roles::Boxes
 		// above.
 		std::nullopt_t NoBar(std::string_view a_why)
 		{
-			TraceLog::Line("menu", "Confirmation box found no bench button bar to stay above, {:s}", a_why);
+			Trace::Line("menu", "Confirmation box found no bench button bar to stay above, {:s}", a_why);
 			return std::nullopt;
 		}
 
@@ -65,11 +61,11 @@ namespace Roles::Boxes
 		[[nodiscard]] std::optional<double> TopOf(Scaleform::GFx::Movie& a_movie, Value& a_clip)
 		{
 			const auto shown = a_movie.GetVisibleFrameRect();
-			const auto bounds = Flash::StageBounds(a_clip);
+			const auto bounds = hxef::Flash::StageBounds(a_clip);
 			if (shown.y2 <= shown.y1 || !bounds) {
 				return NoBar("its place on the screen was not found"sv);
 			}
-			const auto top = (Flash::Number(*bounds, "y"sv) - shown.y1) / (shown.y2 - shown.y1);
+			const auto top = (hxef::Flash::Number(*bounds, "y"sv) - shown.y1) / (shown.y2 - shown.y1);
 			return std::isfinite(top) ? std::optional{ top } : NoBar("its place on the screen was not found"sv);
 		}
 	}
@@ -85,7 +81,7 @@ namespace Roles::Boxes
 		}
 		auto& movie = *a_menu.uiMovie;
 		auto& panel = a_menu.confirmObj;
-		Parts parts{ Flash::Member(panel, BACKGROUND_NAME), Flash::Member(panel, BUTTONS_NAME), Flash::Member(panel, ARROW_NAME) };
+		Parts parts{ hxef::Flash::Member(panel, BACKGROUND_NAME), hxef::Flash::Member(panel, BUTTONS_NAME), hxef::Flash::Member(panel, ARROW_NAME) };
 		if (!panel.IsDisplayObject() || !parts.background.IsDisplayObject() || !parts.buttons.IsDisplayObject() ||
 			!parts.arrow.IsDisplayObject()) {
 			Noted(movie, "confirmation box background, buttons or down arrow"sv, KEPT);
@@ -94,7 +90,7 @@ namespace Roles::Boxes
 
 		// The down arrow shows only where Build cut rows off. A box with no
 		// rows, such as Exit Station?, has no last row to read.
-		if (!Flash::Bool(parts.arrow, "visible"sv)) {
+		if (!hxef::Flash::Bool(parts.arrow, "visible"sv)) {
 			Found(movie, "confirmation box's parts"sv, "at vanilla's place"sv);
 			return std::nullopt;
 		}
@@ -102,7 +98,7 @@ namespace Roles::Boxes
 		// A clip still counts hidden rows in its height. The numbers a growth
 		// moves are read here too, so none of them is written back as NaN.
 		const auto children = NumberOf(panel, "numChildren"sv);
-		auto       last = children && *children >= 1.0 ? Flash::ChildAt(panel, static_cast<std::uint32_t>(*children - 1.0)) : Value{};
+		auto       last = children && *children >= 1.0 ? hxef::Flash::ChildAt(panel, static_cast<std::uint32_t>(*children - 1.0)) : Value{};
 		const auto start = last.IsDisplayObject() ? NumberOf(last, "originalY"sv) : std::nullopt;
 		const auto height = NumberOf(last, "height"sv);
 		if (!start || !height || !NumberOf(parts.background, "height"sv) || !NumberOf(parts.buttons, "y"sv) ||
@@ -122,7 +118,7 @@ namespace Roles::Boxes
 	// The box writes its question into its panel as it opens.
 	std::string Question(RE::ExamineConfirmMenu& a_menu)
 	{
-		auto text = Flash::String(Flash::Child(a_menu.confirmObj, QUESTION_NAME), "text"sv);
+		auto text = hxef::Flash::String(hxef::Flash::Child(a_menu.confirmObj, QUESTION_NAME), "text"sv);
 		std::ranges::replace(text, '\r', ' ');
 		std::ranges::replace(text, '\n', ' ');
 		return text;
@@ -130,7 +126,7 @@ namespace Roles::Boxes
 
 	std::optional<double> ShowSecondLine(RE::ExamineConfirmMenu& a_menu)
 	{
-		auto field = Flash::Child(a_menu.confirmObj, QUESTION_NAME);
+		auto field = hxef::Flash::Child(a_menu.confirmObj, QUESTION_NAME);
 		if (!field.IsDisplayObject()) {
 			return std::nullopt;
 		}
@@ -144,7 +140,7 @@ namespace Roles::Boxes
 
 		// The field draws 1 font, so its lines are equally tall and its first
 		// 2 lines take about 2 / numLines of textHeight.
-		const auto two = (*text * 2.0 / *lines) + (2.0 * Flash::FIELD_MARGIN);
+		const auto two = (*text * 2.0 / *lines) + (2.0 * hxef::Flash::FIELD_MARGIN);
 		if (!(two > *height)) {
 			return std::nullopt;
 		}
@@ -191,15 +187,15 @@ namespace Roles::Boxes
 			return NoBar("the button bar menu is not open"sv);
 		}
 		auto& movie = *drawer->uiMovie;
-		auto  holder = Flash::Child(drawer->menuObj, HOLDER_NAME);
-		auto  bar = Flash::Child(holder, BAR_NAME);
+		auto  holder = hxef::Flash::Child(drawer->menuObj, HOLDER_NAME);
+		auto  bar = hxef::Flash::Child(holder, BAR_NAME);
 		if (!holder.IsDisplayObject() || !bar.IsDisplayObject()) {
 			return NoBar("the button bar menu's bar was not found"sv);
 		}
 
 		// OnScreen reads only the bar's own flags, so the movie's and the
 		// holder's are asked here.
-		if (!movie.GetVisible() || !Flash::Bool(holder, "visible"sv)) {
+		if (!movie.GetVisible() || !hxef::Flash::Bool(holder, "visible"sv)) {
 			return NoBar("the button bar menu is hidden"sv);
 		}
 
@@ -207,55 +203,15 @@ namespace Roles::Boxes
 		// game hands the bar the bench's buttons again and the bar hides until
 		// its next frame, which comes after the box opens. A bar waiting to
 		// draw still sits where it last drew, so it counts as shown.
-		const auto shown = Flash::Bool(bar, "visible"sv);
-		if (!shown && !Flash::Bool(bar, "bIsDirty"sv)) {
+		const auto shown = hxef::Flash::Bool(bar, "visible"sv);
+		if (!shown && !hxef::Flash::Bool(bar, "bIsDirty"sv)) {
 			return NoBar("the bar has no buttons to show"sv);
 		}
-		if (shown ? !OnScreen(movie, bar) : !(Flash::Number(bar, "alpha"sv) > 0.0 && InFrame(movie, bar))) {
+		if (shown ? !OnScreen(movie, bar) : !(hxef::Flash::Number(bar, "alpha"sv) > 0.0 && InFrame(movie, bar))) {
 			return NoBar("the bar is faded out or off screen"sv);
 		}
 		Found(movie, "bench button bar"sv, "at vanilla's place"sv);
 		return TopOf(movie, bar);
-	}
-
-	// -------------------------------------------------------------------
-	// The message box
-	// -------------------------------------------------------------------
-
-	Value MessageBackground(RE::MessageBoxMenu& a_menu)
-	{
-		return Flash::Member(a_menu.menuObj, BACKGROUND_NAME);
-	}
-
-	Value MessageList(RE::MessageBoxMenu& a_menu)
-	{
-		return Flash::Member(a_menu.menuObj, MESSAGE_LIST_NAME);
-	}
-
-	std::vector<RowField> MessageRows(RE::MessageBoxMenu& a_menu)
-	{
-		// The rows sit in entry clips a level or 2 below the list, each a
-		// text field, which is what holds an htmlText.
-		auto               list = MessageList(a_menu);
-		std::vector<Value> level{ list };
-		for (auto depth = 0; depth < 3 && !level.empty(); depth++) {
-			std::vector<Value>    next;
-			std::vector<RowField> out;
-			for (auto& clip : level) {
-				for (auto& child : Flash::Children(clip)) {
-					const auto width = Flash::Number(child, "width"sv);
-					if (Flash::Member(child, "htmlText"sv).IsString() && width > 0.0) {
-						out.push_back({ width, Flash::Number(child, "textWidth"sv), Flash::Number(child, "numLines"sv) });
-					}
-					next.push_back(child);
-				}
-			}
-			if (!out.empty()) {
-				return out;
-			}
-			level = std::move(next);
-		}
-		return {};
 	}
 
 	// -------------------------------------------------------------------
@@ -266,7 +222,7 @@ namespace Roles::Boxes
 	// checked keep it.
 	bool QuantityOpen(RE::IMenu& a_menu)
 	{
-		const auto box = Flash::Member(a_menu.menuObj, QUANTITY_NAME);
-		return box.IsDisplayObject() && Flash::Bool(box, "opened"sv);
+		const auto box = hxef::Flash::Member(a_menu.menuObj, QUANTITY_NAME);
+		return box.IsDisplayObject() && hxef::Flash::Bool(box, "opened"sv);
 	}
 }

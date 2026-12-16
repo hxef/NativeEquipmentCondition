@@ -2,9 +2,10 @@
 
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
-#include "UI/Flash.h"
 #include "UI/Hud/HudParts/HudParts.h"
 #include "UI/Roles/Roles.h"
+
+#include "hxef/Flash.h"
 
 #include <array>
 #include <cmath>
@@ -55,9 +56,9 @@ namespace HudCondition
 		if (placed->held != held) {
 			held = placed->held;
 			if (held) {
-				TraceLog::Line("menu", "HUD CND bar held whole on screen, {:.0f},{:.0f} short of where fHudBarX and fHudBarY put it", placed->shortBy.x, placed->shortBy.y);
+				Trace::Line("menu", "HUD CND bar held whole on screen, {:.0f},{:.0f} short of where fHudBarX and fHudBarY put it", placed->shortBy.x, placed->shortBy.y);
 			} else {
-				TraceLog::Line("menu", "HUD CND bar sits where fHudBarX and fHudBarY put it");
+				Trace::Line("menu", "HUD CND bar sits where fHudBarX and fHudBarY put it");
 			}
 		}
 	}
@@ -76,7 +77,7 @@ namespace HudCondition
 		}
 		aloneAt = at;
 		if (at) {
-			TraceLog::Line("menu", "HUD CND bar stands alone {:d},{:d} from the screen's top left in HUD units, with no ammo counter on screen to follow", (*at)[0], (*at)[1]);
+			Trace::Line("menu", "HUD CND bar stands alone {:d},{:d} from the screen's top left in HUD units, with no ammo counter on screen to follow", (*at)[0], (*at)[1]);
 		}
 	}
 
@@ -96,22 +97,22 @@ namespace HudCondition
 		followed = true;
 		const auto said = a_choice ? std::string_view{ a_choice->said } : std::string_view{};
 		if (!spot.onDivider) {
-			TraceLog::Line("menu", "HUD CND {:s}, at {:.0f},{:.0f}, {:.0f} across and {:.1f} deep", said, spot.line.x, spot.line.y, spot.line.width, spot.deep);
+			Trace::Line("menu", "HUD CND {:s}, at {:.0f},{:.0f}, {:.0f} across and {:.1f} deep", said, spot.line.x, spot.line.y, spot.line.width, spot.deep);
 			// A fresh pick off the divider says why the kept spot went, the
 			// tries turned down and what it was chosen from.
 			if (a_choice) {
 				for (const auto* line : { &a_choice->leaves, &a_choice->tried, &a_choice->from }) {
 					if (!line->empty()) {
-						TraceLog::Line("menu", "HUD CND {:s}", *line);
+						Trace::Line("menu", "HUD CND {:s}", *line);
 					}
 				}
 			}
 			return;
 		}
-		TraceLog::Line("menu", "HUD CND bar takes the ammo divider's place at {:.0f},{:.0f}, {:.0f} across and {:.1f} deep",
+		Trace::Line("menu", "HUD CND bar takes the ammo divider's place at {:.0f},{:.0f}, {:.0f} across and {:.1f} deep",
 			spot.line.x, spot.line.y, spot.line.width, spot.deep);
 		if (!said.empty()) {
-			TraceLog::Line("menu", "HUD CND {:s}, the word moved by {:.0f},{:.0f}", said, spot.wordX, spot.wordY);
+			Trace::Line("menu", "HUD CND {:s}, the word moved by {:.0f},{:.0f}", said, spot.wordX, spot.wordY);
 		}
 	}
 
@@ -135,7 +136,7 @@ namespace HudCondition
 		placedFrom.reset();
 		if (a_size != laidOutSize) {
 			laidOutSize = a_size;
-			TraceLog::Line("menu", "HUD CND bar sized to {:g} times its length and {:g} times its thickness, {:.0f} across and {:.1f} deep",
+			Trace::Line("menu", "HUD CND bar sized to {:g} times its length and {:g} times its thickness, {:.0f} across and {:.1f} deep",
 				a_size.length, a_size.thickness, a_drawn.line.width, a_drawn.deep);
 		}
 	}
@@ -196,7 +197,7 @@ namespace HudCondition
 		atLine = lines.atLine;
 		if (lines.why != saidLines) {
 			saidLines = lines.why;
-			TraceLog::Line("menu", "HUD CND percent in {:s}, {:s}", lines.one ? "1 line" : "2 lines", lines.why);
+			Trace::Line("menu", "HUD CND percent in {:s}, {:s}", lines.one ? "1 line" : "2 lines", lines.why);
 		}
 		if (!moves) {
 			return;
@@ -231,7 +232,7 @@ namespace HudCondition
 		} else {
 			WriteNumber(a_readout, number);
 		}
-		const auto word = Flash::String(HudParts::Readout::LabelOf(a_readout), "text"sv);
-		TraceLog::Line("menu", "HUD CND drawn as {:s}", oneLine ? word : word + " " + number);
+		const auto word = hxef::Flash::String(HudParts::Readout::LabelOf(a_readout), "text"sv);
+		Trace::Line("menu", "HUD CND drawn as {:s}", oneLine ? word : word + " " + number);
 	}
 }

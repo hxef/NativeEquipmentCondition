@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -75,7 +75,7 @@ namespace FoodSpoil
 	[[nodiscard]] DayCounts CountsByDays();
 
 	// a_form's kind, kNever for anything that is not food. Safe from any
-	// thread, see Core/Snapshot.h.
+	// thread, see hxef/Snapshot.h.
 	[[nodiscard]] Kind KindOf(const RE::TESForm& a_form);
 
 	// Reads the food list into a_kinds, which holds the kind of every food

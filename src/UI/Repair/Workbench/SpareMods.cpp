@@ -213,7 +213,7 @@ namespace Workbench
 				keeps.push_back(order[i].name);
 			}
 		}
-		TraceLog::Line("menu", "Workbench uses up {:s} of {:s}, the {:s} first, and keeps {:s}", Names(usedNames), a_whole.name,
+		Trace::Line("menu", "Workbench uses up {:s} of {:s}, the {:s} first, and keeps {:s}", Names(usedNames), a_whole.name,
 			priciest ? "priciest" : "cheapest", Names(keeps));
 		return PlanOf(order, usedUp);
 	}
@@ -224,27 +224,27 @@ namespace Workbench
 
 	void TraceSplit(const Spare& a_whole)
 	{
-		if (!TraceLog::IsOpen()) {
+		if (!Trace::IsOpen()) {
 			return;
 		}
 		std::string listed;
 		for (const auto& mod : a_whole.mods) {
 			listed += std::format(", {:s} ({:d} caps)", mod.name, mod.caps);
 		}
-		TraceLog::Line("menu", "Workbench splits {:s} at {:s}%: {:d} of its mods can come off{:s}, and a mod with keyword {:08X} never does",
+		Trace::Line("menu", "Workbench splits {:s} at {:s}%: {:d} of its mods can come off{:s}, and a mod with keyword {:08X} never does",
 			a_whole.name, Condition::CardText(a_whole.tenths), a_whole.mods.size(), listed, Materials::NullModKeyword());
 	}
 
 	void TraceHandedBack(const Spare& a_used)
 	{
-		if (a_used.kept.empty() || !TraceLog::IsOpen()) {
+		if (a_used.kept.empty() || !Trace::IsOpen()) {
 			return;
 		}
 		std::vector<std::string> items;
 		for (const auto& mod : a_used.kept) {
 			items.push_back(std::format("{:s} ({:08X}, rank {:d})", RE::TESFullName::GetFullName(*mod.item), mod.item->GetFormID(), mod.rank));
 		}
-		TraceLog::Line("menu", "Workbench handed back {:d} loose mods from {:s}: {:s}", a_used.kept.size(), a_used.name, Names(items));
+		Trace::Line("menu", "Workbench handed back {:d} loose mods from {:s}: {:s}", a_used.kept.size(), a_used.name, Names(items));
 	}
 
 	std::string KeptLine(std::span<const Materials::LooseMod> a_kept)

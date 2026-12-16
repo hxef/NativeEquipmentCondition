@@ -89,16 +89,16 @@ namespace Papyrus::Log
 				return g_file.get();
 			}
 			g_opened = true;
-			auto path = LogFiles::MainFile();
+			auto path = ::Log::MainFile();
 			if (path.empty()) {
 				REX::WARN("No main log file to sit beside, so there is no {:s} this session.", FILE_NAME);
 				return nullptr;
 			}
 			path.replace_filename(FILE_NAME);
 			try {
-				g_file = std::make_shared<spdlog::logger>("papyrus", LogFiles::OpenFile(path, LogFiles::PAPYRUS_LOG_SIZE));
+				g_file = std::make_shared<spdlog::logger>("papyrus", ::Log::OpenFile(path, ::Log::PAPYRUS_LOG_SIZE));
 			} catch (const std::exception& e) {
-				REX::WARN("Could not open {:s}: {:s}", LogFiles::Shown(path), e.what());
+				REX::WARN("Could not open {:s}: {:s}", ::Log::Shown(path), e.what());
 				return nullptr;
 			}
 			g_file->set_level(spdlog::level::trace);
@@ -108,7 +108,7 @@ namespace Papyrus::Log
 			for (const auto line : HEAD) {
 				g_file->info("{:s}", line);
 			}
-			REX::INFO("Papyrus log: {:s}", LogFiles::Shown(path));
+			REX::INFO("Papyrus log: {:s}", ::Log::Shown(path));
 			return g_file.get();
 		}
 
@@ -220,12 +220,12 @@ namespace Papyrus::Log
 		g_functions = a_functions;
 		g_tasklets = a_tasklets;
 		REX::INFO("Papyrus: the script NEC has {:d} functions bound.", a_functions);
-		TraceLog::Papyrus::Begin("BIND", "functions={:d} tasklet={:d}", a_functions, a_tasklets);
+		Trace::Papyrus::Begin("BIND", "functions={:d} tasklet={:d}", a_functions, a_tasklets);
 	}
 
 	void Checked(std::optional<std::int32_t> a_pex, std::int32_t a_dll)
 	{
-		TraceLog::Papyrus::Begin("SCRIPT", "NEC.pex={:s} dll={:d}", a_pex ? std::to_string(*a_pex) : "none", a_dll);
+		Trace::Papyrus::Begin("SCRIPT", "NEC.pex={:s} dll={:d}", a_pex ? std::to_string(*a_pex) : "none", a_dll);
 		std::string pex;
 		if (!a_pex) {
 			pex = "NEC.pex did not answer, so it is missing or broken. Every call of another mod into NEC fails.";

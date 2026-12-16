@@ -1,9 +1,11 @@
 #include "UI/Repair/Workbench/Lists.h"
 
-#include "Core/CallPatch/CallPatch.h"
+#include "Core/Parts.h"
 #include "UI/Repair/Workbench/Bench.h"
 #include "UI/Repair/Workbench/Display.h"
 #include "UI/Repair/Workbench/Workbench.h"
+
+#include "hxef/Patch/Patch.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -19,23 +21,23 @@ namespace Workbench
 		REL::Relocation<void (*)(RE::ExamineMenu*)>               _UpdateModSlotList;
 		REL::Relocation<void (*)(RE::ExamineMenu*)>               _UpdateModChoiceList;
 
-		// Whether each of the 3 slots still runs, see CallPatch::PatchSlot. The
-		// item list hook asks Runs first, see Core/CallPatch/MenuWait.h.
-		CallPatch::LinkBase g_itemListLink;
-		CallPatch::LinkBase g_modSlotsLink;
-		CallPatch::LinkBase g_modChoicesLink;
+		// Whether each of the 3 slots still runs, see hxef::Patch::PatchSlot. The
+		// item list hook asks Runs first, see WAIT_PLACES in Core/Places.cpp.
+		hxef::Patch::LinkBase g_itemListLink;
+		hxef::Patch::LinkBase g_modSlotsLink;
+		hxef::Patch::LinkBase g_modChoicesLink;
 
 		// Where the bench's rebuild of its item list hands the new rows to
 		// Flash, which draws them and puts the highlight back on the item it
 		// was on, or on the nearest row shown. Its hook asks Runs first, see
-		// Core/CallPatch/MenuWait.h.
-		constexpr CallPatch::CallSite REFRESH_SITE{ CallPatch::AE{ 2223054, 0x245 }, CallPatch::OG{ 1509036, 0x312 }, "item list refresh" };
+		// WAIT_PLACES in Core/Places.cpp.
+		constexpr hxef::Patch::CallSite REFRESH_SITE{ hxef::Patch::AE{ 2223054, 0x245 }, hxef::Patch::OG{ 1509036, 0x312 }, "item list refresh" };
 
 		// The bench while it rebuilds its item list. The bench is a menu, so
 		// only its own thread comes here.
 		RE::ExamineMenu* g_rebuilding{ nullptr };
 
-		CallPatch::Link<bool(Scaleform::GFx::Value::ObjectInterface*, void*, Scaleform::GFx::Value*, const char*,
+		hxef::Patch::Link<bool(Scaleform::GFx::Value::ObjectInterface*, void*, Scaleform::GFx::Value*, const char*,
 			const Scaleform::GFx::Value*, std::size_t, bool)>
 			g_refreshLink;
 
@@ -97,14 +99,14 @@ namespace Workbench
 	{
 		const auto& menu = RE::ExamineMenu::VTABLE[0];
 
-		_UpdateItemList = CallPatch::PatchSlot(menu, { 0x2F, 0x2F }, UpdateItemListHk, "bench item list", Part::kBenchLists, true,
+		_UpdateItemList = hxef::Patch::PatchSlot(menu, { 0x2F, 0x2F }, UpdateItemListHk, "bench item list", Part::kBenchLists, true,
 			&g_itemListLink).value_or(0);
-		_UpdateModSlotList = CallPatch::PatchSlot(menu, { 0x3E, 0x3E }, UpdateModSlotListHk, "bench mod slots", Part::kBenchLists, true,
+		_UpdateModSlotList = hxef::Patch::PatchSlot(menu, { 0x3E, 0x3E }, UpdateModSlotListHk, "bench mod slots", Part::kBenchLists, true,
 			&g_modSlotsLink).value_or(0);
-		_UpdateModChoiceList = CallPatch::PatchSlot(menu, { 0x3F, 0x3F }, UpdateModChoiceListHk, "bench mod choices", Part::kBenchLists, true,
+		_UpdateModChoiceList = hxef::Patch::PatchSlot(menu, { 0x3F, 0x3F }, UpdateModChoiceListHk, "bench mod choices", Part::kBenchLists, true,
 			&g_modChoicesLink).value_or(0);
 
-		CallPatch::PatchCall(REFRESH_SITE, Scaleform::ID::GFx::Value::Invoke,
+		hxef::Patch::PatchCall(REFRESH_SITE, Scaleform::ID::GFx::Value::Invoke,
 			reinterpret_cast<std::uintptr_t>(&RefreshItemListHk), g_refreshLink, Part::kBenchLists);
 	}
 }

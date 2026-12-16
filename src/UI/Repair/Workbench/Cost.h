@@ -1,10 +1,10 @@
 #pragma once
 
-#include "Core/Plugin.h"
-
 #include "Condition/CraftingPerks/CraftingPerks.h"
 #include "Condition/Materials/Materials.h"
 #include "UI/Repair/Workbench/Bench.h"
+
+#include "hxef/Plugin.h"
 
 #include <cstdint>
 #include <string>

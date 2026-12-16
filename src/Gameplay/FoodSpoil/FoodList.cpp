@@ -1,8 +1,10 @@
 #include "Gameplay/FoodSpoil/Kinds.h"
 
-#include "Core/IniText.h"
-#include "Core/ListFiles.h"
+#include "Core/TraceLog/TraceLog.h"
 #include "Gameplay/FoodSpoil/Food.h"
+
+#include "hxef/Ini.h"
+#include "hxef/ListFiles.h"
 
 #include <algorithm>
 #include <array>
@@ -15,7 +17,7 @@
 
 // The food list, for a mod whose food the rules sort wrong. A mod ships a file
 // in Data/F4SE/Plugins/NEC/Food/, such as MyFood.ini, with 1 food a line in
-// the form Core/ListFiles.h gives and its kind after it:
+// the form hxef/ListFiles.h gives and its kind after it:
 //
 //   MyFoodMod.esp|000801 = raw
 //   MyFoodMod.esp|000802 = never spoils
@@ -38,7 +40,7 @@ namespace FoodSpoil
 			Note(LogPart::kFoodFiles, a_line);
 		}
 
-		constexpr ListFiles::List LIST{ "Food", "keeps every food's kind as the game data gives it", "kind", Say };
+		constexpr hxef::ListFiles::List LIST{ "Food", "keeps every food's kind as the game data gives it", "kind", Say };
 
 		struct Word
 		{
@@ -56,7 +58,7 @@ namespace FoodSpoil
 
 		const Word* WordOf(std::string_view a_text)
 		{
-			const auto at = std::ranges::find_if(WORDS, [a_text](const Word& a_word) { return IniText::SameName(a_word.text, a_text); });
+			const auto at = std::ranges::find_if(WORDS, [a_text](const Word& a_word) { return hxef::IniText::SameName(a_word.text, a_text); });
 			return at != std::end(WORDS) ? &*at : nullptr;
 		}
 
@@ -84,7 +86,7 @@ namespace FoodSpoil
 		void Report(std::string_view a_file, const std::array<std::size_t, std::size(WORDS)>& a_counts)
 		{
 			const auto counted = [](std::size_t a_slot, std::size_t a_count) { return Counted(WORDS[a_slot].kind, a_count); };
-			NoteFile(LogPart::kFoodFiles, std::format("{:s} sets {:s}.", a_file, ListFiles::Summary(a_counts, counted, "food", "foods")));
+			NoteFile(LogPart::kFoodFiles, std::format("{:s} sets {:s}.", a_file, hxef::ListFiles::Summary(a_counts, counted, "food", "foods")));
 		}
 
 		// -------------------------------------------------------------------
@@ -107,7 +109,7 @@ namespace FoodSpoil
 		};
 
 		// 1 line into a_reading, said in NEC.food.log.
-		void Take(const ListFiles::Line& a_line, ListFiles::Faults& a_faults, Reading& a_reading)
+		void Take(const hxef::ListFiles::Line& a_line, hxef::ListFiles::Faults& a_faults, Reading& a_reading)
 		{
 			const auto* word = WordOf(a_line.word);
 			if (!word) {
@@ -116,10 +118,10 @@ namespace FoodSpoil
 				return;
 			}
 			const auto id = a_line.form.formID;
-			const auto name = RE::TESFullName::GetFullName(a_line.form);
+			const Trace::Form name{ &a_line.form };
 			const auto food = a_reading.kinds.find(id);
 			if (food == a_reading.kinds.end()) {
-				Say(std::format("{:s} line {:d}: {:s} [{:08X}] is not food, so NEC skips it.", a_line.file, a_line.number, name, id));
+				Say(std::format("{:s} line {:d}: {:s} is not food, so NEC skips it.", a_line.file, a_line.number, name));
 				return;
 			}
 			const auto [first, added] = a_reading.firsts.try_emplace(id, std::string{ a_line.file }, a_line.number);
@@ -127,7 +129,7 @@ namespace FoodSpoil
 				const auto& kept = first->second;
 				const auto  where = kept.file == a_line.file ? std::format("line {:d}", kept.line) :
 				                                               std::format("{:s} line {:d}", kept.file, kept.line);
-				Say(std::format("{:s} line {:d}: {:s} [{:08X}] is listed again, so NEC keeps {:s}.", a_line.file, a_line.number, name, id, where));
+				Say(std::format("{:s} line {:d}: {:s} is listed again, so NEC keeps {:s}.", a_line.file, a_line.number, name, where));
 				return;
 			}
 			food->second = { word->kind, Why::kList, std::string{ a_line.file } };
@@ -174,12 +176,12 @@ namespace FoodSpoil
 		// disease risk by SomeMod.esp", so a vanilla line names none.
 		std::string LineOf(RE::TESFormID a_id, const Sorted& a_food)
 		{
-			const auto* plugin = ListFiles::PluginOf(a_id);
+			const auto* plugin = hxef::ListFiles::PluginOf(a_id);
 			const auto* form = RE::TESForm::GetFormByID(a_id);
 			if (!plugin || !form) {
 				return {};
 			}
-			const auto spelled = ListFiles::Spelled(*plugin, ListFiles::LocalOf(*plugin, a_id));
+			const auto spelled = hxef::ListFiles::Spelled(*plugin, hxef::ListFiles::LocalOf(*plugin, a_id));
 			const auto name = RE::TESFullName::GetFullName(*form);
 			auto       why = WhyOf(a_food);
 			if (a_food.by && a_food.by != plugin) {
@@ -193,7 +195,7 @@ namespace FoodSpoil
 	void ReadFoodList(std::unordered_map<RE::TESFormID, Sorted>& a_kinds)
 	{
 		Reading reading{ a_kinds };
-		ListFiles::Read(LIST, [&reading](const ListFiles::Line& a_line, ListFiles::Faults& a_faults) { Take(a_line, a_faults, reading); },
+		hxef::ListFiles::Read(LIST, [&reading](const hxef::ListFiles::Line& a_line, hxef::ListFiles::Faults& a_faults) { Take(a_line, a_faults, reading); },
 			[&reading](std::string_view a_file) {
 				Report(a_file, reading.counts);
 				reading.counts = {};

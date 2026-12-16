@@ -1,14 +1,17 @@
 #include "Gameplay/SpawnCondition/World.h"
 
 #include "Condition/Condition.h"
-#include "Core/CallPatch/CallPatch.h"
-#include "Core/Runtime.h"
+#include "Core/Parts.h"
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
 #include "Gameplay/SpawnCondition/Guards.h"
 #include "Gameplay/SpawnCondition/Handover.h"
 #include "Gameplay/SpawnCondition/SpawnCondition.h"
 #include "Gameplay/SpawnCondition/Trace.h"
+
+#include "hxef/Patch/Patch.h"
+#include "hxef/Runtime.h"
+#include "hxef/Save.h"
 
 #include <array>
 #include <cstddef>
@@ -27,11 +30,11 @@ namespace SpawnCondition
 		// stacks. Works nothing out while no trace file is open.
 		void Tell(const RE::TESObjectREFR& a_ref, const RE::TESBoundObject& a_base, std::string_view a_what)
 		{
-			if (!TraceLog::IsOpen()) {
+			if (!Trace::IsOpen()) {
 				return;
 			}
-			TraceLog::Group("WORLD", "weapons and armor lying in the world");
-			TraceLog::Line("world", "{:<30s} [{:08X}] ref [{:08X}] {:s}", NameOf(a_base, "unnamed item"), a_base.formID,
+			Trace::Group("WORLD", "weapons and armor lying in the world");
+			Trace::Line("world", "{:<30s} [{:08X}] ref [{:08X}] {:s}", NameOf(a_base, "unnamed item"), a_base.formID,
 				a_ref.formID, a_what);
 		}
 
@@ -45,11 +48,7 @@ namespace SpawnCondition
 		// game took it, so a mark is never kept for this session alone.
 		bool Mark(RE::TESObjectREFR& a_ref, RE::ExtraDataList& a_extra)
 		{
-			if (!a_ref.AddChange(RE::CHANGE_TYPES::kObjectExtraItemData)) {
-				return false;
-			}
-			a_extra.SetHealthPerc(Condition::UNROLLED);
-			return true;
+			return hxef::Save::RecordThenWrite(a_ref, RE::CHANGE_TYPES::kObjectExtraItemData, [&] { a_extra.SetHealthPerc(Condition::UNROLLED); });
 		}
 
 		// Takes the mark off, so the item stacks with its copies again.
@@ -74,9 +73,9 @@ namespace SpawnCondition
 		// the game. CreateReferenceAtLocation calls it once the new reference
 		// has its base and its extra data, and records that extra data right
 		// after, so the mark is saved with no AddChange here.
-		REL::Relocation<void (*)(RE::NEW_REFR_DATA*, RE::TESObjectREFR*)> _HandlePre3D;
-		CallPatch::Link<void (*)(RE::NEW_REFR_DATA*, RE::TESObjectREFR*)>  g_newRefLink;
-		CallPatch::Held                                                    g_created;
+		REL::Relocation<void (*)(RE::NEW_REFR_DATA*, RE::TESObjectREFR*)>   _HandlePre3D;
+		hxef::Patch::Link<void (*)(RE::NEW_REFR_DATA*, RE::TESObjectREFR*)>  g_newRefLink;
+		hxef::Patch::Held                                                    g_created;
 
 		// Marks a weapon or piece of armor a script, the console or the game
 		// places with no condition. Calls what it found first, so a health
@@ -101,14 +100,14 @@ namespace SpawnCondition
 		}
 
 		// The one call in TESObjectREFR::DropIntoWorld.
-		constexpr CallPatch::CallSite DROP_SITE[] = {
-			{ CallPatch::AE{ 2200922, 0x254 }, CallPatch::OG{ 1044135, 0x271 }, "drop" },
+		constexpr hxef::Patch::CallSite DROP_SITE[] = {
+			{ hxef::Patch::AE{ 2200922, 0x254 }, hxef::Patch::OG{ 1044135, 0x271 }, "drop" },
 		};
 
 		// The handle comes back through the 2nd argument, as in Upkeep.cpp's
 		// BuildHk.
 		using Create_t = RE::ObjectRefHandle* (*)(RE::TESDataHandler*, RE::ObjectRefHandle*, RE::NEW_REFR_DATA*);
-		std::array<CallPatch::Link<Create_t>, 1> g_dropLink;
+		std::array<hxef::Patch::Link<Create_t>, 1> g_dropLink;
 
 		// Runs is asked only so a set waiting on this place can end. The scope
 		// goes up either way, since all it does is keep the mark off a drop.
@@ -121,11 +120,11 @@ namespace SpawnCondition
 
 		void InstallCreated()
 		{
-			const CallPatch::Together created{ Part::kWorldLoot };
+			const hxef::Patch::Together created{ Part::kWorldLoot };
 			const auto& table = RE::NEW_REFR_DATA::VTABLE[0];
-			_HandlePre3D = CallPatch::PatchSlot(table, { 0x00, 0x00 }, NewReferenceHk, "new reference", Part::kNone, true, &g_newRefLink).value_or(0);
-			const auto dropHooks = CallPatch::PerSite<std::size(DROP_SITE)>([]<std::size_t I>() { return &DropHk; });
-			CallPatch::PatchAll(DROP_SITE, RE::ID::TESDataHandler::CreateReferenceAtLocation, dropHooks, g_dropLink,
+			_HandlePre3D = hxef::Patch::PatchSlot(table, { 0x00, 0x00 }, NewReferenceHk, "new reference", NO_PART, true, &g_newRefLink).value_or(0);
+			const auto dropHooks = hxef::Patch::PerSite<std::size(DROP_SITE)>([]<std::size_t I>() { return &DropHk; });
+			hxef::Patch::PatchAll(DROP_SITE, RE::ID::TESDataHandler::CreateReferenceAtLocation, dropHooks, g_dropLink,
 				"Weapons and armor a script or the console places in the world roll for their first holder, and a dropped one keeps its condition");
 			g_created = created.Set();
 			if (!g_created) {
@@ -152,11 +151,11 @@ namespace SpawnCondition
 		// the first time calls ResetUnchangedRefInventory, which 1.11.240 has
 		// inline here, and its reroll is the unchanged reroll site. So
 		// FIRST_ATTACH_SITE stands in for this site there.
-		constexpr CallPatch::CallSite REROLL_SITES[] = {
-			{ CallPatch::AE{ 2200352, 0x828 }, CallPatch::NO_OG_COVERED, "first attach reroll" },
-			{ CallPatch::AE{ 2200352, 0x638 }, CallPatch::OG{ 1080467, 0x5DD }, "respawn reroll" },
-			{ CallPatch::AE{ RE::ID::TESObjectREFR::ResetUnchangedRefInventory.ae(), 0x03C, true }, CallPatch::OG{ RE::ID::TESObjectREFR::ResetUnchangedRefInventory.og(), 0x03C, true }, "unchanged reroll" },
-			{ CallPatch::AE{ RE::ID::TESObjectREFR::Enable.ae(), 0x1DB }, CallPatch::OG{ RE::ID::TESObjectREFR::Enable.og(), 0x1F7 }, "enable reroll" },
+		constexpr hxef::Patch::CallSite REROLL_SITES[] = {
+			{ hxef::Patch::AE{ 2200352, 0x828 }, hxef::Patch::NO_OG_COVERED, "first attach reroll" },
+			{ hxef::Patch::AE{ 2200352, 0x638 }, hxef::Patch::OG{ 1080467, 0x5DD }, "respawn reroll" },
+			{ hxef::Patch::AE{ RE::ID::TESObjectREFR::ResetUnchangedRefInventory.ae(), 0x03C, true }, hxef::Patch::OG{ RE::ID::TESObjectREFR::ResetUnchangedRefInventory.og(), 0x03C, true }, "unchanged reroll" },
+			{ hxef::Patch::AE{ RE::ID::TESObjectREFR::Enable.ae(), 0x1DB }, hxef::Patch::OG{ RE::ID::TESObjectREFR::Enable.og(), 0x1F7 }, "enable reroll" },
 		};
 		constexpr Road ROADS[] = { Road::kFirstAttach, Road::kRespawn, Road::kReset, Road::kEnable };
 		static_assert(std::size(ROADS) == std::size(REROLL_SITES));
@@ -165,19 +164,19 @@ namespace SpawnCondition
 		// the one that clears the old mods. It runs once on every reroll and
 		// never without one, so it tells a real reroll from a call that
 		// changed nothing.
-		constexpr CallPatch::CallSite REROLL_MODS_SITE[] = {
-			{ CallPatch::AE{ RE::ID::TESObjectREFR::RerollLeveledItemBase.ae(), 0x157 }, CallPatch::OG{ RE::ID::TESObjectREFR::RerollLeveledItemBase.og(), 0x159 }, "reroll mods" },
+		constexpr hxef::Patch::CallSite REROLL_MODS_SITE[] = {
+			{ hxef::Patch::AE{ RE::ID::TESObjectREFR::RerollLeveledItemBase.ae(), 0x157 }, hxef::Patch::OG{ RE::ID::TESObjectREFR::RerollLeveledItemBase.og(), 0x159 }, "reroll mods" },
 		};
 
 		thread_local bool t_rerolled = false;
 
-		std::array<CallPatch::Link<void (*)(RE::TESObjectREFR*)>, std::size(REROLL_SITES)> g_rerollLinks;
-		std::array<CallPatch::Link<bool (*)(RE::ExtraDataList*, std::uint8_t)>, 1>          g_rerollModsLink;
-		CallPatch::Held                                                                     g_rerolls;
+		std::array<hxef::Patch::Link<void (*)(RE::TESObjectREFR*)>, std::size(REROLL_SITES)> g_rerollLinks;
+		std::array<hxef::Patch::Link<bool (*)(RE::ExtraDataList*, std::uint8_t)>, 1>          g_rerollModsLink;
+		hxef::Patch::Held                                                                     g_rerolls;
 
 		// OG's call to ResetUnchangedRefInventory at a cell's first attach.
-		constexpr CallPatch::CallSite FIRST_ATTACH_SITE[] = {
-			{ CallPatch::NO_AE, CallPatch::OG{ 1080467, 0x79E }, "first attach" },
+		constexpr hxef::Patch::CallSite FIRST_ATTACH_SITE[] = {
+			{ hxef::Patch::NO_AE, hxef::Patch::OG{ 1080467, 0x79E }, "first attach" },
 		};
 
 		// Up while that call runs, so the unchanged reroll site inside it
@@ -185,7 +184,7 @@ namespace SpawnCondition
 		thread_local bool t_firstAttach = false;
 
 		using ResetUnchanged_t = void (*)(void*, RE::TESObjectREFR*, std::uint64_t);
-		std::array<CallPatch::Link<ResetUnchanged_t>, 1> g_firstAttachLink;
+		std::array<hxef::Patch::Link<ResetUnchanged_t>, 1> g_firstAttachLink;
 
 		// The 1st and 3rd arguments pass on as the game gave them. Runs is
 		// asked only so a set waiting on this place can end.
@@ -283,16 +282,16 @@ namespace SpawnCondition
 
 		void InstallRerolls()
 		{
-			const CallPatch::Together rerolls{ Part::kWorldLoot };
-			const auto                hooks = CallPatch::PerSite<std::size(REROLL_SITES)>([]<std::size_t I>() { return &RerollHk<I>; });
-			CallPatch::PatchAll(REROLL_SITES, RE::ID::TESObjectREFR::RerollLeveledItemBase, hooks, g_rerollLinks,
+			const hxef::Patch::Together rerolls{ Part::kWorldLoot };
+			const auto                hooks = hxef::Patch::PerSite<std::size(REROLL_SITES)>([]<std::size_t I>() { return &RerollHk<I>; });
+			hxef::Patch::PatchAll(REROLL_SITES, RE::ID::TESObjectREFR::RerollLeveledItemBase, hooks, g_rerollLinks,
 				"Weapons and armor lying where the game placed them roll for their first holder, and again after a respawn");
-			const auto modsHooks = CallPatch::PerSite<std::size(REROLL_MODS_SITE)>([]<std::size_t I>() { return &RerollModsHk; });
-			CallPatch::PatchAll(REROLL_MODS_SITE, RE::ID::ExtraDataList::RemoveByType, modsHooks, g_rerollModsLink,
+			const auto modsHooks = hxef::Patch::PerSite<std::size(REROLL_MODS_SITE)>([]<std::size_t I>() { return &RerollModsHk; });
+			hxef::Patch::PatchAll(REROLL_MODS_SITE, RE::ID::ExtraDataList::RemoveByType, modsHooks, g_rerollModsLink,
 				"A leveled weapon or piece of armor the game picks again rolls again, even as the same item");
-			if (Runtime::OldGen()) {
-				const auto firstHooks = CallPatch::PerSite<std::size(FIRST_ATTACH_SITE)>([]<std::size_t I>() { return &FirstAttachHk; });
-				CallPatch::PatchAll(FIRST_ATTACH_SITE, RE::ID::TESObjectREFR::ResetUnchangedRefInventory, firstHooks, g_firstAttachLink,
+			if (hxef::Runtime::OldGen()) {
+				const auto firstHooks = hxef::Patch::PerSite<std::size(FIRST_ATTACH_SITE)>([]<std::size_t I>() { return &FirstAttachHk; });
+				hxef::Patch::PatchAll(FIRST_ATTACH_SITE, RE::ID::TESObjectREFR::ResetUnchangedRefInventory, firstHooks, g_firstAttachLink,
 					"Weapons and armor lying where the game placed them roll when their cell first attaches");
 			}
 			g_rerolls = rerolls.Set();
@@ -307,12 +306,12 @@ namespace SpawnCondition
 
 		// TESObjectREFR::InitItemImpl calling the pickup road, for an item
 		// placed to spawn inside a container, see ScopedSpawnContainer.
-		constexpr CallPatch::CallSite SPAWN_CONTAINER_SITE[] = {
-			{ CallPatch::AE{ 2200727, 0x218 }, CallPatch::OG{ 918070, 0x219 }, "spawn container" },
+		constexpr hxef::Patch::CallSite SPAWN_CONTAINER_SITE[] = {
+			{ hxef::Patch::AE{ 2200727, 0x218 }, hxef::Patch::OG{ 918070, 0x219 }, "spawn container" },
 		};
 
-		std::array<CallPatch::Link<void (*)(RE::TESObjectREFR*, RE::TESObjectREFR*, std::uint32_t)>, 1> g_spawnContainerLink;
-		CallPatch::Held                                                                                  g_spawnContainer;
+		std::array<hxef::Patch::Link<void (*)(RE::TESObjectREFR*, RE::TESObjectREFR*, std::uint32_t)>, 1> g_spawnContainerLink;
+		hxef::Patch::Held                                                                                  g_spawnContainer;
 
 		void SpawnContainerHk(RE::TESObjectREFR* a_container, RE::TESObjectREFR* a_item, std::uint32_t a_count)
 		{
@@ -325,9 +324,9 @@ namespace SpawnCondition
 
 		void InstallSpawnContainer()
 		{
-			const CallPatch::Together spawnContainer{ Part::kWorldLoot };
-			const auto                hooks = CallPatch::PerSite<std::size(SPAWN_CONTAINER_SITE)>([]<std::size_t I>() { return &SpawnContainerHk; });
-			CallPatch::PatchAll(SPAWN_CONTAINER_SITE, RE::ID::TESObjectREFR::MoveRefIntoInventory, hooks, g_spawnContainerLink,
+			const hxef::Patch::Together spawnContainer{ Part::kWorldLoot };
+			const auto                hooks = hxef::Patch::PerSite<std::size(SPAWN_CONTAINER_SITE)>([]<std::size_t I>() { return &SpawnContainerHk; });
+			hxef::Patch::PatchAll(SPAWN_CONTAINER_SITE, RE::ID::TESObjectREFR::MoveRefIntoInventory, hooks, g_spawnContainerLink,
 				"Weapons and armor placed to spawn inside a container roll as that container's own");
 			g_spawnContainer = spawnContainer.Set();
 			if (!g_spawnContainer) {
@@ -343,13 +342,13 @@ namespace SpawnCondition
 		// and console function, and ObjectReference.GetItemHealthPercent for
 		// scripts, a tail jump. In an unmodified game a loose weapon reads -1
 		// there, so a marked one does too.
-		constexpr CallPatch::CallSite ITEM_HEALTH_SITES[] = {
-			{ CallPatch::AE{ 2203770, 0x018 }, CallPatch::OG{ 347638, 0x018 }, "condition item health" },
-			{ CallPatch::AE{ 2254255, 0x003, true }, CallPatch::OG{ 1271292, 0x003, true }, "script item health" },
+		constexpr hxef::Patch::CallSite ITEM_HEALTH_SITES[] = {
+			{ hxef::Patch::AE{ 2203770, 0x018 }, hxef::Patch::OG{ 347638, 0x018 }, "condition item health" },
+			{ hxef::Patch::AE{ 2254255, 0x003, true }, hxef::Patch::OG{ 1271292, 0x003, true }, "script item health" },
 		};
 
-		std::array<CallPatch::Link<float (*)(RE::TESObjectREFR*)>, std::size(ITEM_HEALTH_SITES)> g_itemHealthLinks;
-		CallPatch::Held                                                                          g_itemHealth;
+		std::array<hxef::Patch::Link<float (*)(RE::TESObjectREFR*)>, std::size(ITEM_HEALTH_SITES)> g_itemHealthLinks;
+		hxef::Patch::Held                                                                          g_itemHealth;
 
 		template <std::size_t I>
 		float ItemHealthHk(RE::TESObjectREFR* a_ref)
@@ -363,9 +362,9 @@ namespace SpawnCondition
 
 		void InstallItemHealth()
 		{
-			const CallPatch::Together itemHealth{ Part::kWorldLoot };
-			const auto                hooks = CallPatch::PerSite<std::size(ITEM_HEALTH_SITES)>([]<std::size_t I>() { return &ItemHealthHk<I>; });
-			CallPatch::PatchAll(ITEM_HEALTH_SITES, RE::ID::TESObjectREFR::GetItemHealthPercent, hooks, g_itemHealthLinks,
+			const hxef::Patch::Together itemHealth{ Part::kWorldLoot };
+			const auto                hooks = hxef::Patch::PerSite<std::size(ITEM_HEALTH_SITES)>([]<std::size_t I>() { return &ItemHealthHk<I>; });
+			hxef::Patch::PatchAll(ITEM_HEALTH_SITES, RE::ID::TESObjectREFR::GetItemHealthPercent, hooks, g_itemHealthLinks,
 				"Scripts and the console read a loose weapon or piece of armor nobody has rolled yet as having no condition");
 			g_itemHealth = itemHealth.Set();
 			if (!g_itemHealth) {
@@ -382,7 +381,7 @@ namespace SpawnCondition
 	}
 
 	// Each set works whole or not at all, and a lost set leaves the rest
-	// working, see CallPatch::Together.
+	// working, see hxef::Patch::Together.
 	void InstallWorld()
 	{
 		InstallCreated();

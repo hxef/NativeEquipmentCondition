@@ -2,9 +2,10 @@
 
 #include "Condition/Condition.h"
 #include "Condition/Excluded.h"
-#include "Core/CallPatch/CallPatch.h"
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
+
+#include "hxef/Patch/Patch.h"
 
 #include <cmath>
 #include <cstdint>
@@ -19,13 +20,13 @@ namespace ItemValue
 		// vendor's offer, the take all button. The first reads the condition
 		// through ExtraDataList::GetHealthPerc, the second prices it through
 		// GamePlayFormulas::CalculateItemValue.
-		constexpr CallPatch::CallSite VALUE_HEALTH_SITE{ CallPatch::AE{ RE::ID::BGSInventoryItemUtils::GetInventoryValue.ae(), 0x030 }, CallPatch::OG{ RE::ID::BGSInventoryItemUtils::GetInventoryValue.og(), 0x035 }, "value health" };
-		constexpr CallPatch::CallSite VALUE_SITE{ CallPatch::AE{ RE::ID::BGSInventoryItemUtils::GetInventoryValue.ae(), 0x05D }, CallPatch::OG{ RE::ID::BGSInventoryItemUtils::GetInventoryValue.og(), 0x06A }, "value" };
+		constexpr hxef::Patch::CallSite VALUE_HEALTH_SITE{ hxef::Patch::AE{ RE::ID::BGSInventoryItemUtils::GetInventoryValue.ae(), 0x030 }, hxef::Patch::OG{ RE::ID::BGSInventoryItemUtils::GetInventoryValue.og(), 0x035 }, "value health" };
+		constexpr hxef::Patch::CallSite VALUE_SITE{ hxef::Patch::AE{ RE::ID::BGSInventoryItemUtils::GetInventoryValue.ae(), 0x05D }, hxef::Patch::OG{ RE::ID::BGSInventoryItemUtils::GetInventoryValue.og(), 0x06A }, "value" };
 
 		// The call to TESValueForm::GetFormValue between the 2, with the item
 		// as its first argument, the only place the price sees which item it
 		// is. All 3 run in that order on 1 thread with no branch around them.
-		constexpr CallPatch::CallSite VALUE_FORM_SITE{ CallPatch::AE{ RE::ID::BGSInventoryItemUtils::GetInventoryValue.ae(), 0x04E }, CallPatch::OG{ RE::ID::BGSInventoryItemUtils::GetInventoryValue.og(), 0x05B }, "value form" };
+		constexpr hxef::Patch::CallSite VALUE_FORM_SITE{ hxef::Patch::AE{ RE::ID::BGSInventoryItemUtils::GetInventoryValue.ae(), 0x04E }, hxef::Patch::OG{ RE::ID::BGSInventoryItemUtils::GetInventoryValue.og(), 0x05B }, "value form" };
 
 		// Fallout 3 and New Vegas priced a worn item with one curve from 3 game
 		// settings:
@@ -51,12 +52,10 @@ namespace ItemValue
 		constexpr float VALUE_BASE = 0.0F;
 		constexpr float VALUE_MULT = 1.0F;
 
-		// fValueExponent, which stops at 0. Below 0 a worn item would sell for
-		// more than a new one and a broken one for minus 2 billion caps.
+		// fValueExponent as it counts, from 0.
 		float Exponent()
 		{
-			const auto setting = Settings::fValueExponent.GetValue();
-			return setting > 0.0F ? setting : 0.0F;
+			return Settings::fValueExponent.Held();
 		}
 
 		// The Fallout 3 and New Vegas price curve. No floor, unlike the damage
@@ -92,12 +91,12 @@ namespace ItemValue
 		thread_local float t_valueHealth = Condition::INVALID_HEALTH;
 
 		// The value health and value hooks.
-		CallPatch::Held                           g_held;
-		CallPatch::Link<float(RE::ExtraDataList*)> g_valueHealthLink;
-		CallPatch::Link<float(float, float)>       g_valueLink;
+		hxef::Patch::Held                           g_held;
+		hxef::Patch::Link<float(RE::ExtraDataList*)> g_valueHealthLink;
+		hxef::Patch::Link<float(float, float)>       g_valueLink;
 
 		// The value form hook's link, outside the held pair.
-		CallPatch::Link<std::uint32_t(const RE::TESForm*, const RE::TBO_InstanceData*)> g_valueFormLink;
+		hxef::Patch::Link<std::uint32_t(const RE::TESForm*, const RE::TBO_InstanceData*)> g_valueFormLink;
 
 		// Set while a caller wants prices without the wear, see
 		// ScopedSoundPrice.
@@ -151,7 +150,7 @@ namespace ItemValue
 			// of the most frequent. It stays for every item with a condition,
 			// since a wrong price only makes sense next to its condition.
 			if (health >= 0.0F) {
-				TraceLog::Line("price", "health {:.6f}  {:.0f} caps x {:.4f} = {:.0f} caps",
+				Trace::Line("price", "health {:.6f}  {:.0f} caps x {:.4f} = {:.0f} caps",
 					health, base, mult, base * mult);
 			}
 
@@ -163,7 +162,7 @@ namespace ItemValue
 	{
 		// The second patch does the work and reads what the first recorded, so
 		// it is not installed alone.
-		g_held = CallPatch::PatchTogether({
+		g_held = hxef::Patch::PatchTogether({
 			{ VALUE_HEALTH_SITE, RE::ID::ExtraDataList::GetHealthPerc, reinterpret_cast<std::uintptr_t>(&ValueHealthHk), &g_valueHealthLink },
 			{ VALUE_SITE, RE::ID::GamePlayFormulas::CalculateItemValue, reinterpret_cast<std::uintptr_t>(&ItemValueHk), &g_valueLink },
 		});
@@ -173,7 +172,7 @@ namespace ItemValue
 		} else {
 			// Without it a listed item sells by a health it carries, and every
 			// other price works.
-			CallPatch::PatchCall(VALUE_FORM_SITE, RE::ID::TESValueForm::GetFormValue, reinterpret_cast<std::uintptr_t>(&ValueFormHk), g_valueFormLink);
+			hxef::Patch::PatchCall(VALUE_FORM_SITE, RE::ID::TESValueForm::GetFormValue, reinterpret_cast<std::uintptr_t>(&ValueFormHk), g_valueFormLink);
 			REX::INFO("Item value falls with condition, everywhere the game prints a price.");
 			const auto exponent = Exponent();
 			REX::INFO("Worn items lose value with condition to the power of {:.2f}{:s}", exponent,

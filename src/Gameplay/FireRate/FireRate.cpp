@@ -3,13 +3,15 @@
 #include "Condition/Condition.h"
 #include "Condition/Equipped.h"
 #include "Condition/Excluded.h"
-#include "Core/CallPatch/CallPatch.h"
-#include "Core/Runtime.h"
+#include "Core/Parts.h"
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
 #include "Gameplay/FireRate/Cuts.h"
 #include "Gameplay/InHand.h"
 #include "Gameplay/WeaponEvents/WeaponEvents.h"
+
+#include "hxef/Patch/Patch.h"
+#include "hxef/Runtime.h"
 
 #include <algorithm>
 #include <array>
@@ -34,40 +36,36 @@ namespace FireRate
 		// through both OG places, so a mod chained on either finds NEC
 		// there the same way. Only the first slot's weapon slows, so the
 		// second place always hands the vanilla value back.
-		constexpr CallPatch::CallSite SPEED_SITES[] = {
-			{ CallPatch::AE{ 2235244, 0x32 }, CallPatch::OG{ 515532, 0x24 }, "fire speed" },
-			{ CallPatch::NO_AE, CallPatch::OG{ 1566109, 0x2A }, "fire speed left" },
+		constexpr hxef::Patch::CallSite SPEED_SITES[] = {
+			{ hxef::Patch::AE{ 2235244, 0x32 }, hxef::Patch::OG{ 515532, 0x24 }, "fire speed" },
+			{ hxef::Patch::NO_AE, hxef::Patch::OG{ 1566109, 0x2A }, "fire speed left" },
 		};
 
 		// The rate the player's attack handler builds its countdown from. Only
 		// a weapon with an attack delay loads it, which leaves out the minigun,
 		// and a bolt action takes a branch of its own.
-		constexpr CallPatch::CallSite RATE_SITE{ CallPatch::AE{ 2234929, 0x140 }, CallPatch::OG{ 633786, 0xED }, "fire rate" };
+		constexpr hxef::Patch::CallSite RATE_SITE{ hxef::Patch::AE{ 2234929, 0x140 }, hxef::Patch::OG{ 633786, 0xED }, "fire rate" };
 
 		// The rate the automatic weapon sound picks its loop by, inside the
 		// engine's Fire, as a burst starts. A burst starts up to 2 sounds, the
 		// shots and one for the surroundings, and each reads the rate here.
-		constexpr CallPatch::CallSite SOUND_SITE{ CallPatch::AE{ 2196901, 0x2F }, CallPatch::OG{ 388432, 0x2F }, "fire sound" };
+		constexpr hxef::Patch::CallSite SOUND_SITE{ hxef::Patch::AE{ 2196901, 0x2F }, hxef::Patch::OG{ 388432, 0x2F }, "fire sound" };
 
 		using Speed_t = float(const RE::Actor*, const RE::BGSObjectInstanceT<RE::TESObjectWEAP>&, std::uint32_t);
-		std::array<CallPatch::Link<Speed_t>, std::size(SPEED_SITES)>                             g_speedLinks;
-		CallPatch::Link<float(const RE::TESObjectWEAP&, const RE::TESObjectWEAP::InstanceData*)> g_countdownLink;
-		CallPatch::Link<float(const RE::TESObjectWEAP&, const RE::TESObjectWEAP::InstanceData*)> g_soundLink;
+		std::array<hxef::Patch::Link<Speed_t>, std::size(SPEED_SITES)>                             g_speedLinks;
+		hxef::Patch::Link<float(const RE::TESObjectWEAP&, const RE::TESObjectWEAP::InstanceData*)> g_countdownLink;
+		hxef::Patch::Link<float(const RE::TESObjectWEAP&, const RE::TESObjectWEAP::InstanceData*)> g_soundLink;
 
 		// -------------------------------------------------------------------
 		// The share and NPCs
 		// -------------------------------------------------------------------
 
-		// The slowest a worn gun's animation plays. A gun at 0 would never get
-		// through its attack.
-		constexpr float MIN_SHARE = 0.1F;
-
-		// fFireRateFloor, kept between MIN_SHARE and 1. A value that is not a
-		// number counts as MIN_SHARE.
+		// fFireRateFloor as it counts, 0.1 to 1. 0.1 is the slowest a worn
+		// gun's animation plays, since a gun at 0 would never get through its
+		// attack.
 		float Floor()
 		{
-			const auto floor = Settings::fFireRateFloor.GetValue();
-			return floor >= MIN_SHARE ? std::min(floor, 1.0F) : MIN_SHARE;
+			return Settings::fFireRateFloor.Held();
 		}
 
 		// The share of its speed a gun at this condition is played at, the line
@@ -116,8 +114,8 @@ namespace FireRate
 		void Keep(RE::Actor& a_actor, const RE::TESObjectWEAP& a_weapon, std::optional<float> a_health)
 		{
 			if (!a_health) {
-				TraceLog::Npc::Line("fire speed", "{:s} with {:s}  kept its last share, its inventory was busy",
-					TraceLog::Who{ &a_actor }, TraceLog::Who{ &a_weapon });
+				Trace::Npc::Line("fire speed", "{:s} with {:s}  kept its last share, its inventory was busy",
+					Trace::Who{ &a_actor }, Trace::Who{ &a_weapon });
 				return;
 			}
 
@@ -143,8 +141,8 @@ namespace FireRate
 			}
 
 			if (before != now.share) {
-				TraceLog::Npc::Line("fire speed", "{:s} with {:s}  health {:.6f}  played at x {:.4f}",
-					TraceLog::Who{ &a_actor }, TraceLog::Who{ &a_weapon }, *a_health, now.share);
+				Trace::Npc::Line("fire speed", "{:s} with {:s}  health {:.6f}  played at x {:.4f}",
+					Trace::Who{ &a_actor }, Trace::Who{ &a_weapon }, *a_health, now.share);
 			}
 		}
 
@@ -198,8 +196,8 @@ namespace FireRate
 
 			const auto share = ShareOf(a_weapon);
 			if (share != 1.0F) {
-				TraceLog::Line("fire rate", "{:s}  {:.2f} x {:.4f} = {:.2f} attacks a second",
-					TraceLog::Who{ &a_weapon }, rate, share, rate * share);
+				Trace::Line("fire rate", "{:s}  {:.2f} x {:.4f} = {:.2f} attacks a second",
+					Trace::Who{ &a_weapon }, rate, share, rate * share);
 			}
 			return rate * share;
 		}
@@ -223,8 +221,8 @@ namespace FireRate
 			if (shooter == RE::PlayerCharacter::GetSingleton()) {
 				const auto share = ShareOf(a_weapon);
 				if (share != 1.0F) {
-					TraceLog::Line("fire sound", "{:s}  {:.0f} x {:.4f} = {:.0f} shots a minute",
-						TraceLog::Who{ &a_weapon }, rate * 60.0F, share, rate * share * 60.0F);
+					Trace::Line("fire sound", "{:s}  {:.0f} x {:.4f} = {:.0f} shots a minute",
+						Trace::Who{ &a_weapon }, rate * 60.0F, share, rate * share * 60.0F);
 				}
 				return rate * share;
 			}
@@ -233,8 +231,8 @@ namespace FireRate
 			// NoteNpcWeapon.
 			const auto share = NpcShareOf(*shooter, a_weapon);
 			if (share != 1.0F) {
-				TraceLog::Npc::Line("fire sound", "{:s} with {:s}  {:.0f} x {:.4f} = {:.0f} shots a minute",
-					TraceLog::Who{ shooter }, TraceLog::Who{ &a_weapon }, rate * 60.0F, share, rate * share * 60.0F);
+				Trace::Npc::Line("fire sound", "{:s} with {:s}  {:.0f} x {:.4f} = {:.0f} shots a minute",
+					Trace::Who{ shooter }, Trace::Who{ &a_weapon }, rate * 60.0F, share, rate * share * 60.0F);
 			}
 			return rate * share;
 		}
@@ -248,15 +246,15 @@ namespace FireRate
 		// keeps working.
 		const auto& rateOfFire = RE::ID::TESObjectWEAP::GetRateOfFire;
 		const auto& speedMult = RE::ID::CombatFormulas::CalcWeaponSpeedMult;
-		const auto  speed = CallPatch::PatchCall(SPEED_SITES[0], speedMult, reinterpret_cast<std::uintptr_t>(&SpeedHk<0>), g_speedLinks[0]);
-		if (Runtime::OldGen()) {
-			CallPatch::PatchCall(SPEED_SITES[1], speedMult, reinterpret_cast<std::uintptr_t>(&SpeedHk<1>), g_speedLinks[1]);
+		const auto  speed = hxef::Patch::PatchCall(SPEED_SITES[0], speedMult, reinterpret_cast<std::uintptr_t>(&SpeedHk<0>), g_speedLinks[0]);
+		if (hxef::Runtime::OldGen()) {
+			hxef::Patch::PatchCall(SPEED_SITES[1], speedMult, reinterpret_cast<std::uintptr_t>(&SpeedHk<1>), g_speedLinks[1]);
 		}
-		const auto rate = CallPatch::PatchCall(RATE_SITE, rateOfFire, reinterpret_cast<std::uintptr_t>(&CountdownHk), g_countdownLink);
+		const auto rate = hxef::Patch::PatchCall(RATE_SITE, rateOfFire, reinterpret_cast<std::uintptr_t>(&CountdownHk), g_countdownLink);
 		const auto cuts = InstallCuts();
 		// A smaller part: without it a worn gun still fires slower and sounds
 		// as fast as a new one.
-		const auto sound = CallPatch::PatchCall(SOUND_SITE, rateOfFire, reinterpret_cast<std::uintptr_t>(&SoundHk), g_soundLink, Part::kFireSound);
+		const auto sound = hxef::Patch::PatchCall(SOUND_SITE, rateOfFire, reinterpret_cast<std::uintptr_t>(&SoundHk), g_soundLink, Part::kFireSound);
 		if (!speed || !rate || !cuts) {
 			REX::WARN("A worn automatic weapon will keep firing at its full rate.");
 			return;

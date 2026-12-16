@@ -1,5 +1,3 @@
-#include "Core/Feature.h"
-
 #include "Condition/ArmorWear/ArmorWear.h"
 #include "Condition/CraftingPerks/CraftingPerks.h"
 #include "Condition/Excluded.h"
@@ -7,6 +5,7 @@
 #include "Condition/Provenance/Provenance.h"
 #include "Condition/WeaponWear/WeaponWear.h"
 #include "Condition/WearList/WearList.h"
+#include "Core/Parts.h"
 #include "Core/Settings/Settings.h"
 #include "Gameplay/Aim/Aim.h"
 #include "Gameplay/ArmorEvents.h"
@@ -33,19 +32,16 @@
 #include "UI/Inventory/PaperDoll/PaperDoll.h"
 #include "UI/Inventory/Pipboy.h"
 #include "UI/LoadingTips.h"
-#include "UI/Mcm/Mcm.h"
-#include "UI/MessageBox.h"
 #include "UI/PerkChart.h"
 #include "UI/Repair/ConfirmScroll.h"
 #include "UI/Repair/ConsoleRepair.h"
 #include "UI/Repair/VendorRepair/VendorRepair.h"
 #include "UI/Repair/Workbench/Workbench.h"
 
-#include <algorithm>
-#include <cctype>
-#include <cstddef>
-#include <iterator>
-#include <string_view>
+#include "hxef/Feature.h"
+#include "hxef/Mcm.h"
+
+#include <span>
 
 namespace
 {
@@ -65,7 +61,7 @@ namespace
 	// Every feature, in the order they run. Install and Load run top to bottom
 	// and Unload bottom to top, so a row that reads what a row above kept sits
 	// below it.
-	constexpr Feature FEATURES[]{
+	constexpr hxef::Feature FEATURES[]{
 		// Condition: what condition is, and what repairing costs.
 
 		// Which pieces of armor take a mod that adds protection, an effect or
@@ -167,9 +163,6 @@ namespace
 		{ .name = "PickupBar", .part = Part::kPickup, .Install = PickupBar::Install, .OnMovieLoaded = PickupBar::OnMovieLoaded },
 		// Condition on the rows of the HUD's quick container.
 		{ .name = "QuickContainer", .on = &Settings::iQuickContainerCnd, .part = Part::kQuick, .Install = QuickContainer::Install, .OnMovieLoaded = QuickContainer::OnMovieLoaded },
-		// NEC's own question box stays solid under a message box mod's style
-		// that would draw it see-through.
-		{ .name = "MessageBox", .OnMovieLoaded = MessageBox::OnMovieLoaded },
 		// Repairing a worn weapon or piece of armor at its workbench, for
 		// components.
 		{ .name = "Workbench", .part = Part::kBench, .Install = Workbench::Install, .Load = Workbench::Load, .OnMovieLoaded = Workbench::OnMovieLoaded },
@@ -189,7 +182,7 @@ namespace
 		{ .name = "LoadingTips", .on = &Settings::bLoadingTips, .part = Part::kTips, .Install = LoadingTips::Install, .Load = LoadingTips::Load, .Unload = LoadingTips::Unload },
 		// The settings page in the Mod Configuration Menu, where it is
 		// installed.
-		{ .name = "Mcm", .OnMovieLoaded = Mcm::OnMovieLoaded },
+		{ .name = "Mcm", .OnMovieLoaded = hxef::Mcm::OnMovieLoaded },
 
 		// Papyrus: the script NEC that other mods call.
 
@@ -203,88 +196,18 @@ namespace
 
 	// Every row that patches has a part of its own, so a place that names no
 	// part has one, and a part's loss reads the same wherever it is asked.
-	consteval bool PartsOfRows()
-	{
-		for (std::size_t i = 0; i < std::size(FEATURES); i++) {
-			const auto part = FEATURES[i].part;
-			if ((FEATURES[i].Install && part == Part::kNone) || part >= Part::kTrace) {
-				return false;
-			}
-			for (std::size_t j = 0; j < i; j++) {
-				if (part != Part::kNone && FEATURES[j].part == part) {
-					return false;
-				}
-			}
-		}
-		return true;
-	}
-	static_assert(PartsOfRows());
+	static_assert(hxef::RowsHaveParts(FEATURES));
 
 	// Every .needs is the part of a row above it, so its places are settled
 	// before the turn of the row that rides on it.
-	consteval bool NeedsRowsAbove()
-	{
-		for (std::size_t i = 0; i < std::size(FEATURES); i++) {
-			if (FEATURES[i].needs == Part::kNone) {
-				continue;
-			}
-			bool found = false;
-			for (std::size_t j = 0; j < i; j++) {
-				found = found || FEATURES[j].part == FEATURES[i].needs;
-			}
-			if (!found) {
-				return false;
-			}
-		}
-		return true;
-	}
-	static_assert(NeedsRowsAbove());
+	static_assert(hxef::NeedsRowsAbove(FEATURES));
 
-	// Of the rows on 1 switch or stepper, exactly 1 has a part, the one PartOf
+	// Of the rows on 1 switch or stepper, exactly 1 has a part, the one hxef::PartOf
 	// gives.
-	consteval bool SwitchesNamed()
-	{
-		for (const auto& row : FEATURES) {
-			if (!row.on) {
-				continue;
-			}
-			std::size_t named = 0;
-			for (const auto& other : FEATURES) {
-				if (other.on == row.on && other.part != Part::kNone) {
-					named++;
-				}
-			}
-			if (named != 1) {
-				return false;
-			}
-		}
-		return true;
-	}
-	static_assert(SwitchesNamed());
+	static_assert(hxef::SwitchesNamed(FEATURES));
 }
 
-std::span<const Feature> Features()
+std::span<const hxef::Feature> hxef::Features()
 {
 	return FEATURES;
-}
-
-const Feature* FeatureNamed(std::string_view a_name)
-{
-	const auto same = [&](const Feature& a_row) {
-		return std::ranges::equal(std::string_view{ a_row.name }, a_name, [](char a_l, char a_r) {
-			return std::tolower(static_cast<unsigned char>(a_l)) == std::tolower(static_cast<unsigned char>(a_r));
-		});
-	};
-	const auto it = std::ranges::find_if(FEATURES, [&](const Feature& a_row) { return a_row.part != Part::kNone && same(a_row); });
-	return it != std::end(FEATURES) ? &*it : nullptr;
-}
-
-Part PartOf(const Settings::Named& a_switch)
-{
-	for (const auto& row : FEATURES) {
-		if (row.on && row.part != Part::kNone && row.on.Setting() == &a_switch) {
-			return row.part;
-		}
-	}
-	return Part::kNone;
 }

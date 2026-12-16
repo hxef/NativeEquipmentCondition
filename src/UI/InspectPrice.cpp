@@ -1,9 +1,11 @@
 #include "UI/InspectPrice.h"
 
-#include "Core/CallPatch/CallPatch.h"
+#include "Core/Parts.h"
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
-#include "UI/Flash.h"
+
+#include "hxef/Flash.h"
+#include "hxef/Patch/Patch.h"
 
 #include <cstdint>
 
@@ -16,7 +18,7 @@ namespace InspectPrice
 		// What the game does before this, and the Link that says whether the
 		// place still runs.
 		REL::Relocation<void (*)(RE::BarterMenu*, const Params&)> _Call;
-		CallPatch::LinkBase                                        g_callLink;
+		hxef::Patch::LinkBase                                        g_callLink;
 
 		constexpr auto INSPECT_ITEM = static_cast<std::uintptr_t>(RE::ContainerMenuBase::CodeObjectFunction::kInspectItem);
 
@@ -28,12 +30,12 @@ namespace InspectPrice
 		{
 			if (Settings::bInspectPrice.GetValue() && g_callLink.Live() && a_menu &&
 				reinterpret_cast<std::uintptr_t>(a_params.userData) == INSPECT_ITEM) {
-				const auto index = Flash::Number(a_menu->menuObj, "selectedIndex"sv, -1.0);
-				const auto inContainer = Flash::Bool(a_menu->menuObj, "containerIsSelected"sv);
+				const auto index = hxef::Flash::Number(a_menu->menuObj, "selectedIndex"sv, -1.0);
+				const auto inContainer = hxef::Flash::Bool(a_menu->menuObj, "containerIsSelected"sv);
 				if (index >= 0.0) {
 					const auto row = static_cast<std::uint32_t>(index);
 					const auto price = a_menu->GetItemValue(row, inContainer);
-					TraceLog::Line("menu", "Inspect on row {:d} of the {:s} half, priced at {:d} for its owner's side",
+					Trace::Line("menu", "Inspect on row {:d} of the {:s} half, priced at {:d} for its owner's side",
 						row, inContainer ? "trader's" : "player's", price);
 				}
 			}
@@ -44,7 +46,7 @@ namespace InspectPrice
 	void Install()
 	{
 		const auto& menu = RE::BarterMenu::VTABLE[0];
-		const auto call = CallPatch::PatchSlot(menu, { 0x01, 0x01 }, CallHk, "inspect price", Part::kNone, true, &g_callLink);
+		const auto call = hxef::Patch::PatchSlot(menu, { 0x01, 0x01 }, CallHk, "inspect price", NO_PART, true, &g_callLink);
 		if (!call) {
 			return;
 		}

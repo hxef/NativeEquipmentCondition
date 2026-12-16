@@ -106,7 +106,7 @@ namespace Papyrus
 
 		std::int32_t Result(std::int32_t a_value)
 		{
-			TraceLog::Papyrus::Line("result", "{:d}", a_value);
+			Trace::Papyrus::Line("result", "{:d}", a_value);
 			return a_value;
 		}
 
@@ -115,7 +115,7 @@ namespace Papyrus
 		std::optional<std::vector<Cost>> Result(const std::optional<std::vector<Materials::Part>>& a_parts)
 		{
 			if (!a_parts) {
-				TraceLog::Papyrus::Line("result", "none");
+				Trace::Papyrus::Line("result", "none");
 				return std::nullopt;
 			}
 			std::vector<Cost> out;
@@ -130,7 +130,7 @@ namespace Papyrus
 				out.push_back(std::move(cost));
 				std::format_to(std::back_inserter(text), "{:s}{:d} {:s}", text.empty() ? "" : ", ", part.count, Hex(part.component));
 			}
-			TraceLog::Papyrus::Line("result", "{:d} costs{:s}{:s}", out.size(), text.empty() ? "" : ": ", text);
+			Trace::Papyrus::Line("result", "{:d} costs{:s}{:s}", out.size(), text.empty() ? "" : ": ", text);
 			return out;
 		}
 
@@ -141,7 +141,7 @@ namespace Papyrus
 			if (FeatureRuns("VendorRepair")) {
 				return true;
 			}
-			TraceLog::Papyrus::Line("refused", "trader repairs are off");
+			Trace::Papyrus::Line("refused", "trader repairs are off");
 			return false;
 		}
 	}
@@ -153,7 +153,7 @@ namespace Papyrus
 	std::int32_t GetFreeMendFrom(std::monostate)
 	{
 		Log::Calling("GetFreeMendFrom");
-		TraceLog::Papyrus::Begin("CALL", "NEC.GetFreeMendFrom");
+		Trace::Papyrus::Begin("CALL", "NEC.GetFreeMendFrom");
 		// The first whole percent a card reads from the point, 98 for 97.5
 		// at every CND decimals setting.
 		return Result(static_cast<std::int32_t>(Repair::PercentFrom(Workbench::FreeFromTenths())));
@@ -162,21 +162,21 @@ namespace Papyrus
 	std::int32_t GetSuppliesOnlyFrom(std::monostate)
 	{
 		Log::Calling("GetSuppliesOnlyFrom");
-		TraceLog::Papyrus::Begin("CALL", "NEC.GetSuppliesOnlyFrom");
+		Trace::Papyrus::Begin("CALL", "NEC.GetSuppliesOnlyFrom");
 		return Result(static_cast<std::int32_t>(Repair::PercentFrom(Workbench::SuppliesOnlyFromTenths())));
 	}
 
 	std::int32_t GetModdingFrom(std::monostate)
 	{
 		Log::Calling("GetModdingFrom");
-		TraceLog::Papyrus::Begin("CALL", "NEC.GetModdingFrom");
+		Trace::Papyrus::Begin("CALL", "NEC.GetModdingFrom");
 		return Result(static_cast<std::int32_t>(Workbench::ModifyFloor()));
 	}
 
 	std::int32_t GetRepairDiscount(std::monostate, RE::TESForm* a_base)
 	{
 		Log::Calling("GetRepairDiscount");
-		TraceLog::Papyrus::Begin("CALL", "NEC.GetRepairDiscount base={:s}", Hex(a_base));
+		Trace::Papyrus::Begin("CALL", "NEC.GetRepairDiscount base={:s}", Hex(a_base));
 		// A reference counts its own mods, as the bench prices that copy
 		// (Workbench/Cost.cpp). A base form has none.
 		if (auto* ref = a_base ? a_base->As<RE::TESObjectREFR>() : nullptr) {
@@ -190,7 +190,7 @@ namespace Papyrus
 	std::int32_t GetItemRepairDiscount(std::monostate, Item a_item)
 	{
 		Log::Calling("GetItemRepairDiscount");
-		TraceLog::Papyrus::Begin("CALL", "NEC.GetItemRepairDiscount item={:s}", Shown(a_item));
+		Trace::Papyrus::Begin("CALL", "NEC.GetItemRepairDiscount item={:s}", Shown(a_item));
 		const auto item = CopyOf(a_item);
 		return Result(item ? DiscountOf(*item->base, item->extra.get()) : 0);
 	}
@@ -198,7 +198,7 @@ namespace Papyrus
 	std::optional<std::vector<Cost>> GetRepairCost(std::monostate, Item a_item, std::int32_t a_toPercent)
 	{
 		Log::Calling("GetRepairCost");
-		TraceLog::Papyrus::Begin("CALL", "NEC.GetRepairCost item={:s} to={:d}", Shown(a_item), a_toPercent);
+		Trace::Papyrus::Begin("CALL", "NEC.GetRepairCost item={:s} to={:d}", Shown(a_item), a_toPercent);
 		const auto item = CopyOf(a_item);
 		if (!item) {
 			return Result(std::nullopt);
@@ -209,7 +209,7 @@ namespace Papyrus
 	std::optional<std::vector<Cost>> GetScrapYield(std::monostate, Item a_item)
 	{
 		Log::Calling("GetScrapYield");
-		TraceLog::Papyrus::Begin("CALL", "NEC.GetScrapYield item={:s}", Shown(a_item));
+		Trace::Papyrus::Begin("CALL", "NEC.GetScrapYield item={:s}", Shown(a_item));
 		const auto item = CopyOf(a_item);
 		if (!item) {
 			return Result(std::nullopt);
@@ -223,11 +223,11 @@ namespace Papyrus
 	std::int32_t GetSpareGain(std::monostate, Item a_item, Item a_spare)
 	{
 		Log::Calling("GetSpareGain");
-		TraceLog::Papyrus::Begin("CALL", "NEC.GetSpareGain item={:s} spare={:s}", Shown(a_item), Shown(a_spare));
+		Trace::Papyrus::Begin("CALL", "NEC.GetSpareGain item={:s} spare={:s}", Shown(a_item), Shown(a_spare));
 		const auto item = CopyOf(a_item);
 		const auto spare = item ? CopyOf(a_spare) : std::nullopt;
 		if (!spare || !item->player || !spare->player || spare->base != item->base) {
-			TraceLog::Papyrus::Line("refused", "both must be the player's, of 1 weapon or armor");
+			Trace::Papyrus::Line("refused", "both must be the player's, of 1 weapon or armor");
 			return Result(-1);
 		}
 		const auto gain = Workbench::SpareGain(*item->base, item->extra.get(), spare->extra.get());
@@ -237,7 +237,7 @@ namespace Papyrus
 	std::int32_t GetTraderRepairLevel(std::monostate, RE::Actor* a_trader, RE::TESForm* a_base)
 	{
 		Log::Calling("GetTraderRepairLevel");
-		TraceLog::Papyrus::Begin("CALL", "NEC.GetTraderRepairLevel trader={:s} base={:s}", Hex(a_trader), Hex(a_base));
+		Trace::Papyrus::Begin("CALL", "NEC.GetTraderRepairLevel trader={:s} base={:s}", Hex(a_trader), Hex(a_base));
 		const auto* base = TrackedBase(a_base);
 		if (!a_trader || !base || !TradersRepair()) {
 			return Result(0);
@@ -248,7 +248,7 @@ namespace Papyrus
 	std::int32_t GetTraderRepairPrice(std::monostate, RE::Actor* a_trader, Item a_item, std::int32_t a_toPercent)
 	{
 		Log::Calling("GetTraderRepairPrice");
-		TraceLog::Papyrus::Begin("CALL", "NEC.GetTraderRepairPrice trader={:s} item={:s} to={:d}", Hex(a_trader), Shown(a_item),
+		Trace::Papyrus::Begin("CALL", "NEC.GetTraderRepairPrice trader={:s} item={:s} to={:d}", Hex(a_trader), Shown(a_item),
 			a_toPercent);
 		if (!a_trader || !TradersRepair()) {
 			return Result(-1);

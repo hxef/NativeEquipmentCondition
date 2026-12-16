@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 // Loot lying in the world. A weapon or piece of armor the game places gets a
 // mark, UNROLLED in Condition.h, and its first holder rolls it, see HandOver

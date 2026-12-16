@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 // A CND bar in the pickup prompt, the name and "E) Take" the HUD shows while
 // the crosshair rests on something outside a container. For a weapon or a

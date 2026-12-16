@@ -10,6 +10,9 @@
 #include "UI/Repair/Workbench/Lock.h"
 #include "UI/Repair/Workbench/SpareMods.h"
 
+#include "hxef/Forms.h"
+#include "hxef/Items.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -45,30 +48,25 @@ namespace Workbench
 		std::vector<Copy> Copies(const Selection& a_item)
 		{
 			std::vector<Copy> out;
-			auto*             player = RE::PlayerCharacter::GetSingleton();
-			auto*             list = player ? player->inventoryList : nullptr;
-			if (!list || !a_item.object) {
+			const auto*       player = RE::PlayerCharacter::GetSingleton();
+			if (!player || !a_item.object) {
 				return out;
 			}
 
-			bool                     held = false;
-			const RE::BSAutoReadLock l{ list->rwLock };
-			for (const auto& entry : list->data) {
-				if (entry.object != a_item.object) {
-					continue;
-				}
-				for (const auto* stack = entry.stackData.get(); stack; stack = stack->nextStack.get()) {
+			bool held = false;
+			hxef::Items::Entry(*player, *a_item.object, [&](const RE::BGSInventoryItem& a_entry) {
+				for (const auto* stack = a_entry.stackData.get(); stack; stack = stack->nextStack.get()) {
 					const auto* extra = stack->extra.get();
-					const auto  percent = Condition::Percent(entry, stack);
-					const auto  tenths = Condition::Tenths(entry, stack);
-					const auto* shown = entry.GetDisplayFullName(extra);
+					const auto  percent = Condition::Percent(a_entry, stack);
+					const auto  tenths = Condition::Tenths(a_entry, stack);
+					const auto* shown = a_entry.GetDisplayFullName(extra);
 					held = held || extra == a_item.extra;
 					out.push_back({ stack->extra, stack->GetCount(),
 						percent ? static_cast<std::uint32_t>(*percent) : FULL, tenths.value_or(Condition::FULL_TENTHS),
 						stack->IsEquipped(), extra == a_item.extra,
-						shown && *shown != '\0' ? shown : std::string{ RE::TESFullName::GetFullName(*entry.object) } });
+						shown && *shown != '\0' ? shown : std::string{ RE::TESFullName::GetFullName(*a_entry.object) } });
 				}
-			}
+			});
 			return held ? out : std::vector<Copy>{};
 		}
 
@@ -92,8 +90,7 @@ namespace Workbench
 			if (setting == ALL_UNSCRAPPABLE) {
 				return false;
 			}
-			auto*       store = RE::TESForm::GetFormByEditorID<RE::BGSDefaultObject>("UnscrappableObject_DO");
-			const auto* keyword = store ? store->GetForm<RE::BGSKeyword>() : nullptr;
+			const auto* keyword = hxef::Forms::DefaultForm<RE::BGSKeyword>("UnscrappableObject_DO");
 			const auto* data = a_extra && setting == NO_UNSCRAPPABLE ? a_extra->GetByType<RE::ExtraInstanceData>() : nullptr;
 			const auto* instance = data ? data->data.get() : nullptr;
 			if (!keyword) {
@@ -125,12 +122,11 @@ namespace Workbench
 		// holds.
 		constexpr std::uint32_t AS_HELD = 10;
 
-		// fSpareWorthMult in whole tenths, the slider's step, kept to the
-		// slider's 0.5 to 2.
+		// fSpareWorthMult as it counts, 0.5 to 2, in whole tenths, the
+		// slider's step.
 		[[nodiscard]] std::uint32_t WorthTenths()
 		{
-			const auto tenths = std::lround(Settings::fSpareWorthMult.GetValue() * 10.0);
-			return static_cast<std::uint32_t>(std::clamp(tenths, 5L, 20L));
+			return static_cast<std::uint32_t>(std::lround(Settings::fSpareWorthMult.Held() * 10.0));
 		}
 
 		[[nodiscard]] std::uint32_t WorthOf(const std::vector<Materials::Part>& a_parts)
@@ -227,37 +223,34 @@ namespace Workbench
 
 	std::optional<Selection> Held(const RE::TESBoundObject& a_object, const RE::ExtraDataList* a_extra)
 	{
-		auto* player = RE::PlayerCharacter::GetSingleton();
-		auto* list = player ? player->inventoryList : nullptr;
-		if (!list) {
+		const auto* player = RE::PlayerCharacter::GetSingleton();
+		if (!player) {
 			return std::nullopt;
 		}
 
-		const RE::BSAutoReadLock l{ list->rwLock };
-		for (const auto& entry : list->data) {
-			if (entry.object != &a_object) {
-				continue;
-			}
+		std::optional<Selection> out;
+		hxef::Items::Entry(*player, a_object, [&](const RE::BGSInventoryItem& a_entry) {
 			std::uint32_t id = 0;
-			for (const auto* stack = entry.stackData.get(); stack; stack = stack->nextStack.get(), id++) {
+			for (const auto* stack = a_entry.stackData.get(); stack; stack = stack->nextStack.get(), id++) {
 				if (stack->extra.get() != a_extra) {
 					continue;
 				}
 				// Read as SelectedItem::Read reads the row, so the box and the
 				// bench count the item alike.
-				const auto tenths = Condition::Tenths(entry, stack);
-				Selection  out;
-				out.item = &entry;
-				out.object = entry.object;
-				out.extra = a_extra;
-				out.stack = id;
-				out.count = stack->GetCount();
-				out.SetTenths(tenths.value_or(Condition::FULL_TENTHS));
-				out.kind = Condition::KindOf(*entry.object);
-				return out;
+				const auto tenths = Condition::Tenths(a_entry, stack);
+				Selection  held;
+				held.item = &a_entry;
+				held.object = a_entry.object;
+				held.extra = a_extra;
+				held.stack = id;
+				held.count = stack->GetCount();
+				held.SetTenths(tenths.value_or(Condition::FULL_TENTHS));
+				held.kind = Condition::KindOf(*a_entry.object);
+				out = held;
+				return;
 			}
-		}
-		return std::nullopt;
+		});
+		return out;
 	}
 
 	bool CarriesSpare(const Selection& a_item)
@@ -297,7 +290,7 @@ namespace Workbench
 			if (!spare) {
 				continue;
 			}
-			TraceLog::Line("menu", "Workbench lists {:d} of {:s} at {:s}% as {:s} for {:s} at {:s}%: it scraps into {:s}, worth {:d}, for +{:s}%",
+			Trace::Line("menu", "Workbench lists {:d} of {:s} at {:s}% as {:s} for {:s} at {:s}%: it scraps into {:s}, worth {:d}, for +{:s}%",
 				copies, spare->name, Condition::CardText(spare->tenths), copies == 1 ? "a spare" : "spares", a_item.Name(), Condition::CardText(a_item.tenths),
 				Spell(spare->scrap), spare->worth, Condition::CardText(spare->restores));
 			out.insert(out.end(), std::min<std::size_t>(copies, MOST_SPARES), *spare);

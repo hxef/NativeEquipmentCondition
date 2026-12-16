@@ -4,7 +4,8 @@
 #include "UI/Hud/HudParts/HudParts.h"
 #include "UI/Hud/PickupBar/Bar.h"
 #include "UI/Hud/PickupBar/Look.h"
-#include "UI/MenuMovies.h"
+
+#include "hxef/Movies.h"
 
 namespace PickupBar
 {
@@ -24,7 +25,7 @@ namespace PickupBar
 
 	void OnMovieLoaded(Scaleform::GFx::Movie& a_movie, std::string_view a_file)
 	{
-		if (g_patched && MenuMovies::IsMovie(a_file, "HUDMenu.swf"sv)) {
+		if (g_patched && hxef::Movies::IsMovie(a_file, "HUDMenu.swf"sv)) {
 			g_waiter.Watch(a_movie, "the pickup CND bar");
 		}
 	}

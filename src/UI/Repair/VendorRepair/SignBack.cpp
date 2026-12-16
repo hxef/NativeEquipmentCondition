@@ -1,7 +1,10 @@
 #include "UI/Repair/VendorRepair/SignBack.h"
 
-#include "Core/CallPatch/CallPatch.h"
+#include "Core/OtherSide.h"
+#include "Core/Parts.h"
 #include "Core/TraceLog/TraceLog.h"
+
+#include "hxef/Patch/Patch.h"
 
 #include <algorithm>
 #include <array>
@@ -74,7 +77,7 @@ namespace VendorRepair::SignBack
 
 		// The delete hook's slot. Once a recheck finds a DLL there that skips
 		// NEC, Held is false and no target is made again.
-		CallPatch::LinkBase g_deleteLink;
+		hxef::Patch::LinkBase g_deleteLink;
 
 		// Runs before the screen's own destructor, so the movie still exists
 		// when a target releases its clip. It runs whatever bNecOn says.
@@ -92,7 +95,7 @@ namespace VendorRepair::SignBack
 		// No mod takes anything here, see Part::kTraderSignBack. Shared while
 		// the call still reaches NEC.
 		const auto& menu = RE::BarterMenu::VTABLE[0];
-		_DeleteMenu = CallPatch::PatchSlot(menu, { 0x00, 0x00 }, DeleteMenuHk, "barter screen delete", Part::kTraderSignBack, true, &g_deleteLink).value_or(0);
+		_DeleteMenu = hxef::Patch::PatchSlot(menu, { 0x00, 0x00 }, DeleteMenuHk, "barter screen delete", Part::kTraderSignBack, true, &g_deleteLink).value_or(0);
 	}
 
 	bool Held()
@@ -138,7 +141,7 @@ namespace VendorRepair::SignBack
 			kept.target = std::move(target);
 			kept.trader = a_trader;
 		}
-		TraceLog::Line("menu", "{:s}'s sign gets {:s}", a_trader, Named(a_target));
+		Trace::Line("menu", "{:s}'s sign gets {:s}", a_trader, Named(a_target));
 		return true;
 	}
 
@@ -167,7 +170,7 @@ namespace VendorRepair::SignBack
 			}
 		}
 		target.reset();
-		TraceLog::Line("menu", "{:s}'s sign lets go of {:s} {:s}", trader, Named(a_target), a_how);
+		Trace::Line("menu", "{:s}'s sign lets go of {:s} {:s}", trader, Named(a_target), a_how);
 	}
 
 	void Drop(RE::BarterMenu& a_menu, std::string_view a_how)
@@ -187,8 +190,7 @@ namespace VendorRepair::SignBack
 		}
 		// Held past the lock, since its last reference runs DeleteMenuHk,
 		// which takes it.
-		const auto* ui = RE::UI::GetSingleton();
-		const auto  live = ui ? ui->GetMenu<RE::BarterMenu>() : nullptr;
+		const auto live = OtherSide::Barter();
 
 		for (const auto kind : TARGETS) {
 			std::unique_ptr<RE::BSGFxShaderFXTarget> old;
@@ -205,7 +207,7 @@ namespace VendorRepair::SignBack
 				kept.movie = nullptr;
 			}
 			LetGo(std::move(old));
-			TraceLog::Line("menu", "{:s}'s screen went without NEC's delete, so its sign lets go of {:s}", trader, Named(kind));
+			Trace::Line("menu", "{:s}'s screen went without NEC's delete, so its sign lets go of {:s}", trader, Named(kind));
 		}
 	}
 }

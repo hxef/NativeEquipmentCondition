@@ -1,11 +1,11 @@
 #pragma once
 
-#include "Core/Plugin.h"
-
 #include "Condition/Materials/Loose.h"
 #include "Condition/Materials/Materials.h"
 #include "UI/Repair/Workbench/Bench.h"
 #include "UI/Repair/Workbench/Cost.h"
+
+#include "hxef/Plugin.h"
 
 #include <cstddef>
 #include <cstdint>

@@ -1,8 +1,10 @@
 #include "Condition/Excluded.h"
 
 #include "Condition/Condition.h"
-#include "Core/ListFiles.h"
-#include "Core/Snapshot.h"
+#include "Core/TraceLog/TraceLog.h"
+
+#include "hxef/ListFiles.h"
+#include "hxef/Snapshot.h"
 
 #include <algorithm>
 #include <atomic>
@@ -19,17 +21,17 @@ namespace Excluded
 		// The lines
 		// -------------------------------------------------------------------
 
-		constexpr ListFiles::List LIST{ "Exclude", "leaves no item alone", "" };
+		constexpr hxef::ListFiles::List LIST{ "Exclude", "leaves no item alone", "" };
 
 		// 1 line of a file into a_ids, said in NEC.log. a_mine holds what the
 		// file left alone so far, for its summary.
-		void Take(const ListFiles::Line& a_line, std::vector<RE::TESFormID>& a_ids, std::vector<RE::TESFormID>& a_mine)
+		void Take(const hxef::ListFiles::Line& a_line, std::vector<RE::TESFormID>& a_ids, std::vector<RE::TESFormID>& a_mine)
 		{
 			const auto& form = a_line.form;
-			const auto  id = form.formID;
-			const auto  name = RE::TESFullName::GetFullName(form);
+			const auto        id = form.formID;
+			const Trace::Form name{ &form };
 			if (!form.IsWeapon() && !form.Is(RE::ENUM_FORM_ID::kARMO)) {
-				REX::INFO("{:s} line {:d}: {:s} [{:08X}] is not a weapon or armor, so NEC skips it.", a_line.file, a_line.number, name, id);
+				REX::INFO("{:s} line {:d}: {:s} is not a weapon or armor, so NEC skips it.", a_line.file, a_line.number, name);
 				return;
 			}
 
@@ -37,10 +39,10 @@ namespace Excluded
 			// is measured again at every save load.
 			a_ids.push_back(id);
 			if (const auto* why = Condition::KindWhyNoCondition(static_cast<const RE::TESBoundObject&>(form))) {
-				REX::INFO("{:s} line {:d}: {:s} [{:08X}] takes no condition anyway, {:s}.", a_line.file, a_line.number, name, id, why);
+				REX::INFO("{:s} line {:d}: {:s} takes no condition anyway, {:s}.", a_line.file, a_line.number, name, why);
 			} else if (std::ranges::find(a_mine, id) == a_mine.end()) {
 				a_mine.push_back(id);
-				REX::DEBUG("{:s} line {:d}: {:s} [{:08X}] left alone.", a_line.file, a_line.number, name, id);
+				REX::DEBUG("{:s} line {:d}: {:s} left alone.", a_line.file, a_line.number, name);
 			}
 		}
 
@@ -49,7 +51,7 @@ namespace Excluded
 		// -------------------------------------------------------------------
 
 		// Sorted form IDs, read from other threads, and whether it holds any.
-		Snapshot<std::vector<RE::TESFormID>> g_list;
+		hxef::Snapshot<std::vector<RE::TESFormID>> g_list;
 		std::atomic<bool>                    g_any{ false };
 	}
 
@@ -57,7 +59,7 @@ namespace Excluded
 	{
 		std::vector<RE::TESFormID> ids;
 		std::vector<RE::TESFormID> mine;
-		ListFiles::Read(LIST, [&](const ListFiles::Line& a_line, ListFiles::Faults&) { Take(a_line, ids, mine); },
+		hxef::ListFiles::Read(LIST, [&](const hxef::ListFiles::Line& a_line, hxef::ListFiles::Faults&) { Take(a_line, ids, mine); },
 			[&](std::string_view a_file) {
 				REX::INFO("{:s}: NEC leaves {:d} {:s} alone.", a_file, mine.size(), mine.size() == 1 ? "item" : "items");
 				mine.clear();

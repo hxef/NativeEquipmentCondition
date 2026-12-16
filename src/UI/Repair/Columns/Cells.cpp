@@ -1,6 +1,6 @@
 #include "UI/Repair/Columns/Cells.h"
 
-#include "UI/Flash.h"
+#include "hxef/Flash.h"
 
 #include <algorithm>
 #include <cmath>
@@ -14,7 +14,7 @@ namespace Columns
 		// the row's own size.
 		[[nodiscard]] std::string Sized(const std::string& a_cell, int a_size)
 		{
-			const auto cell = Flash::HtmlEscaped(a_cell);
+			const auto cell = hxef::Flash::HtmlEscaped(a_cell);
 			return a_size == ROW_SIZE || cell.empty() ? cell : std::format(R"(<font size="{:d}">{:s}</font>)", a_size, cell);
 		}
 
@@ -32,7 +32,7 @@ namespace Columns
 	{
 		using Scaleform::GFx::Value;
 		a_movie.CreateObject(&field, "flash.text.TextField");
-		ready = field.IsDisplayObject() && Flash::Set(field, "embedFonts"sv, Value(true)) && Flash::Set(field, "autoSize"sv, Value("left"));
+		ready = field.IsDisplayObject() && hxef::Flash::Set(field, "embedFonts"sv, Value(true)) && hxef::Flash::Set(field, "autoSize"sv, Value("left"));
 	}
 
 	std::optional<double> Meter::Width(const std::string& a_html)
@@ -43,7 +43,7 @@ namespace Columns
 		const auto [at, fresh] = known.try_emplace(a_html, 0.0);
 		if (fresh && !a_html.empty()) {
 			const auto html = std::format(R"(<font face="{:s}" size="{:d}" letterSpacing="0" kerning="0">{:s}</font>)", ROW_FONT, ROW_SIZE, a_html);
-			at->second = Flash::Set(field, "htmlText"sv, Scaleform::GFx::Value(html.c_str())) ? Flash::Number(field, "textWidth"sv) : 0.0;
+			at->second = hxef::Flash::Set(field, "htmlText"sv, Scaleform::GFx::Value(html.c_str())) ? hxef::Flash::Number(field, "textWidth"sv) : 0.0;
 		}
 		if (!a_html.empty() && !(at->second > 0.0)) {
 			return std::nullopt;

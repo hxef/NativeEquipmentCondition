@@ -19,9 +19,6 @@ namespace SpawnCondition
 		// The slider's ends, -100 and 100.
 		constexpr std::int32_t MOST_SHIFT = 100;
 
-		// The Surprise loot 1 in slider's top, 1 item in 1000.
-		constexpr std::int32_t MOST_ODDS = 1000;
-
 		// The worst an item arrives at, see WORST_SPAWN.
 		float Worst()
 		{
@@ -42,12 +39,12 @@ namespace SpawnCondition
 
 	std::int32_t LootShift()
 	{
-		return std::clamp(Settings::iLootShift.GetValue(), -MOST_SHIFT, MOST_SHIFT);
+		return Settings::iLootShift.Held();
 	}
 
 	std::int32_t LootSurpriseOdds()
 	{
-		return std::clamp(Settings::iLootSurpriseOdds.GetValue(), 0, MOST_ODDS);
+		return Settings::iLootSurpriseOdds.Held();
 	}
 
 	Band OrdinaryBand(float a_centre, std::int32_t a_shift)

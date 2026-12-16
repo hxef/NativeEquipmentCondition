@@ -3,12 +3,12 @@
 #include "Condition/Condition.h"
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
-#include "UI/Flash.h"
 #include "UI/Inventory/Pipboy.h"
 #include "UI/Roles/Card.h"
 
+#include "hxef/Flash.h"
+
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <cstdint>
 #include <limits>
@@ -63,19 +63,19 @@ namespace ItemCard
 		// the Pip-Boy keeps.
 		std::optional<float> WearRateIn(const Value& a_entry, std::string_view a_mark)
 		{
-			const auto rate = Flash::Member(a_entry, a_mark);
-			return Flash::IsAnyNumber(rate) ? std::optional{ static_cast<float>(Flash::AsNumber(rate)) } : std::nullopt;
+			const auto rate = hxef::Flash::Member(a_entry, a_mark);
+			return hxef::Flash::IsAnyNumber(rate) ? std::optional{ static_cast<float>(hxef::Flash::AsNumber(rate)) } : std::nullopt;
 		}
 
 		// The kind a CND entry carries under PENALTY_KIND_MARK, which only a
 		// card outside the Pip-Boy keeps.
 		std::optional<Condition::Kind> KindIn(const Value& a_entry)
 		{
-			const auto kind = Flash::Member(a_entry, PENALTY_KIND_MARK);
-			if (!Flash::IsAnyNumber(kind)) {
+			const auto kind = hxef::Flash::Member(a_entry, PENALTY_KIND_MARK);
+			if (!hxef::Flash::IsAnyNumber(kind)) {
 				return std::nullopt;
 			}
-			const auto number = Flash::AsNumber(kind);
+			const auto number = hxef::Flash::AsNumber(kind);
 			if (number == static_cast<double>(Condition::Kind::kWeapon)) {
 				return Condition::Kind::kWeapon;
 			}
@@ -87,7 +87,7 @@ namespace ItemCard
 		// tenth is the one. Kept between 0 and 1000.
 		std::uint32_t TenthsIn(const Value& a_entry)
 		{
-			const auto value = Flash::Number(a_entry, "value"sv);
+			const auto value = hxef::Flash::Number(a_entry, "value"sv);
 			const auto full = static_cast<double>(Condition::FULL_TENTHS);
 			const auto tenths = value * static_cast<double>(Condition::TENTHS_PER_PERCENT);
 			return std::isfinite(value) ? static_cast<std::uint32_t>(std::lround(std::clamp(tenths, 0.0, full))) : 0;
@@ -110,7 +110,7 @@ namespace ItemCard
 					continue;
 				}
 				if (HasText(entry, CND_TEXT)) {
-					return Entry{ plainRows, TenthsIn(entry), Flash::Bool(entry, FRIDGE_MARK), WearRateIn(entry, WEAR_RATE_MARK),
+					return Entry{ plainRows, TenthsIn(entry), hxef::Flash::Bool(entry, FRIDGE_MARK), WearRateIn(entry, WEAR_RATE_MARK),
 						WearRateIn(entry, WEAR_RATE_COMPARED_MARK), KindIn(entry) };
 				}
 				plainRows++;
@@ -143,7 +143,7 @@ namespace ItemCard
 			Value field;
 			Value text;
 			a_movie.CreateObject(&field, "flash.text.TextField");
-			if (!Flash::Set(field, "text"sv, Value(CND_TEXT)) || !field.GetMember("text"sv, &text) || !text.IsString()) {
+			if (!hxef::Flash::Set(field, "text"sv, Value(CND_TEXT)) || !field.GetMember("text"sv, &text) || !text.IsString()) {
 				return {};
 			}
 			return text.GetString();
@@ -165,11 +165,11 @@ namespace ItemCard
 			auto&                  seen = g_seen[&a_place];
 			if (!seen.label) {
 				seen.label = PrintedLabel(a_movie);
-				TraceLog::Line("menu", "{:s} prints CND as \"{:s}\"", a_place.movie, *seen.label);
+				Trace::Line("menu", "{:s} prints CND as \"{:s}\"", a_place.movie, *seen.label);
 			}
 			const auto redrawn = seen.firstRow && *seen.firstRow != name;
 			if (redrawn) {
-				TraceLog::Line("menu", "{:s} card drawn again, first row {:s}", a_place.movie, name);
+				Trace::Line("menu", "{:s} card drawn again, first row {:s}", a_place.movie, name);
 			}
 			seen.firstRow = std::move(name);
 			return { *seen.label, redrawn };
@@ -191,8 +191,8 @@ namespace ItemCard
 
 			// y grows downwards, so a CND row already above the highest row
 			// means an earlier render event did this.
-			const auto rowY = Flash::Number(a_row.clip, "y"sv);
-			const auto lastY = Flash::Number(a_row.above.back(), "y"sv);
+			const auto rowY = hxef::Flash::Number(a_row.clip, "y"sv);
+			const auto lastY = hxef::Flash::Number(a_row.above.back(), "y"sv);
 			if (!std::isfinite(rowY) || !std::isfinite(lastY)) {
 				Roles::Noted(a_movie, "CND row's place"sv, "CND stays where the card draws it"sv);
 				return false;
@@ -204,17 +204,17 @@ namespace ItemCard
 			// Neighbouring rows overlap a little. Reading it from the rows
 			// keeps this in sync with the card's spacing.
 			const auto& next = a_row.above.front();
-			const auto  overlap = Flash::Number(next, "y"sv) + Flash::Number(next, "height"sv) - rowY;
-			const auto  step = Flash::Number(a_row.clip, "height"sv) - overlap;
+			const auto  overlap = hxef::Flash::Number(next, "y"sv) + hxef::Flash::Number(next, "height"sv) - rowY;
+			const auto  step = hxef::Flash::Number(a_row.clip, "height"sv) - overlap;
 			if (!std::isfinite(step)) {
 				Roles::Noted(a_movie, "CND row's place"sv, "CND stays where the card draws it"sv);
 				return false;
 			}
 
 			for (auto& clip : a_row.above) {
-				Flash::Set(clip, "y"sv, Value(Flash::Number(clip, "y"sv) + step));
+				hxef::Flash::Set(clip, "y"sv, Value(hxef::Flash::Number(clip, "y"sv) + step));
 			}
-			Flash::Set(a_row.clip, "y"sv, Value(lastY));
+			hxef::Flash::Set(a_row.clip, "y"sv, Value(lastY));
 			return true;
 		}
 
@@ -280,7 +280,7 @@ namespace ItemCard
 				}
 			}
 			if (Raise(a_movie, *row)) {
-				TraceLog::Line("card", "{:s}% row raised above {:d} rows", Condition::CardText(entry->tenths), row->above.size());
+				Trace::Line("card", "{:s}% row raised above {:d} rows", Condition::CardText(entry->tenths), row->above.size());
 			}
 			return look.label;
 		}
@@ -294,7 +294,7 @@ namespace ItemCard
 			const auto entry = a_label.empty() ? std::nullopt : ConditionEntry(a_card);
 			auto       row = entry ? Roles::Card::ConditionRow(a_movie, a_card, entry->index, a_label, entry->tenths, false, CONDITION_BAR_NAME) : std::nullopt;
 			if (row && Raise(a_movie, *row)) {
-				TraceLog::Line("menu", "{:s} compared card's {:s}% row raised above {:d} rows", MovieName(a_place.movie),
+				Trace::Line("menu", "{:s} compared card's {:s}% row raised above {:d} rows", MovieName(a_place.movie),
 					Condition::CardText(entry->tenths), row->above.size());
 			}
 		}
@@ -322,14 +322,14 @@ namespace ItemCard
 					for (auto& beside : besides) {
 						RaiseBeside(*a_params.movie, *place, beside, label);
 					}
-					if (TraceLog::IsOpen()) {
+					if (Trace::IsOpen()) {
 						TraceCard(place->movie, *card);
 					}
 				}
 			}
 		};
 
-		// One listener serves every menu, see Flash.h.
+		// One listener serves every menu, see hxef/Flash.h.
 		RenderListener g_renderListener;
 	}
 
@@ -345,28 +345,20 @@ namespace ItemCard
 		}
 		ForgetWearRate();
 
-		Value stage;
-		if (!a_movie.GetVariable(&stage, "_root.stage") || !stage.IsObject()) {
-			REX::WARN("{:s} has no stage to listen on, so its CND row stays under Damage.", place->movie);
-			return;
-		}
-
-		Value listener;
-		a_movie.CreateFunction(&listener, &g_renderListener, const_cast<void*>(static_cast<const void*>(place)));
-
 		// The card redraws from its own render listener at default priority.
 		// The lowest priority runs after it.
-		const std::array<Value, 4> args{
-			Value("render"),
-			listener,
-			Value(false),
-			Value(std::numeric_limits<std::int32_t>::min()),
-		};
-		if (!stage.Invoke("addEventListener", args)) {
+		switch (hxef::Flash::Listen(a_movie, g_renderListener, "render", nullptr, const_cast<void*>(static_cast<const void*>(place)),
+			std::numeric_limits<std::int32_t>::min())) {
+		case hxef::Flash::Heard::kNoStage:
+			REX::WARN("{:s} has no stage to listen on, so its CND row stays under Damage.", place->movie);
+			return;
+		case hxef::Flash::Heard::kRefused:
 			REX::WARN("{:s} refused the render listener, so its CND row stays under Damage.", place->movie);
 			return;
+		case hxef::Flash::Heard::kListening:
+			break;
 		}
 
-		TraceLog::Line("menu", "{:s} loaded, its CND row is kept above Damage", place->movie);
+		Trace::Line("menu", "{:s} loaded, its CND row is kept above Damage", place->movie);
 	}
 }

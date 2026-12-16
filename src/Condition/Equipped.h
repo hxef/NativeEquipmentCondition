@@ -2,7 +2,8 @@
 
 #include "Condition/Condition.h"
 #include "Condition/WearList/WearList.h"
-#include "Core/Plugin.h"
+
+#include "hxef/Plugin.h"
 
 #include <cstdint>
 #include <optional>

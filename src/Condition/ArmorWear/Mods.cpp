@@ -100,7 +100,7 @@ namespace ArmorWear
 		{
 			std::vector<const Mod*>        armor;
 			std::unordered_set<const Mod*> giving;
-			for (const auto* mod : g_dataHandler->GetFormArray<Mod>()) {
+			for (const auto* mod : hxef::g_dataHandler->GetFormArray<Mod>()) {
 				if (!mod || !ForArmor(*mod)) {
 					continue;
 				}
@@ -143,7 +143,7 @@ namespace ArmorWear
 			using TYPE = RE::BGSMod::Property::TYPE;
 			using OP = RE::BGSMod::Property::OP;
 			Added added;
-			for (const auto* mod : g_dataHandler->GetFormArray<Mod>()) {
+			for (const auto* mod : hxef::g_dataHandler->GetFormArray<Mod>()) {
 				if (!mod || !ForArmor(*mod)) {
 					continue;
 				}
@@ -187,7 +187,7 @@ namespace ArmorWear
 
 			// The armor mods in each slot.
 			std::unordered_map<std::uint16_t, std::vector<const Mod*>> bySlot;
-			for (const auto* mod : g_dataHandler->GetFormArray<Mod>()) {
+			for (const auto* mod : hxef::g_dataHandler->GetFormArray<Mod>()) {
 				if (mod && ForArmor(*mod) &&
 					RE::BGSKeyword::GetTypedKeywordByIndex(RE::KeywordType::kAttachPoint, mod->attachPoint.keywordIndex)) {
 					bySlot[mod->attachPoint.keywordIndex].push_back(mod);
@@ -253,7 +253,7 @@ namespace ArmorWear
 			// The pieces the player can carry that take part, and how many of
 			// them give nothing, so power armor, the skins and the pieces with
 			// no name that give nothing are not counted.
-			for (const auto* armor : g_dataHandler->GetFormArray<RE::TESObjectARMO>()) {
+			for (const auto* armor : hxef::g_dataHandler->GetFormArray<RE::TESObjectARMO>()) {
 				if (!armor || !armor->GetPlayable(nullptr) || WhyNoCondition(*armor)) {
 					continue;
 				}
@@ -283,7 +283,7 @@ namespace ArmorWear
 	void LoadMods()
 	{
 		UnloadMods();
-		if (!g_dataHandler) {
+		if (!hxef::g_dataHandler) {
 			return;
 		}
 
@@ -299,7 +299,7 @@ namespace ArmorWear
 
 	void MeasureModsAgain()
 	{
-		if (!g_dataHandler) {
+		if (!hxef::g_dataHandler) {
 			return;
 		}
 

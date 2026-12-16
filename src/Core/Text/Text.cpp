@@ -1,26 +1,26 @@
 #include "Core/Text/Text.h"
 
-#include "Core/Feature.h"
-#include "Core/Runtime.h"
+#include "Core/Reshaped.h"
 #include "Core/Text/Lines.h"
 
 #include <cstddef>
-#include <format>
 #include <initializer_list>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
+#include <vector>
 
 // The sentences shown outside a repair: the perk page, the corner of the
-// screen, and the section titles and version line of the MCM page. Text.h
-// says where the other functions are, and Translations.cpp picks the
-// player's language.
+// screen, and the section titles of the MCM page. Text.h says where the other
+// functions are.
 namespace Text
 {
 	namespace
 	{
 		// The section titles by their id on the page. NEC.ini's sections stay
-		// Features, Balance, HUD and Log, the ids of the settings.
+		// Features, Balance, HUD and Log, the ids of the settings. The Log
+		// title is Hxef Core's.
 		struct Section
 		{
 			std::string_view id;
@@ -42,9 +42,12 @@ namespace Text
 			{ "Food", FOOD_TITLE },
 			{ "Menus", MENUS_TITLE },
 			{ "PenaltyMark", PENALTY_MARK_TITLE },
-			{ "Presets", PRESETS_TITLE },
-			{ "Log", LOG_TITLE },
 		};
+
+		// The same titles as lines with no setting behind them, for Hxef Core.
+		constexpr auto PAGE_LINES = Reshaped<hxef::Text::PageLine>(SECTIONS, [](const Section& a_section) {
+			return hxef::Text::PageLine{ a_section.id, a_section.title };
+		});
 
 		// A crafting perk rank's discount sentence for 1 subject, alone and
 		// joined to the repair lock's line, see PerkRepairs.
@@ -58,37 +61,6 @@ namespace Text
 		constexpr DiscountKeys DISCOUNT_WEAPONS{ PERK_DISCOUNT_WEAPONS, PERK_DISCOUNT_WEAPONS_LOCK_FROM, PERK_DISCOUNT_WEAPONS_LOCK_ANY };
 		constexpr DiscountKeys DISCOUNT_ARMOR{ PERK_DISCOUNT_ARMOR, PERK_DISCOUNT_ARMOR_LOCK_FROM, PERK_DISCOUNT_ARMOR_LOCK_ANY };
 		constexpr DiscountKeys DISCOUNT_BOTH{ PERK_DISCOUNT_BOTH, PERK_DISCOUNT_BOTH_LOCK_FROM, PERK_DISCOUNT_BOTH_LOCK_ANY };
-
-		// The id of the first line of NEC's main page.
-		constexpr std::string_view VERSION = "version";
-
-		// A part's name, from PartsPlay.cpp, PartsLoot.cpp or PartsUi.cpp.
-		// Nothing for kNone and from kTrace on.
-		std::optional<Key> NameOf(Part a_part)
-		{
-			const auto index = static_cast<std::size_t>(a_part);
-			const auto play = PlayParts();
-			const auto loot = LootParts();
-			const auto ui = UiParts();
-			const auto firstPlay = static_cast<std::size_t>(Part::kPerks);
-			const auto firstLoot = static_cast<std::size_t>(Part::kSpawn);
-			const auto firstUi = static_cast<std::size_t>(Part::kCardCnd);
-			if (index >= firstPlay && index < firstPlay + play.size()) {
-				return play[index - firstPlay].name;
-			}
-			if (index >= firstLoot && index < firstLoot + loot.size()) {
-				return loot[index - firstLoot].name;
-			}
-			if (index >= firstUi && index < firstUi + ui.size()) {
-				return ui[index - firstUi].name;
-			}
-			return std::nullopt;
-		}
-	}
-
-	const char* PickFor(Key a_key, Out a_out)
-	{
-		return a_out == Out::kLog ? InEnglish(a_key) : Pick(a_key);
 	}
 
 	std::string PerkRepairs(std::uint32_t a_off, bool a_weapons, bool a_armor, const std::optional<std::string>& a_from)
@@ -116,55 +88,38 @@ namespace Text
 	{
 		return Pick(SPOILED_FOOD);
 	}
+}
 
-	std::string MenuLine(std::string_view a_id)
-	{
-		const auto help = a_id.ends_with(MENU_HELP);
-		const auto key = help ? a_id.substr(0, a_id.size() - MENU_HELP.size()) : a_id;
-		for (const auto rows : { MenuSwitches(), MenuWear(), MenuNumbers(), MenuHudLog(), MenuPresets() }) {
-			for (const auto& row : rows) {
-				if (row.setting->key != key) {
-					continue;
-				}
-				if (help) {
-					return Pick(row.help);
-				}
-				return row.name ? Pick(*row.name) : PartName(PartOf(*row.setting));
+std::span<const hxef::Text::EnglishLine> hxef::Text::PluginEnglish()
+{
+	return ::Text::ENGLISH;
+}
+
+// The 5 tables of the page's options joined, in the order MenuLine looks a
+// key up in.
+std::span<const hxef::Text::MenuRow> hxef::Text::MenuRows()
+{
+	static const auto rows = [] {
+		std::vector<MenuRow> joined;
+		for (const auto table : { ::Text::MenuSwitches(), ::Text::MenuWear(), ::Text::MenuNumbers(), ::Text::MenuHudLog(), ::Text::MenuButtons() }) {
+			for (const auto& row : table) {
+				joined.push_back(row);
 			}
 		}
-		for (const auto& section : SECTIONS) {
-			if (!help && section.id == a_id) {
-				return Pick(section.title);
-			}
-		}
-		if (a_id == VERSION) {
-			const auto nec = F4SE::GetPluginVersion();
-			return Say(NEC_VERSION, std::format("{:d}.{:d}.{:d}", nec.major(), nec.minor(), nec.patch()), Runtime::GameVersion());
-		}
-		return {};
-	}
+		return joined;
+	}();
+	return rows;
+}
 
-	std::string PartName(Part a_part)
-	{
-		const auto name = NameOf(a_part);
-		return name ? Pick(*name) : std::string{};
-	}
+std::span<const hxef::Text::PageLine> hxef::Text::PageLines()
+{
+	return ::Text::PAGE_LINES;
+}
 
-	std::string_view PartLogName(Part a_part)
-	{
-		const auto name = NameOf(a_part);
-		return name ? std::string_view{ InEnglish(*name) } : std::string_view{};
-	}
-
-	std::string SettingLogName(const Settings::Named& a_setting)
-	{
-		for (const auto rows : { MenuSwitches(), MenuWear(), MenuNumbers(), MenuHudLog() }) {
-			for (const auto& row : rows) {
-				if (row.setting == &a_setting) {
-					return std::string{ row.name ? std::string_view{ InEnglish(*row.name) } : PartLogName(PartOf(a_setting)) };
-				}
-			}
-		}
-		return std::string{ a_setting.key };
-	}
+// Worn item prices off changes what a trader's repair is priced from, which
+// Trader repairs and Trader repair price say in a sentence of their own.
+std::span<const hxef::Text::SideLine> hxef::Text::SideLines()
+{
+	static constexpr SideLine LINES[]{ { Piece::kPrices, ::Text::TRADER_OWN_PRICE } };
+	return LINES;
 }

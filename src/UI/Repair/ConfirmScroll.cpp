@@ -1,11 +1,14 @@
 #include "UI/Repair/ConfirmScroll.h"
 
-#include "Core/CallPatch/CallPatch.h"
+#include "Core/Parts.h"
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
-#include "UI/Flash.h"
 #include "UI/Repair/Workbench/Workbench.h"
 #include "UI/Roles/Boxes.h"
+
+#include "hxef/Flash.h"
+#include "hxef/Patch/Patch.h"
+#include "hxef/Vanilla.h"
 
 #include <algorithm>
 #include <array>
@@ -34,12 +37,12 @@ namespace ConfirmScroll
 		REL::Relocation<bool (*)(RE::BSInputEventUser*, const RE::InputEvent*)>              _ShouldHandleEvent;
 		REL::Relocation<void (*)(RE::BSInputEventUser*, const RE::ButtonEvent*)>             _OnButtonEvent;
 
-		// Whether each place that scrolls runs, see CallPatch::PatchSlot. The
+		// Whether each place that scrolls runs, see hxef::Patch::PatchSlot. The
 		// input and keys hooks ask the messages place too, so while it waits
 		// for the box's next open the box scrolls only as in vanilla.
-		CallPatch::LinkBase g_messagesLink;
-		CallPatch::LinkBase g_handlesLink;
-		CallPatch::LinkBase g_keysLink;
+		hxef::Patch::LinkBase g_messagesLink;
+		hxef::Patch::LinkBase g_handlesLink;
+		hxef::Patch::LinkBase g_keysLink;
 
 		// The numbers the movie calls the box's own 2 buttons by, from
 		// ExamineConfirmMenu::MapCodeObjectFunctions.
@@ -52,16 +55,6 @@ namespace ConfirmScroll
 		constexpr auto DOWN = "Down"sv;
 		constexpr auto FORWARD = "Forward"sv;
 		constexpr auto BACK = "Back"sv;
-
-		// The pace a held key repeats at in the vanilla lists, Fallout 4's
-		// fKeyboardRepeatDelay and fKeyboardRepeatRate, read each time a key is
-		// held, or 0.3 and 0.05 seconds where a setting is missing.
-		[[nodiscard]] float Pace(std::string_view a_name, float a_missing)
-		{
-			auto* const       settings = RE::INISettingCollection::GetSingleton();
-			const auto* const setting = settings ? settings->GetSetting(a_name) : nullptr;
-			return setting ? setting->GetFloat() : a_missing;
-		}
 
 		// The panel's own spacing, from ConfirmPanel.as: 5 under every entry
 		// and 20 between the list and the buttons.
@@ -131,8 +124,11 @@ namespace ConfirmScroll
 				return true;
 			}
 
-			const auto next = g_lastRepeat == 0.0F ? Pace("fKeyboardRepeatDelay:Controls"sv, 0.3F) :
-			                                         g_lastRepeat + Pace("fKeyboardRepeatRate:Controls"sv, 0.05F);
+			// The pace a held key repeats at in the vanilla lists, read each
+			// time a key is held, or 0.3 and 0.05 seconds where vanilla has no
+			// such setting.
+			const auto next = g_lastRepeat == 0.0F ? hxef::Vanilla::IniFloat("fKeyboardRepeatDelay:Controls"sv).value_or(0.3F) :
+			                                         g_lastRepeat + hxef::Vanilla::IniFloat("fKeyboardRepeatRate:Controls"sv).value_or(0.05F);
 			if (a_event.QHeldDownSecs() < next) {
 				return false;
 			}
@@ -201,17 +197,17 @@ namespace ConfirmScroll
 			auto&      buttons = parts->buttons;
 			auto&      arrow = parts->arrow;
 			const auto end = parts->listEnd + ENTRY_GAP;
-			const auto cut = Flash::Number(buttons, "y"sv) - BUTTON_GAP;
+			const auto cut = hxef::Flash::Number(buttons, "y"sv) - BUTTON_GAP;
 
 			// Where the box sits on the stage, and the part of the stage the
 			// screen shows.
-			const auto bounds = Flash::StageBounds(background);
+			const auto bounds = hxef::Flash::StageBounds(background);
 			if (!bounds) {
-				TraceLog::Line("menu", "Confirmation box left at its size, its place on the screen was not found");
+				Trace::Line("menu", "Confirmation box left at its size, its place on the screen was not found");
 				return;
 			}
-			const auto top = Flash::Number(*bounds, "y"sv);
-			const auto height = Flash::Number(*bounds, "height"sv);
+			const auto top = hxef::Flash::Number(*bounds, "y"sv);
+			const auto height = hxef::Flash::Number(*bounds, "height"sv);
 			const auto shown = a_menu.uiMovie->GetVisibleFrameRect();
 
 			// The bottom stops above the bench's button bar, or short of the
@@ -226,21 +222,21 @@ namespace ConfirmScroll
 			const auto room = 2.0 * std::min(top - (shown.y1 + SCREEN_MARGIN), bottom - (top + height));
 			const auto grow = std::min(end - cut, room);
 			if (grow <= 0.0) {
-				TraceLog::Line("menu", "Confirmation box left at its size, no room for more of its list with {:s}", limit);
+				Trace::Line("menu", "Confirmation box left at its size, no room for more of its list with {:s}", limit);
 				return;
 			}
 
-			background.SetMember("height"sv, Value(Flash::Number(background, "height"sv) + grow));
-			buttons.SetMember("y"sv, Value(Flash::Number(buttons, "y"sv) + grow));
-			arrow.SetMember("y"sv, Value(Flash::Number(arrow, "y"sv) + grow));
-			panel.SetMember("y"sv, Value(Flash::Number(panel, "y"sv) - (grow / 2.0)));
+			background.SetMember("height"sv, Value(hxef::Flash::Number(background, "height"sv) + grow));
+			buttons.SetMember("y"sv, Value(hxef::Flash::Number(buttons, "y"sv) + grow));
+			arrow.SetMember("y"sv, Value(hxef::Flash::Number(arrow, "y"sv) + grow));
+			panel.SetMember("y"sv, Value(hxef::Flash::Number(panel, "y"sv) - (grow / 2.0)));
 
 			// Build hid the rows past the old bottom, and only a scroll clips
 			// them again. A step down and back up shows the rows that now fit.
 			Step(panel, DIRECTION_VAL::kDown);
 			Step(panel, DIRECTION_VAL::kUp);
 
-			TraceLog::Line("menu", "Confirmation box grown by {:.1f} to {:.1f} high, {:s}, {:s}", grow, height + grow,
+			Trace::Line("menu", "Confirmation box grown by {:.1f} to {:.1f} high, {:s}, {:s}", grow, height + grow,
 				grow < end - cut ? "as far as there is room" : "enough for its whole list", limit);
 		}
 
@@ -252,8 +248,8 @@ namespace ConfirmScroll
 		void CallHk(RE::ExamineConfirmMenu* a_menu, const Params& a_params)
 		{
 			const auto pressed = reinterpret_cast<std::uintptr_t>(a_params.userData);
-			if (TraceLog::IsOpen() && (pressed == ACCEPT_PRESS || pressed == CANCEL_PRESS)) {
-				TraceLog::Line("menu", "Confirmation box {:X} had its own {:s} button clicked", Id(a_menu),
+			if (Trace::IsOpen() && (pressed == ACCEPT_PRESS || pressed == CANCEL_PRESS)) {
+				Trace::Line("menu", "Confirmation box {:X} had its own {:s} button clicked", Id(a_menu),
 					pressed == ACCEPT_PRESS ? "accept" : "cancel");
 			}
 			_Call(a_menu, a_params);
@@ -277,8 +273,8 @@ namespace ConfirmScroll
 				if (runs) {
 					Workbench::FitRepairTitle(*a_menu);
 				}
-				if (TraceLog::IsOpen()) {
-					TraceLog::Line("menu", "Confirmation box {:X} opens, asking \"{:s}\"", Id(a_menu), Roles::Boxes::Question(*a_menu));
+				if (Trace::IsOpen()) {
+					Trace::Line("menu", "Confirmation box {:X} opens, asking \"{:s}\"", Id(a_menu), Roles::Boxes::Question(*a_menu));
 				}
 				if (Settings::bConfirmScroll.GetValue() && runs) {
 					Grow(*a_menu);
@@ -286,7 +282,7 @@ namespace ConfirmScroll
 				break;
 			case RE::UI_MESSAGE_TYPE::kHide:
 			case RE::UI_MESSAGE_TYPE::kForceHide:
-				TraceLog::Line("menu", "Confirmation box {:X} closes", Id(a_menu));
+				Trace::Line("menu", "Confirmation box {:X} closes", Id(a_menu));
 				break;
 			default:
 				break;
@@ -311,8 +307,8 @@ namespace ConfirmScroll
 			const auto way = Settings::bConfirmScroll.GetValue() && g_keysLink.Live() && g_messagesLink.Live() ? Way(*a_event) : DIRECTION_VAL::kNone;
 			if (way == DIRECTION_VAL::kNone) {
 				// Said on a release, before the vanilla answer closes the box.
-				if (a_event->QReleased() && TraceLog::IsOpen()) {
-					TraceLog::Line("menu", "Confirmation box {:X} heard {:s} let go on the {:s}",
+				if (a_event->QReleased() && Trace::IsOpen()) {
+					Trace::Line("menu", "Confirmation box {:X} heard {:s} let go on the {:s}",
 						Id(menu), a_event->QUserEvent().c_str(), Named(*a_event));
 				}
 				_OnButtonEvent(a_this, a_event);
@@ -326,8 +322,8 @@ namespace ConfirmScroll
 			// confirmObj from the moment the box opens.
 			auto&      panel = menu->confirmObj;
 			const auto sent = panel.IsObject() && Step(panel, way);
-			if (TraceLog::IsOpen()) {
-				TraceLog::Line("menu", "Confirmation box {:X} told to scroll {:s} by the {:s}{:s}",
+			if (Trace::IsOpen()) {
+				Trace::Line("menu", "Confirmation box {:X} told to scroll {:s} by the {:s}{:s}",
 					Id(menu), way == DIRECTION_VAL::kUp ? "up" : "down", Named(*a_event),
 					sent ? "" : ", but its panel has no onLeftThumbstickInput");
 			}
@@ -339,10 +335,10 @@ namespace ConfirmScroll
 		const auto& menu = RE::ExamineConfirmMenu::VTABLE[0];
 		const auto& input = RE::ExamineConfirmMenu::VTABLE[1];
 
-		const auto messages = CallPatch::PatchSlot(menu, { 0x03, 0x03 }, ProcessMessageHk, "confirm box messages", Part::kNone, true, &g_messagesLink);
-		const auto handles = CallPatch::PatchSlot(input, { 0x01, 0x01 }, ShouldHandleEventHk, "confirm box input", Part::kNone, true, &g_handlesLink);
-		const auto keys = CallPatch::PatchSlot(input, { 0x08, 0x08 }, OnButtonEventHk, "confirm box keys", Part::kNone, true, &g_keysLink);
-		_Call = CallPatch::PatchSlot(menu, { 0x01, 0x01 }, CallHk, "confirm box clicks", Part::kTrace).value_or(0);
+		const auto messages = hxef::Patch::PatchSlot(menu, { 0x03, 0x03 }, ProcessMessageHk, "confirm box messages", NO_PART, true, &g_messagesLink);
+		const auto handles = hxef::Patch::PatchSlot(input, { 0x01, 0x01 }, ShouldHandleEventHk, "confirm box input", NO_PART, true, &g_handlesLink);
+		const auto keys = hxef::Patch::PatchSlot(input, { 0x08, 0x08 }, OnButtonEventHk, "confirm box keys", NO_PART, true, &g_keysLink);
+		_Call = hxef::Patch::PatchSlot(menu, { 0x01, 0x01 }, CallHk, "confirm box clicks", Part::kTrace).value_or(0);
 		if (!messages || !handles || !keys) {
 			return;
 		}

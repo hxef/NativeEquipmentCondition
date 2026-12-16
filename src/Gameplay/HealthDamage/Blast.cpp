@@ -2,10 +2,11 @@
 
 #include "Condition/Condition.h"
 #include "Condition/Equipped.h"
-#include "Core/CallPatch/CallPatch.h"
 #include "Core/TraceLog/TraceLog.h"
 #include "Gameplay/HealthDamage/Curve.h"
 #include "Gameplay/HealthDamage/Trace.h"
+
+#include "hxef/Patch/Patch.h"
 
 #include <array>
 #include <atomic>
@@ -21,9 +22,9 @@ namespace HealthDamage
 		// Where the engine works damage out
 		// -------------------------------------------------------------------
 
-		using CallPatch::AE;
-		using CallPatch::CallSite;
-		using CallPatch::OG;
+		using hxef::Patch::AE;
+		using hxef::Patch::CallSite;
+		using hxef::Patch::OG;
 
 		// The 3 places the engine asks a live explosion how much damage it
 		// does, through Explosion::GetDamage. A weapon that fires something
@@ -55,7 +56,7 @@ namespace HealthDamage
 		// Explosion::GetDamage: the explosion in, what it is worth out.
 		using BlastDamage_t = float (*)(RE::Explosion*);
 
-		std::array<CallPatch::Link<BlastDamage_t>, NUM_BLAST_SITES> g_blastLinks;
+		std::array<hxef::Patch::Link<BlastDamage_t>, NUM_BLAST_SITES> g_blastLinks;
 
 		// Who set a blast off, how worn the weapon it came out of is, and the
 		// floor that copy keeps.
@@ -116,14 +117,14 @@ namespace HealthDamage
 			if (blast.actor.get() == RE::PlayerCharacter::GetSingleton()) {
 				static std::atomic<std::uint64_t> lastPlayer{ 0 };
 				if (!Repeats(lastPlayer, { health, base, mult })) {
-					TraceLog::Line("blast", "{:s}  health {:.6f}  {:.2f} x {:.4f} = {:.2f}{:s}",
+					Trace::Line("blast", "{:s}  health {:.6f}  {:.2f} x {:.4f} = {:.2f}{:s}",
 						BLAST_SITES[I].what, health, base, mult, base * mult, FloorTail{ blast.floor });
 				}
 			} else if (mult != 1.0F) {
 				static std::atomic<std::uint64_t> lastNpc{ 0 };
 				if (!Repeats(lastNpc, { health, base, mult }, NpcScope(*blast.actor))) {
-					TraceLog::Npc::Line("blast", "{:s}  {:s}  health {:.6f}  {:.2f} x {:.4f} = {:.2f}{:s}",
-						BLAST_SITES[I].what, TraceLog::Who{ blast.actor.get() }, health, base, mult, base * mult,
+					Trace::Npc::Line("blast", "{:s}  {:s}  health {:.6f}  {:.2f} x {:.4f} = {:.2f}{:s}",
+						BLAST_SITES[I].what, Trace::Who{ blast.actor.get() }, health, base, mult, base * mult,
 						FloorTail{ blast.floor });
 				}
 			}
@@ -141,9 +142,9 @@ namespace HealthDamage
 		thread_local const RE::Explosion* t_blast = nullptr;
 
 		// The blast targets and blast effect hooks.
-		CallPatch::Held                              g_blastEffect;
-		CallPatch::Link<void(RE::Explosion*)>        g_blastTargetsLink;
-		CallPatch::Link<bool(RE::MagicCaster*, float, std::uint32_t*, RE::TESBoundObject*, bool, bool)> g_blastEffectLink;
+		hxef::Patch::Held                              g_blastEffect;
+		hxef::Patch::Link<void(RE::Explosion*)>        g_blastTargetsLink;
+		hxef::Patch::Link<bool(RE::MagicCaster*, float, std::uint32_t*, RE::TESBoundObject*, bool, bool)> g_blastEffectLink;
 
 		// Marks the blast for BlastEffectHk while it damages its targets. The
 		// cast names no weapon and no blast, so the mark is the only way to
@@ -182,14 +183,14 @@ namespace HealthDamage
 			if (blast.actor.get() == RE::PlayerCharacter::GetSingleton()) {
 				static std::atomic<std::uint64_t> lastPlayer{ 0 };
 				if (!Repeats(lastPlayer, { blast.health, mult }, effect->formID)) {
-					TraceLog::Line("blast", "effect {:s} [{:08X}]  health {:.6f}  x {:.4f}{:s}",
-						RE::TESFullName::GetFullName(*effect), effect->formID, blast.health, mult, FloorTail{ blast.floor });
+					Trace::Line("blast", "effect {:s}  health {:.6f}  x {:.4f}{:s}",
+						Trace::Form{ effect }, blast.health, mult, FloorTail{ blast.floor });
 				}
 			} else if (mult != 1.0F) {
 				static std::atomic<std::uint64_t> lastNpc{ 0 };
 				if (!Repeats(lastNpc, { blast.health, mult }, NpcScope(*blast.actor))) {
-					TraceLog::Npc::Line("blast", "effect  {:s}  {:s} [{:08X}]  health {:.6f}  x {:.4f}{:s}",
-						TraceLog::Who{ blast.actor.get() }, RE::TESFullName::GetFullName(*effect), effect->formID,
+					Trace::Npc::Line("blast", "effect  {:s}  {:s}  health {:.6f}  x {:.4f}{:s}",
+						Trace::Who{ blast.actor.get() }, Trace::Form{ effect },
 						blast.health, mult, FloorTail{ blast.floor });
 				}
 			}
@@ -200,15 +201,15 @@ namespace HealthDamage
 
 	void InstallBlast()
 	{
-		const auto blastHooks = CallPatch::PerSite<NUM_BLAST_SITES>([]<std::size_t I>() { return &BlastDamageHk<I>; });
-		CallPatch::PatchAll(BLAST_SITES, RE::ID::Explosion::GetDamage, blastHooks, g_blastLinks,
+		const auto blastHooks = hxef::Patch::PerSite<NUM_BLAST_SITES>([]<std::size_t I>() { return &BlastDamageHk<I>; });
+		hxef::Patch::PatchAll(BLAST_SITES, RE::ID::Explosion::GetDamage, blastHooks, g_blastLinks,
 			"An explosion is worth what the weapon that set it off is worth");
 
 		const auto& cast = RE::ID::MagicCaster::Cast;
 
 		// The first only marks the blast and the second reads the mark, so the
 		// second is not installed alone.
-		g_blastEffect = CallPatch::PatchTogether({
+		g_blastEffect = hxef::Patch::PatchTogether({
 			{ BLAST_TARGETS_SITE, RE::ID::Explosion::ProcessTargets, reinterpret_cast<std::uintptr_t>(&BlastTargetsHk), &g_blastTargetsLink },
 			{ BLAST_EFFECT_SITE, cast, reinterpret_cast<std::uintptr_t>(&BlastEffectHk), &g_blastEffectLink },
 		});

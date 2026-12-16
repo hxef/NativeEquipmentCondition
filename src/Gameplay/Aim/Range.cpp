@@ -3,9 +3,10 @@
 #include "Condition/Condition.h"
 #include "Condition/Equipped.h"
 #include "Condition/Excluded.h"
-#include "Core/CallPatch/CallPatch.h"
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
+
+#include "hxef/Patch/Patch.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -20,21 +21,19 @@ namespace Aim
 		// ranges by their answer. HitData::Populate works the falloff out for
 		// every blow that is not melee, and Projectile::GetRangeMult for every
 		// round that hits.
-		constexpr CallPatch::CallSite RANGE_SITE{ CallPatch::AE{ RE::ID::CombatFormulas::CalcRangeDamageMult.ae(), 0x71 }, CallPatch::OG{ RE::ID::CombatFormulas::CalcRangeDamageMult.og(), 0x70 }, "range falloff" };
+		constexpr hxef::Patch::CallSite RANGE_SITE{ hxef::Patch::AE{ RE::ID::CombatFormulas::CalcRangeDamageMult.ae(), 0x71 }, hxef::Patch::OG{ RE::ID::CombatFormulas::CalcRangeDamageMult.og(), 0x70 }, "range falloff" };
 
 		// HandleEntryPoint takes as many arguments as its entry point needs,
 		// here the shooter, the gun and the multiplier the perks change.
 		using Perks_t = void (*)(RE::BGSEntryPoint::ENTRY_POINT, RE::Actor*, const RE::BGSObjectInstanceT<RE::TESObjectWEAP>*, float*);
 
-		CallPatch::Link<Perks_t> g_rangeLink;
+		hxef::Patch::Link<Perks_t> g_rangeLink;
 
-		// fRangeFloor, kept between 0 and 1. A value that is not a number
-		// counts as 0. At 0 a broken gun hits at its out of range share at any
-		// distance.
+		// fRangeFloor as it counts, 0 to 1. At 0 a broken gun hits at its out
+		// of range share at any distance.
 		float Floor()
 		{
-			const auto floor = Settings::fRangeFloor.GetValue();
-			return floor >= 0.0F ? std::min(floor, 1.0F) : 0.0F;
+			return Settings::fRangeFloor.Held();
 		}
 
 		float Share(float a_health)
@@ -72,18 +71,18 @@ namespace Aim
 			const auto perks = *a_mult;
 			*a_mult = perks * share;
 
-			if (!TraceLog::IsOpen()) {
+			if (!Trace::IsOpen()) {
 				return;
 			}
 			const auto* data = static_cast<const RE::TESObjectWEAP::InstanceData*>(a_weapon->instanceData.get());
 			const auto& stats = data ? *data : weapon.weaponData;
 			if (a_shooter == RE::PlayerCharacter::GetSingleton()) {
-				TraceLog::Line("range", "{:s}  health {:.6f}  share {:.4f}  falloff from {:.0f} to {:.0f}, new {:.0f} to {:.0f}",
-					TraceLog::Who{ &weapon }, health, share, stats.minRange * *a_mult, stats.maxRange * *a_mult, stats.minRange * perks,
+				Trace::Line("range", "{:s}  health {:.6f}  share {:.4f}  falloff from {:.0f} to {:.0f}, new {:.0f} to {:.0f}",
+					Trace::Who{ &weapon }, health, share, stats.minRange * *a_mult, stats.maxRange * *a_mult, stats.minRange * perks,
 					stats.maxRange * perks);
 			} else {
-				TraceLog::Npc::Line("range", "{:s} with {:s}  health {:.6f}  share {:.4f}  falloff from {:.0f} to {:.0f}, new {:.0f} to {:.0f}",
-					TraceLog::Who{ a_shooter }, TraceLog::Who{ &weapon }, health, share, stats.minRange * *a_mult, stats.maxRange * *a_mult,
+				Trace::Npc::Line("range", "{:s} with {:s}  health {:.6f}  share {:.4f}  falloff from {:.0f} to {:.0f}, new {:.0f} to {:.0f}",
+					Trace::Who{ a_shooter }, Trace::Who{ &weapon }, health, share, stats.minRange * *a_mult, stats.maxRange * *a_mult,
 					stats.minRange * perks, stats.maxRange * perks);
 			}
 		}
@@ -91,7 +90,7 @@ namespace Aim
 
 	void InstallRange()
 	{
-		if (!CallPatch::PatchCall(RANGE_SITE, RE::ID::BGSEntryPoint::HandleEntryPoint,
+		if (!hxef::Patch::PatchCall(RANGE_SITE, RE::ID::BGSEntryPoint::HandleEntryPoint,
 				reinterpret_cast<std::uintptr_t>(&RangePerksHk), g_rangeLink)) {
 			REX::WARN("A worn gun will keep the range of a new one.");
 			return;

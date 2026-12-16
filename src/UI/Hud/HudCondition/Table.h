@@ -1,9 +1,9 @@
 #pragma once
 
-#include "Core/Plugin.h"
-
-#include "UI/Flash.h"
 #include "UI/Hud/HudParts/Readout.h"
+
+#include "hxef/Flash.h"
+#include "hxef/Plugin.h"
 
 #include <cstdint>
 #include <optional>
@@ -57,7 +57,7 @@ namespace HudCondition
 	struct OneLine
 	{
 		HudParts::Readout::LabelPlace place;
-		Flash::Point                  corner;
+		hxef::Flash::Point            corner;
 		double                        scale = 1.0;
 	};
 
@@ -75,14 +75,14 @@ namespace HudCondition
 		OneLine                       away;
 		OneLine                       atLine;
 		double                        rise = 0.0;
-		Flash::Point                  number;
+		hxef::Flash::Point            number;
 
 		// What it was laid out for, worded false while bHudBarShowsWord is
 		// off and the 1 line is the number alone.
-		Rows        rows;
-		Flash::Box  word;
-		std::string widest;
-		bool        worded = true;
+		Rows             rows;
+		hxef::Flash::Box word;
+		std::string      widest;
+		bool             worded = true;
 	};
 
 	// The table for a_word, the word's place as Spot.h's Label measured it,

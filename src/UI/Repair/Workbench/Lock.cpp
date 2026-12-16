@@ -10,6 +10,8 @@
 #include "UI/Repair/Workbench/Spares.h"
 #include "UI/Repair/Workbench/Supplies.h"
 
+#include "hxef/Hud.h"
+
 #include <algorithm>
 
 namespace Workbench
@@ -20,8 +22,7 @@ namespace Workbench
 		// every rank of the perk short.
 		std::uint32_t PerkLock()
 		{
-			constexpr auto full = static_cast<std::int32_t>(Repair::FULL);
-			return static_cast<std::uint32_t>(std::clamp(Settings::iPerkLock.GetValue(), 0, full));
+			return static_cast<std::uint32_t>(Settings::iPerkLock.Held());
 		}
 
 		// The condition a repair that takes components can start from with
@@ -139,15 +140,15 @@ namespace Workbench
 	{
 		if (const auto mode = LockNow(); mode != LockMode::kOff) {
 			const auto& standing = a_priced.standing;
-			TraceLog::Line("menu", "Workbench reads {:s} as asking {:s} {:d} by {:s}, the player {:d} of {:d} ranks in",
+			Trace::Line("menu", "Workbench reads {:s} as asking {:s} {:d} by {:s}, the player {:d} of {:d} ranks in",
 				a_selection.Name(), standing.Name(), LockAsks(a_priced, mode), LockWord(mode), standing.rank, standing.ranks);
 		}
 		if (const auto held = HeldBack(a_selection, a_priced)) {
-			TraceLog::Line("menu", "Workbench holds back {:s} at {:s}%, which repairs from {:d}% with {:d} ranks short, {:s} {:d} would repair it now",
+			Trace::Line("menu", "Workbench holds back {:s} at {:s}%, which repairs from {:d}% with {:d} ranks short, {:s} {:d} would repair it now",
 				a_selection.Name(), Condition::CardText(a_selection.tenths), held->from, held->lacking, a_priced.standing.Name(), held->need);
 			const bool sparesFree = !Settings::bLockSpares.GetValue();
 			if (sparesFree && CarriesSpare(a_selection)) {
-				TraceLog::Line("menu", "Workbench opened the spares of {:s}, the repair lock holds it back", a_selection.Name());
+				Trace::Line("menu", "Workbench opened the spares of {:s}, the repair lock holds it back", a_selection.Name());
 				AskWhichSpare(*a_selection.object, a_selection.extra, a_priced);
 				return true;
 			}
@@ -156,9 +157,9 @@ namespace Workbench
 			// iUnscrappableSpares 2.
 			const auto said = Text::RepairLocked(a_priced.standing.Name(), held->need, Condition::CardText(a_selection.tenths),
 				sparesFree && SpareCanExist(a_selection), Settings::bVendorRepair.GetValue());
-			RE::SendHUDMessage::ShowHUDMessage(said.c_str(), nullptr, true, true);
+			hxef::Hud::Line(said);
 			RE::UIUtils::PlayMenuSound(RepairPrompt::REFUSED_SOUND);
-			TraceLog::Line("menu", "Workbench said the repair lock holds {:s} back, {:s}", a_selection.Name(),
+			Trace::Line("menu", "Workbench said the repair lock holds {:s} back, {:s}", a_selection.Name(),
 				Settings::bSpareRepair.GetValue() && !sparesFree ? "spares too, since bLockSpares is on" : "with no spare");
 			return true;
 		}

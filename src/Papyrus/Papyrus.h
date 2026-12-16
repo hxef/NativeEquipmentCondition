@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 // The script NEC that other mods call, as NEC.GetCondition(akItem). Its
 // functions are global natives bound here to the engine's script VM, and

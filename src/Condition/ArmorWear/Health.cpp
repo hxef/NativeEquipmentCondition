@@ -74,8 +74,8 @@ namespace ArmorWear
 	void MeasureHealth()
 	{
 		std::vector<std::int32_t> healths;
-		if (g_dataHandler) {
-			for (const auto* armor : g_dataHandler->GetFormArray<RE::TESObjectARMO>()) {
+		if (hxef::g_dataHandler) {
+			for (const auto* armor : hxef::g_dataHandler->GetFormArray<RE::TESObjectARMO>()) {
 				const auto health = armor ? static_cast<std::int32_t>(armor->armorData.health) : 0;
 				if (health > 0) {
 					healths.push_back(health);

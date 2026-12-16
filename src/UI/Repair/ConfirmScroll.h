@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 // The list in the box a workbench puts up to confirm a build, a scrap or a
 // repair. The box lists every component the job takes, and its panel stops the

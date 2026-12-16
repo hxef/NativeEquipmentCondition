@@ -1,13 +1,13 @@
 #include "UI/Repair/Workbench/Display.h"
 
 #include "Core/TraceLog/TraceLog.h"
-#include "UI/Flash.h"
 #include "UI/Repair/Workbench/Bench.h"
 #include "UI/Repair/Workbench/Inspect.h"
 #include "UI/Repair/Workbench/Label.h"
 
+#include "hxef/Flash.h"
+
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <cstdint>
 #include <limits>
@@ -45,7 +45,7 @@ namespace Workbench
 		// as it scrolls, so this is asked every time.
 		[[nodiscard]] std::uint32_t RowOf(const Value& a_clip)
 		{
-			const auto row = Flash::Number(a_clip, "itemIndex"sv, -1.0);
+			const auto row = hxef::Flash::Number(a_clip, "itemIndex"sv, -1.0);
 			return row >= 0.0 && row < NO_ROW ? static_cast<std::uint32_t>(row) : NO_ROW;
 		}
 
@@ -54,7 +54,7 @@ namespace Workbench
 		// plugin's.
 		[[nodiscard]] bool Faded(const Value& a_row)
 		{
-			return !Flash::Bool(a_row, "enabled"sv) && !Flash::Bool(a_row, "hasRequired"sv);
+			return !hxef::Flash::Bool(a_row, "enabled"sv) && !hxef::Flash::Bool(a_row, "hasRequired"sv);
 		}
 
 		// Called by the bench every frame. The rows are walked, not watched,
@@ -102,15 +102,15 @@ namespace Workbench
 						continue;
 					}
 
-					if (std::abs(Flash::Number(name, "alpha"sv, 1.0) - FADED) > 0.01) {
+					if (std::abs(hxef::Flash::Number(name, "alpha"sv, 1.0) - FADED) > 0.01) {
 						name.SetMember("alpha"sv, Value(FADED));
 
 						// Said once per bench, and only when something was
 						// written.
 						if (!said) {
 							said = true;
-							TraceLog::Line("menu", "Workbench faded an equipped row, {:s}",
-								Flash::String(name, "text"sv));
+							Trace::Line("menu", "Workbench faded an equipped row, {:s}",
+								hxef::Flash::String(name, "text"sv));
 						}
 					}
 				}
@@ -163,9 +163,9 @@ namespace Workbench
 
 		a_list.SetMember("entryList"sv, rows);
 		a_list.Invoke("RefreshList");
-		Flash::Call(a_menu->menuObj, "UpdateButtons");
+		hxef::Flash::Call(a_menu->menuObj, "UpdateButtons");
 
-		TraceLog::Line("menu", "Workbench greyed out {:d} {:s} rows", count, a_what);
+		Trace::Line("menu", "Workbench greyed out {:d} {:s} rows", count, a_what);
 	}
 
 	void Clear(RE::ExamineMenu* a_menu, Value& a_list)
@@ -178,7 +178,7 @@ namespace Workbench
 		a_menu->uiMovie->CreateArray(&empty);
 		a_list.SetMember("entryList"sv, empty);
 		a_list.Invoke("RefreshList");
-		Flash::Call(a_menu->menuObj, "UpdateButtons");
+		hxef::Flash::Call(a_menu->menuObj, "UpdateButtons");
 	}
 
 	void MarkWorn(RE::ExamineMenu* a_menu)
@@ -197,7 +197,7 @@ namespace Workbench
 		Value      filterer;
 		Value      shown;
 		const bool lists = BenchRepairs() && kind && a_menu->itemList.GetMember("filterer"sv, &filterer) && filterer.IsObject() &&
-		                   filterer.GetMember("itemFilter"sv, &shown) && Flash::AsNumber(shown) != 0.0;
+		                   filterer.GetMember("itemFilter"sv, &shown) && hxef::Flash::AsNumber(shown) != 0.0;
 
 		const auto&   carried = a_menu->invInterface.stackedEntries;
 		const auto    count = std::min(rows.GetArraySize(), static_cast<std::uint32_t>(carried.size()));
@@ -215,7 +215,7 @@ namespace Workbench
 			// it stays so.
 			const Selection item{ SelectedItem::Read(carried[static_cast<std::size_t>(i)]) };
 			const bool      list = lists && item.object && item.kind == *kind && (item.Worn() || Listed(item.handle)) &&
-			                  Flash::Number(row, "filterFlag"sv, 1.0) == 0.0;
+			                  hxef::Flash::Number(row, "filterFlag"sv, 1.0) == 0.0;
 			if (!list && !item.TooWorn()) {
 				continue;
 			}
@@ -229,7 +229,7 @@ namespace Workbench
 			}
 			if (item.TooWorn()) {
 				faded++;
-				if (Flash::Number(row, "equipState"sv, 0.0) > 0.0) {
+				if (hxef::Flash::Number(row, "equipState"sv, 0.0) > 0.0) {
 					inHand++;
 				}
 			}
@@ -238,10 +238,10 @@ namespace Workbench
 		}
 
 		if (listed > 0) {
-			TraceLog::Line("menu", "Workbench listed {:d} items no mod here fits, for repairs", listed);
+			Trace::Line("menu", "Workbench listed {:d} items no mod here fits, for repairs", listed);
 		}
 		if (faded > 0) {
-			TraceLog::Line("menu", "Workbench faded {:d} of {:d} rows, {:d} of them equipped",
+			Trace::Line("menu", "Workbench faded {:d} of {:d} rows, {:d} of them equipped",
 				faded, count, inHand);
 		}
 	}
@@ -262,19 +262,18 @@ namespace Workbench
 
 	void WatchEquipped(Scaleform::GFx::Movie& a_movie)
 	{
-		Value stage;
-		if (!a_movie.GetVariable(&stage, "_root.stage") || !stage.IsObject()) {
-			REX::WARN("The workbench has no stage to listen on, so a worn item equipped is drawn at full strength.");
-			return;
-		}
-
 		// A new bench has logged nothing yet.
 		g_frameListener.Reset();
 
-		Value listener;
-		a_movie.CreateFunction(&listener, &g_frameListener);
-		if (!stage.Invoke("addEventListener", std::array{ Value("enterFrame"), listener })) {
+		switch (hxef::Flash::Listen(a_movie, g_frameListener)) {
+		case hxef::Flash::Heard::kNoStage:
+			REX::WARN("The workbench has no stage to listen on, so a worn item equipped is drawn at full strength.");
+			return;
+		case hxef::Flash::Heard::kRefused:
 			REX::WARN("The workbench refused the frame listener, so a worn item equipped is drawn at full strength.");
+			return;
+		case hxef::Flash::Heard::kListening:
+			break;
 		}
 	}
 }

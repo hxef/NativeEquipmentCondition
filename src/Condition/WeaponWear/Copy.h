@@ -1,7 +1,8 @@
 #pragma once
 
 #include "Condition/Equipped.h"
-#include "Core/Plugin.h"
+
+#include "hxef/Plugin.h"
 
 #include <cstdint>
 

@@ -22,8 +22,8 @@ namespace Scrapping
 	{
 		const auto in = Materials::ScrapIn(a_count, a_percent);
 		const auto out = a_link(a_form, in, a_applyBase, a_skipScalar);
-		TraceLog::Line("scrap", "{:s} at {:d}%  {:s} {:d} -> {:d}, gives {:d}  {:s}", TraceLog::Who{ &a_item }, a_percent,
-			TraceLog::Who{ a_form }, a_count, in, out, a_where);
+		Trace::Line("scrap", "{:s} at {:d}%  {:s} {:d} -> {:d}, gives {:d}  {:s}", Trace::Who{ &a_item }, a_percent,
+			Trace::Who{ a_form }, a_count, in, out, a_where);
 		if (t_tally) {
 			t_tally->Add(a_item, a_percent, { a_form, a_count, out });
 		}
@@ -54,8 +54,8 @@ namespace Scrapping
 		if (!part) {
 			return nullptr;
 		}
-		TraceLog::Line("scrap", "{:s} at {:d}%  {:s} gives 1 per item, {:d} in all, as every count came to 0  {:s}",
-			TraceLog::Who{ item }, percent, TraceLog::Who{ part }, a_items, a_where);
+		Trace::Line("scrap", "{:s} at {:d}%  {:s} gives 1 per item, {:d} in all, as every count came to 0  {:s}",
+			Trace::Who{ item }, percent, Trace::Who{ part }, a_items, a_where);
 		return part->scrapItem;
 	}
 }

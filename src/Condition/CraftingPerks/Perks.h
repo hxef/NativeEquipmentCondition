@@ -1,7 +1,8 @@
 #pragma once
 
 #include "Condition/CraftingPerks/Recipes.h"
-#include "Core/Plugin.h"
+
+#include "hxef/Plugin.h"
 
 #include <array>
 #include <cstdint>

@@ -45,14 +45,6 @@ namespace WeaponWear
 		// order has none, which leaves every weapon's wear as it is.
 		std::atomic<float> g_referenceAutoRate{ 0.0F };
 
-		// The most fAutoWearRateMult counts for, as the MCM slider allows.
-		constexpr float MAX_AUTO_MULT = 10.0F;
-
-		// The least and most fSuppressedWearRateMult counts for, as the MCM
-		// slider allows.
-		constexpr float MIN_SUPPRESSED_MULT = 0.5F;
-		constexpr float MAX_SUPPRESSED_MULT = 2.0F;
-
 		// -------------------------------------------------------------------
 		// What a weapon deals
 		// -------------------------------------------------------------------
@@ -193,7 +185,7 @@ namespace WeaponWear
 		std::vector<float>                          damages;
 		std::map<std::uint32_t, std::vector<float>> byKind;
 		std::vector<float>                          rates;
-		for (auto* weapon : g_dataHandler->GetFormArray<RE::TESObjectWEAP>()) {
+		for (auto* weapon : hxef::g_dataHandler->GetFormArray<RE::TESObjectWEAP>()) {
 			if (!weapon || !Condition::KindWearsOut(*weapon)) {
 				continue;
 			}
@@ -275,17 +267,17 @@ namespace WeaponWear
 
 	float NpcMult()
 	{
-		return std::max(0.0F, Settings::fNpcWearRateMult.GetValue());
+		return Settings::fNpcWearRateMult.Held();
 	}
 
 	float AutoMult()
 	{
-		return std::min(std::max(0.0F, Settings::fAutoWearRateMult.GetValue()), MAX_AUTO_MULT);
+		return Settings::fAutoWearRateMult.Held();
 	}
 
 	float SuppressedMult()
 	{
-		return std::min(std::max(MIN_SUPPRESSED_MULT, Settings::fSuppressedWearRateMult.GetValue()), MAX_SUPPRESSED_MULT);
+		return Settings::fSuppressedWearRateMult.Held();
 	}
 
 	const RE::BGSKeyword* SuppressorKeyword()
@@ -353,31 +345,31 @@ namespace WeaponWear
 
 		// fWearRateMult stops at 0, since below it a gun would gain condition
 		// as it fires. An NPC's weapon takes fNpcWearRateMult instead.
-		const auto mult = std::max(0.0F, (a_theirs ? Settings::fNpcWearRateMult : Settings::fWearRateMult).GetValue());
+		const auto mult = (a_theirs ? Settings::fNpcWearRateMult : Settings::fWearRateMult).Held();
 		const auto wear = RATE_AT_REFERENCE * mult * share.value;
 
 		// An NPC's line ends with the multiplier it used.
-		auto tail = TraceLog::IsOpen() && share.pace < 1.0F ? std::format(", cut x{:.4f} for firing {:.2f} a second", share.pace, share.fireRate) : std::string{};
-		if (TraceLog::IsOpen() && share.autoMult != 1.0F) {
+		auto tail = Trace::IsOpen() && share.pace < 1.0F ? std::format(", cut x{:.4f} for firing {:.2f} a second", share.pace, share.fireRate) : std::string{};
+		if (Trace::IsOpen() && share.autoMult != 1.0F) {
 			tail += std::format(", automatic x{:.2f}", share.autoMult);
 		}
-		if (TraceLog::IsOpen() && share.suppressor != 1.0F) {
+		if (Trace::IsOpen() && share.suppressor != 1.0F) {
 			tail += std::format(", suppressor x{:.2f}", share.suppressor);
 		}
-		if (TraceLog::IsOpen()) {
+		if (Trace::IsOpen()) {
 			tail += WearList::Of(a_weapon, &a_instance, a_extra).WearTail();
 		}
-		if (TraceLog::IsOpen() && OwnReference(share.kind)) {
+		if (Trace::IsOpen() && OwnReference(share.kind)) {
 			tail += std::format(", against {:.0f} for its damage type", share.reference);
 		}
-		if (a_theirs && TraceLog::IsOpen()) {
+		if (a_theirs && Trace::IsOpen()) {
 			tail += std::format(", NPC rate x{:.2f}", mult);
 		}
 		if (share.blast > 0.0F) {
-			TraceLog::For(a_theirs).Line("rate", "{:.0f} damage, {:.0f} of it the blast, at quality {:.1f} costs {:.6f} a shot{:s}",
+			Trace::For(a_theirs).Line("rate", "{:.0f} damage, {:.0f} of it the blast, at quality {:.1f} costs {:.6f} a shot{:s}",
 				share.damage, share.blast, share.quality, wear, tail);
 		} else {
-			TraceLog::For(a_theirs).Line("rate", "{:.0f} damage at quality {:.1f} costs {:.6f} a shot{:s}", share.damage, share.quality, wear, tail);
+			Trace::For(a_theirs).Line("rate", "{:.0f} damage at quality {:.1f} costs {:.6f} a shot{:s}", share.damage, share.quality, wear, tail);
 		}
 		return wear;
 	}

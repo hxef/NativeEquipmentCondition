@@ -2,12 +2,9 @@
 
 #include "Condition/Condition.h"
 #include "Core/BenchRow.h"
-#include "Core/CallPatch/CallPatch.h"
 #include "Core/Settings/Settings.h"
 #include "Core/Text/Text.h"
 #include "Core/TraceLog/TraceLog.h"
-#include "UI/Flash.h"
-#include "UI/MessageBox.h"
 #include "UI/Repair/SelectedItem.h"
 #include "UI/Repair/Workbench/Bench.h"
 #include "UI/Repair/Workbench/Cost.h"
@@ -16,6 +13,11 @@
 #include "UI/Repair/Workbench/Lock.h"
 #include "UI/Repair/Workbench/SpareBox.h"
 #include "UI/Repair/Workbench/Spares.h"
+
+#include "hxef/Box.h"
+#include "hxef/Events.h"
+#include "hxef/Flash.h"
+#include "hxef/Patch/Patch.h"
 
 #include <cstdint>
 #include <format>
@@ -46,7 +48,7 @@ namespace Workbench::Inspect
 
 		// What the key place's slot held before NEC, and whether it still runs.
 		REL::Relocation<void (*)(RE::BSInputEventUser*, const RE::ButtonEvent*)> _OnButtonEvent;
-		CallPatch::LinkBase                                                      g_keyLink;
+		hxef::Patch::LinkBase                                                      g_keyLink;
 
 		enum class By
 		{
@@ -57,7 +59,7 @@ namespace Workbench::Inspect
 		void Press(RE::ExamineMenu& a_menu, By a_by);
 
 		// The native function the hint calls when clicked, which lives as long
-		// as the plugin, see Flash.h.
+		// as the plugin, see hxef/Flash.h.
 		class Clicked final : public Scaleform::GFx::FunctionHandler
 		{
 		public:
@@ -65,13 +67,11 @@ namespace Workbench::Inspect
 			{
 				// A click is handled inside the movie, where it is not safe to
 				// open another menu.
-				if (const auto* tasks = F4SE::GetTaskInterface()) {
-					tasks->AddTask([] {
-						if (auto* menu = OpenBench(); PipboyInspect(menu)) {
-							Press(*menu, By::kClick);
-						}
-					});
-				}
+				hxef::Events::Later([] {
+					if (auto* menu = OpenBench(); PipboyInspect(menu)) {
+						Press(*menu, By::kClick);
+					}
+				});
 			}
 		};
 
@@ -173,7 +173,7 @@ namespace Workbench::Inspect
 		[[nodiscard]] bool BoxOpen()
 		{
 			const auto* ui = RE::UI::GetSingleton();
-			return InHand().box || MessageBox::AnyAsked() || !ui || ui->GetMenuOpen<RE::MessageBoxMenu>() || ui->GetMenuOpen<RE::ExamineConfirmMenu>();
+			return InHand().box || hxef::Box::AnyAsked() || !ui || ui->GetMenuOpen<RE::MessageBoxMenu>() || ui->GetMenuOpen<RE::ExamineConfirmMenu>();
 		}
 
 		// iPipboyRepair 1: the bench's repair lock, then the box of spares.
@@ -186,7 +186,7 @@ namespace Workbench::Inspect
 			}
 			const auto priced = PriceOf(a_item);
 			if (priced.units == 0) {
-				TraceLog::Line("menu", "Pip-Boy inspect offers no REPAIR on {:s} at {:s}%, nothing to rebuild it from", a_item.Name(),
+				Trace::Line("menu", "Pip-Boy inspect offers no REPAIR on {:s} at {:s}%, nothing to rebuild it from", a_item.Name(),
 					Condition::CardText(a_item.tenths));
 				return;
 			}
@@ -208,12 +208,12 @@ namespace Workbench::Inspect
 				return;
 			}
 			if (BoxOpen()) {
-				TraceLog::Line("menu", "Pip-Boy inspect ignored a press while a box is open");
+				Trace::Line("menu", "Pip-Boy inspect ignored a press while a box is open");
 				return;
 			}
 			const auto item = Inspected(&a_menu);
-			TraceLog::Line("menu", "Pip-Boy inspect {:s} pressed by {:s} on {:s} at {:s}%",
-				Flash::String(hint, "ButtonText"sv) == REPAIR_WORD ? "REPAIR" : "MEND", a_by == By::kKey ? "the key YButton" : "a click",
+			Trace::Line("menu", "Pip-Boy inspect {:s} pressed by {:s} on {:s} at {:s}%",
+				hxef::Flash::String(hint, "ButtonText"sv) == REPAIR_WORD ? "REPAIR" : "MEND", a_by == By::kKey ? "the key YButton" : "a click",
 				item.Name(), Condition::CardText(item.tenths));
 			if (PipboyRepair() == 1) {
 				PressSpares(item);
@@ -265,7 +265,7 @@ namespace Workbench::Inspect
 	void Install(bool a_benchPatched)
 	{
 		const auto& input = RE::ExamineMenu::VTABLE[1];
-		const auto  key = CallPatch::PatchSlot(input, { 0x08, 0x08 }, OnButtonEventHk, "inspect key", Part::kPipboyRepairs, true, &g_keyLink);
+		const auto  key = hxef::Patch::PatchSlot(input, { 0x08, 0x08 }, OnButtonEventHk, "inspect key", Part::kPipboyRepairs, true, &g_keyLink);
 		_OnButtonEvent = key.value_or(0);
 		if (!a_benchPatched || !key) {
 			REX::WARN("The Pip-Boy's inspect screen stays as it was, with no repairs from NEC.");
@@ -323,7 +323,7 @@ namespace Workbench::Inspect
 		const auto offer = setting == 1 ? WithSpares(*row) : AsBench(*row);
 		Show(a_menu, hint, *bar, offer.word, offer.shown, offer.enabled);
 		if (!offer.said.empty()) {
-			TraceLog::Line("menu", "{:s}", offer.said);
+			Trace::Line("menu", "{:s}", offer.said);
 		}
 		g_decided = true;
 		return false;
@@ -345,7 +345,7 @@ namespace Workbench::Inspect
 		if (Decide(*menu) && ++g_frames >= MOST_FRAMES && !g_noBarSaid) {
 			g_noBarSaid = true;
 			g_decided = true;
-			TraceLog::Line("menu", "Pip-Boy inspect found no bar for REPAIR, so T stays vanilla");
+			Trace::Line("menu", "Pip-Boy inspect found no bar for REPAIR, so T stays vanilla");
 		}
 	}
 

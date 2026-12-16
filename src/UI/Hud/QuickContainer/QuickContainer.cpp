@@ -5,7 +5,8 @@
 #include "UI/Hud/QuickContainer/FridgeIcon.h"
 #include "UI/Hud/QuickContainer/Meters.h"
 #include "UI/Hud/QuickContainer/Rows.h"
-#include "UI/MenuMovies.h"
+
+#include "hxef/Movies.h"
 
 namespace QuickContainer
 {
@@ -32,7 +33,7 @@ namespace QuickContainer
 
 	void OnMovieLoaded(Scaleform::GFx::Movie& a_movie, std::string_view a_file)
 	{
-		if (g_patched && MenuMovies::IsMovie(a_file, "HUDMenu.swf"sv)) {
+		if (g_patched && hxef::Movies::IsMovie(a_file, "HUDMenu.swf"sv)) {
 			ForgetMeters();
 			ForgetFridgeIcon();
 			g_waiter.Watch(a_movie, "the quick container's CND");

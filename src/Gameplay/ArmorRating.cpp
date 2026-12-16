@@ -3,9 +3,11 @@
 #include "Condition/Condition.h"
 #include "Condition/Equipped.h"
 #include "Condition/WearList/WearList.h"
-#include "Core/CallPatch/CallPatch.h"
+#include "Core/Parts.h"
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
+
+#include "hxef/Patch/Patch.h"
 
 #include <algorithm>
 #include <array>
@@ -20,9 +22,9 @@ namespace ArmorRating
 {
 	namespace
 	{
-		using CallPatch::AE;
-		using CallPatch::CallSite;
-		using CallPatch::OG;
+		using hxef::Patch::AE;
+		using hxef::Patch::CallSite;
+		using hxef::Patch::OG;
 
 		// The calls to the armor rating visitor, one per equipped piece.
 		// CalcArmorRating1 adds up the actor's own DamageResist.
@@ -64,9 +66,9 @@ namespace ArmorRating
 		using Fill_t = void (*)(const RE::BGSInventoryItem&, const RE::BGSInventoryItem::Stack*,
 			RE::BSScrapArray<RE::BSTTuple<std::uint32_t, float>>&, float);
 
-		std::array<CallPatch::Link<Visitor_t>, std::size(VISITOR_SITES)> g_visitorLinks;
-		CallPatch::Link<Sum_t>                                          g_sumLink;
-		std::array<CallPatch::Link<Fill_t>, std::size(FILL_SITES)>       g_fillLinks;
+		std::array<hxef::Patch::Link<Visitor_t>, std::size(VISITOR_SITES)> g_visitorLinks;
+		hxef::Patch::Link<Sum_t>                                          g_sumLink;
+		std::array<hxef::Patch::Link<Fill_t>, std::size(FILL_SITES)>       g_fillLinks;
 
 		// The share of its protection the copy of a_armor whose list is
 		// a_extra keeps at a_health: a line in NEC/Wear for it, a mod on it
@@ -130,8 +132,8 @@ namespace ArmorRating
 			// The player's pieces only, and once per health value, since the
 			// visitor runs on every read of DamageResist.
 			if (a_visitor->actor == RE::PlayerCharacter::GetSingleton()) {
-				TraceLog::Once("armor", "{:s} [{:08X}] at {:.3f} counts {:.1f} of its {:.1f} rating",
-					RE::TESFullName::GetFullName(*a_item->object), a_item->object->formID, health, added * share, added);
+				Trace::Once("armor", "{:s} at {:.3f} counts {:.1f} of its {:.1f} rating",
+					Trace::Form{ a_item->object }, health, added * share, added);
 			}
 			return result;
 		}
@@ -191,8 +193,8 @@ namespace ArmorRating
 				const auto taken = static_cast<std::int32_t>(std::lround(found->second));
 				entry.second = std::max(0, entry.second - taken);
 				if (mine) {
-					TraceLog::Once("armor", "{:s} [{:08X}] resistance {:d} after {:d} lost to wear",
-						TraceLog::TypeName(*entry.first), entry.first->formID, entry.second, taken);
+					Trace::Once("armor", "{:s} [{:08X}] resistance {:d} after {:d} lost to wear",
+						Trace::TypeName(*entry.first), entry.first->formID, entry.second, taken);
 				}
 			}
 			return result;
@@ -234,16 +236,14 @@ namespace ArmorRating
 				a_values[i].second = was + (a_values[i].second - was) * share;
 			}
 
-			TraceLog::First("menu", "{:s} [{:08X}] at {:.3f} prints {:.2f} of its resistances",
-				RE::TESFullName::GetFullName(*a_item.object), a_item.object->formID, Condition::HealthOf(a_stack), share);
+			Trace::First("menu", "{:s} at {:.3f} prints {:.2f} of its resistances",
+				Trace::Form{ a_item.object }, Condition::HealthOf(a_stack), share);
 		}
 
-		// fArmorFloor, kept between 0 and 1. Below 0 a worn piece would take
-		// resistance away from the other pieces.
+		// fArmorFloor as it counts, 0 to 1.
 		float Floor()
 		{
-			const auto floor = Settings::fArmorFloor.GetValue();
-			return floor > 0.0F ? std::min(floor, 1.0F) : 0.0F;
+			return Settings::fArmorFloor.Held();
 		}
 	}
 
@@ -275,19 +275,19 @@ namespace ArmorRating
 
 	void Install()
 	{
-		const auto visitorHooks = CallPatch::PerSite<std::size(VISITOR_SITES)>([]<std::size_t I>() { return &VisitorHk<I>; });
-		CallPatch::PatchAll(VISITOR_SITES, RE::ID::ActorUtils::ArmorRatingVisitorBase::_operator, visitorHooks, g_visitorLinks,
+		const auto visitorHooks = hxef::Patch::PerSite<std::size(VISITOR_SITES)>([]<std::size_t I>() { return &VisitorHk<I>; });
+		hxef::Patch::PatchAll(VISITOR_SITES, RE::ID::ActorUtils::ArmorRatingVisitorBase::_operator, visitorHooks, g_visitorLinks,
 			"A worn piece of armor counts for less of its rating");
 
-		if (CallPatch::PatchCall(SUM_SITE, RE::ID::ActorUtils::SumEquippedArmorDamageTypes,
+		if (hxef::Patch::PatchCall(SUM_SITE, RE::ID::ActorUtils::SumEquippedArmorDamageTypes,
 				reinterpret_cast<std::uintptr_t>(&SumHk), g_sumLink)) {
 			REX::INFO("A worn piece of armor counts for less of its energy and radiation resistance.");
 		} else {
 			REX::WARN("A worn piece of armor will keep its full energy and radiation resistance.");
 		}
 
-		const auto fillHooks = CallPatch::PerSite<std::size(FILL_SITES)>([]<std::size_t I>() { return &FillHk<I>; });
-		CallPatch::PatchAll(FILL_SITES, RE::ID::PipboyInventoryUtils::FillResistTypeInfo, fillHooks, g_fillLinks,
+		const auto fillHooks = hxef::Patch::PerSite<std::size(FILL_SITES)>([]<std::size_t I>() { return &FillHk<I>; });
+		hxef::Patch::PatchAll(FILL_SITES, RE::ID::PipboyInventoryUtils::FillResistTypeInfo, fillHooks, g_fillLinks,
 			"Item cards and the paper doll print a worn piece's resistances", Part::kCardArmor);
 
 		REX::INFO("A piece of armor at nothing protects for {:.0f}% of its resistances.", Floor() * 100.0F);

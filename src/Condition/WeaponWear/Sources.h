@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 // The trace log's list of where each weapon keeps its damage.
 // Private to this folder.

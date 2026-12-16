@@ -1,6 +1,6 @@
 #include "UI/Roles/ContainerName.h"
 
-#include "UI/Flash.h"
+#include "hxef/Flash.h"
 
 namespace Roles::ContainerName
 {
@@ -22,7 +22,7 @@ namespace Roles::ContainerName
 
 	Value Field(const Value& a_clip)
 	{
-		auto field = Flash::Member(a_clip, FIELD_NAME);
+		auto field = hxef::Flash::Member(a_clip, FIELD_NAME);
 		return field.IsDisplayObject() ? field : Value{};
 	}
 }

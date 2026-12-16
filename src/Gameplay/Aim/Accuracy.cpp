@@ -2,11 +2,14 @@
 
 #include "Condition/Condition.h"
 #include "Condition/Excluded.h"
-#include "Core/CallPatch/CallPatch.h"
+#include "Core/Parts.h"
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
 #include "Gameplay/InHand.h"
 #include "Gameplay/WeaponEvents/WeaponEvents.h"
+
+#include "hxef/Patch/Patch.h"
+#include "hxef/Vanilla.h"
 
 #include <algorithm>
 #include <array>
@@ -26,42 +29,37 @@ namespace Aim
 
 		// The 1 call to AimModel::GetMinMaxCone inside ApplyConeOfFire, which
 		// Fire runs once per shot before it sends the pellets. Skipped in VATS.
-		constexpr CallPatch::CallSite SPREAD_SITE{ CallPatch::AE{ RE::ID::AimModel::ApplyConeOfFire.ae(), 0xA4 }, CallPatch::OG{ RE::ID::AimModel::ApplyConeOfFire.og(), 0xAB }, "spread" };
+		constexpr hxef::Patch::CallSite SPREAD_SITE{ hxef::Patch::AE{ RE::ID::AimModel::ApplyConeOfFire.ae(), 0xA4 }, hxef::Patch::OG{ RE::ID::AimModel::ApplyConeOfFire.og(), 0xAB }, "spread" };
 
 		// The crosshair's min and max, in HUDCrosshair::UpdateComponent, and
 		// its size right now, in GetCurrentCone, which only the crosshair
 		// calls. Both ask for the player's aim model.
-		constexpr CallPatch::CallSite CROSSHAIR_SITES[]{
-			{ CallPatch::AE{ RE::ID::HUDCrosshair::UpdateComponent.ae(), 0x236 }, CallPatch::OG{ 1218510, 0xB6 }, "crosshair" },
-			{ CallPatch::AE{ RE::ID::AimModel::GetCurrentCone.ae(), 0x23 }, CallPatch::OG{ RE::ID::AimModel::GetCurrentCone.og(), 0x23 }, "crosshair size" },
+		constexpr hxef::Patch::CallSite CROSSHAIR_SITES[]{
+			{ hxef::Patch::AE{ RE::ID::HUDCrosshair::UpdateComponent.ae(), 0x236 }, hxef::Patch::OG{ 1218510, 0xB6 }, "crosshair" },
+			{ hxef::Patch::AE{ RE::ID::AimModel::GetCurrentCone.ae(), 0x23 }, hxef::Patch::OG{ RE::ID::AimModel::GetCurrentCone.og(), 0x23 }, "crosshair size" },
 		};
 
 		// The 1 call to CombatFormulas::CalcWeaponAccuracy inside the VATS hit
 		// chance, which only the VATS menu works out, for the player's weapon.
-		constexpr CallPatch::CallSite VATS_SITE{ CallPatch::AE{ RE::ID::CombatFormulas::CalcVATSHitChance.ae(), 0x85 }, CallPatch::OG{ RE::ID::CombatFormulas::CalcVATSHitChance.og(), 0x8D }, "VATS accuracy" };
+		constexpr hxef::Patch::CallSite VATS_SITE{ hxef::Patch::AE{ RE::ID::CombatFormulas::CalcVATSHitChance.ae(), 0x85 }, hxef::Patch::OG{ RE::ID::CombatFormulas::CalcVATSHitChance.og(), 0x8D }, "VATS accuracy" };
 
 		using Cone_t = void (*)(const RE::AimModel*, float*, float*);
 		using Accuracy_t = float (*)(const RE::BGSObjectInstanceT<RE::TESObjectWEAP>&, RE::Actor*);
 
-		CallPatch::Link<Cone_t>                                         g_spreadLink;
-		CallPatch::Held                                                 g_crosshair;
-		std::array<CallPatch::Link<Cone_t>, std::size(CROSSHAIR_SITES)> g_crosshairLinks;
-		CallPatch::Link<Accuracy_t>                                     g_vatsLink;
+		hxef::Patch::Link<Cone_t>                                         g_spreadLink;
+		hxef::Patch::Held                                                 g_crosshair;
+		std::array<hxef::Patch::Link<Cone_t>, std::size(CROSSHAIR_SITES)> g_crosshairLinks;
+		hxef::Patch::Link<Accuracy_t>                                     g_vatsLink;
 
 		// -------------------------------------------------------------------
 		// The share and the caps
 		// -------------------------------------------------------------------
 
-		// The least accuracy a worn gun keeps. Below it a cone would grow
-		// without end.
-		constexpr float MIN_SHARE = 0.1F;
-
-		// fAccuracyFloor, kept between MIN_SHARE and 1 the way FireRate.cpp
-		// keeps fFireRateFloor.
+		// fAccuracyFloor as it counts, 0.1 to 1. 0.1 is the least accuracy a
+		// worn gun keeps, since below it a cone would grow without end.
 		float Floor()
 		{
-			const auto floor = Settings::fAccuracyFloor.GetValue();
-			return floor >= MIN_SHARE ? std::min(floor, 1.0F) : MIN_SHARE;
+			return Settings::fAccuracyFloor.Held();
 		}
 
 		float Share(float a_health)
@@ -147,16 +145,16 @@ namespace Aim
 			const auto min = *a_min;
 			const auto widened = share < 1.0F && WidenPair(share, a_max, a_min);
 
-			if (!TraceLog::IsOpen()) {
+			if (!Trace::IsOpen()) {
 				return;
 			}
 			const auto tail = !(max > 0.0F) ? "  a cone of 0 or less stays"sv : (share < 1.0F && !widened ? "  no caps found"sv : ""sv);
 			if (shot->shooter == RE::PlayerCharacter::GetSingleton()) {
-				TraceLog::Line("aim", "{:s}  health {:.6f}  share {:.4f}  max {:.2f} -> {:.2f}  min {:.2f} -> {:.2f} degrees{:s}",
-					TraceLog::Who{ shot->weapon }, shot->health, share, Degrees(max), Degrees(*a_max), Degrees(min), Degrees(*a_min), tail);
+				Trace::Line("aim", "{:s}  health {:.6f}  share {:.4f}  max {:.2f} -> {:.2f}  min {:.2f} -> {:.2f} degrees{:s}",
+					Trace::Who{ shot->weapon }, shot->health, share, Degrees(max), Degrees(*a_max), Degrees(min), Degrees(*a_min), tail);
 			} else {
-				TraceLog::Npc::Line("aim", "{:s} with {:s}  health {:.6f}  share {:.4f}  max {:.2f} -> {:.2f}  min {:.2f} -> {:.2f} degrees{:s}",
-					TraceLog::Who{ shot->shooter }, TraceLog::Who{ shot->weapon }, shot->health, share, Degrees(max), Degrees(*a_max),
+				Trace::Npc::Line("aim", "{:s} with {:s}  health {:.6f}  share {:.4f}  max {:.2f} -> {:.2f}  min {:.2f} -> {:.2f} degrees{:s}",
+					Trace::Who{ shot->shooter }, Trace::Who{ shot->weapon }, shot->health, share, Degrees(max), Degrees(*a_max),
 					Degrees(min), Degrees(*a_min), tail);
 			}
 		}
@@ -204,8 +202,8 @@ namespace Aim
 				const Said said{ now.weapon, share };
 				const auto before = g_crosshairSaid.exchange(said);
 				if (weapon && (before.weapon != said.weapon || before.share != said.share)) {
-					TraceLog::Line("aim", "crosshair  {:s}  health {:.6f}  share {:.4f}  max {:.2f} -> {:.2f}  min {:.2f} -> {:.2f} degrees",
-						TraceLog::Who{ weapon }, now.health, share, Degrees(max), Degrees(*a_max), Degrees(min), Degrees(*a_min));
+					Trace::Line("aim", "crosshair  {:s}  health {:.6f}  share {:.4f}  max {:.2f} -> {:.2f}  min {:.2f} -> {:.2f} degrees",
+						Trace::Who{ weapon }, now.health, share, Degrees(max), Degrees(*a_max), Degrees(min), Degrees(*a_min));
 				}
 			}
 		}
@@ -231,8 +229,8 @@ namespace Aim
 			const auto share = Share(health);
 
 			// VATS asks every frame while it is open, hence Once.
-			TraceLog::Once("vats", "{:s}  health {:.6f}  accuracy {:.4f} x {:.4f} = {:.4f}",
-				TraceLog::Who{ &weapon }, health, accuracy, share, accuracy * share);
+			Trace::Once("vats", "{:s}  health {:.6f}  accuracy {:.4f} x {:.4f} = {:.4f}",
+				Trace::Who{ &weapon }, health, accuracy, share, accuracy * share);
 			return accuracy * share;
 		}
 	}
@@ -243,12 +241,12 @@ namespace Aim
 		// calls go in together, so its size never leaves its min and max
 		// behind.
 		const auto& cone = RE::ID::AimModel::GetMinMaxCone;
-		const auto spread = CallPatch::PatchCall(SPREAD_SITE, cone, reinterpret_cast<std::uintptr_t>(&SpreadHk), g_spreadLink);
-		g_crosshair = CallPatch::PatchTogether({
+		const auto spread = hxef::Patch::PatchCall(SPREAD_SITE, cone, reinterpret_cast<std::uintptr_t>(&SpreadHk), g_spreadLink);
+		g_crosshair = hxef::Patch::PatchTogether({
 			{ CROSSHAIR_SITES[0], cone, reinterpret_cast<std::uintptr_t>(&CrosshairHk<0>), &g_crosshairLinks[0] },
 			{ CROSSHAIR_SITES[1], cone, reinterpret_cast<std::uintptr_t>(&CrosshairHk<1>), &g_crosshairLinks[1] },
 		}, Part::kCrosshair);
-		const auto vats = CallPatch::PatchCall(VATS_SITE, RE::ID::CombatFormulas::CalcWeaponAccuracy,
+		const auto vats = hxef::Patch::PatchCall(VATS_SITE, RE::ID::CombatFormulas::CalcWeaponAccuracy,
 			reinterpret_cast<std::uintptr_t>(&VatsAccuracyHk), g_vatsLink, Part::kVatsAccuracy);
 
 		// Every shot's condition comes through the fire call, whose row has
@@ -269,11 +267,9 @@ namespace Aim
 
 	void LoadAccuracy()
 	{
-		auto*       settings = RE::GameSettingCollection::GetSingleton();
-		const auto* maxLimit = settings ? settings->GetSetting("fAimModelFireConeAngleLimitMax"sv) : nullptr;
-		const auto* minLimit = settings ? settings->GetSetting("fAimModelFireConeAngleLimitMin"sv) : nullptr;
-		const auto  floats = maxLimit && minLimit && maxLimit->GetType() == RE::Setting::SETTING_TYPE::kFloat &&
-		                    minLimit->GetType() == RE::Setting::SETTING_TYPE::kFloat;
+		const auto* maxLimit = hxef::Vanilla::GameSetting("fAimModelFireConeAngleLimitMax"sv, RE::Setting::SETTING_TYPE::kFloat);
+		const auto* minLimit = hxef::Vanilla::GameSetting("fAimModelFireConeAngleLimitMin"sv, RE::Setting::SETTING_TYPE::kFloat);
+		const auto  floats = maxLimit && minLimit;
 		g_maxLimit = floats ? maxLimit : nullptr;
 		g_minLimit = floats ? minLimit : nullptr;
 		if (!floats) {

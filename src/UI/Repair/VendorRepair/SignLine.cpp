@@ -50,14 +50,14 @@ namespace VendorRepair::Sign
 				if (level == 0) {
 					continue;
 				}
-				const auto name = Flash::HtmlEscaped(a_short ? Text::SignKindShort(trade) : Text::SignKind(trade));
+				const auto name = hxef::Flash::HtmlEscaped(a_short ? Text::SignKindShort(trade) : Text::SignKind(trade));
 				if (const auto same = std::ranges::find(groups, level, &Group::level); a_short && same != groups.end()) {
 					same->names += "/" + name;
 				} else {
 					groups.push_back({ level, name });
 				}
 			}
-			std::vector<std::string> parts{ Flash::HtmlEscaped(groups.empty() ? Text::SignNone() : Text::SignTitle()) };
+			std::vector<std::string> parts{ hxef::Flash::HtmlEscaped(groups.empty() ? Text::SignNone() : Text::SignTitle()) };
 			for (const auto& [level, names] : groups) {
 				parts.push_back(std::format(R"({:s} <font face="{:s}">{:d}%</font>)", names, NUMBER_FONT, level));
 			}
@@ -94,16 +94,16 @@ namespace VendorRepair::Sign
 
 		// The 2 lines of the frame around a_one's text, at a_size, in the
 		// field's units.
-		[[nodiscard]] Flash::Box FrameLines(const Form& a_one, double a_size)
+		[[nodiscard]] hxef::Flash::Box FrameLines(const Form& a_one, double a_size)
 		{
-			const auto margin = Flash::FIELD_MARGIN;
+			const auto margin = hxef::Flash::FIELD_MARGIN;
 			const auto in = FRAME_IN * a_size;
 			const auto pad = FRAME_PAD * a_size;
 			return { a_one.own.left + margin - in, a_one.own.top + margin - pad, a_one.own.right - margin + in, a_one.own.bottom - margin + pad };
 		}
 
 		// The box a frame's lines draw, with the stroke past them.
-		[[nodiscard]] Flash::Box Drawn(const Flash::Box& a_lines)
+		[[nodiscard]] hxef::Flash::Box Drawn(const hxef::Flash::Box& a_lines)
 		{
 			return { a_lines.left - STROKE, a_lines.top - STROKE, a_lines.right + STROKE, a_lines.bottom + STROKE };
 		}
@@ -122,7 +122,7 @@ namespace VendorRepair::Sign
 			const auto measured = [&](const std::vector<std::string>& a_parts, std::size_t a_break, std::string_view a_said, std::string_view a_saidLeft,
 									  std::string_view a_saidFramed = {}) -> std::optional<Form> {
 				auto       html = Html(a_parts, a_break, a_size);
-				const auto box = Flash::Set(a_line.field, "htmlText"sv, Value(html.c_str())) ? Roles::BoundsIn(a_line.field, a_line.field) : std::nullopt;
+				const auto box = hxef::Flash::Set(a_line.field, "htmlText"sv, Value(html.c_str())) ? Roles::BoundsIn(a_line.field, a_line.field) : std::nullopt;
 				if (!box) {
 					return std::nullopt;
 				}
@@ -190,7 +190,7 @@ namespace VendorRepair::Sign
 		if (!std::isfinite(scale) || !(scale > 0.0)) {
 			return std::nullopt;
 		}
-		return Flash::Number(format, "size"sv) * scale;
+		return hxef::Flash::Number(format, "size"sv) * scale;
 	}
 
 	Value FieldOf(Scaleform::GFx::Movie& a_movie, Roles::TraderSide::Side& a_side, const char* a_name)
@@ -199,15 +199,15 @@ namespace VendorRepair::Sign
 		a_movie.CreateObject(&field, "flash.text.TextField");
 		// The engine's fonts live in its font library, which is what
 		// embedFonts asks for.
-		const auto made = field.IsDisplayObject() && Flash::Set(field, "name"sv, Value(a_name)) && Flash::Set(field, "embedFonts"sv, Value(true)) &&
-		                  Flash::Set(field, "selectable"sv, Value(false)) && Flash::Set(field, "mouseEnabled"sv, Value(false)) &&
-		                  Flash::Set(field, "multiline"sv, Value(true)) && Flash::Set(field, "wordWrap"sv, Value(false)) &&
-		                  Flash::Set(field, "autoSize"sv, Value("left"));
+		const auto made = field.IsDisplayObject() && hxef::Flash::Set(field, "name"sv, Value(a_name)) && hxef::Flash::Set(field, "embedFonts"sv, Value(true)) &&
+		                  hxef::Flash::Set(field, "selectable"sv, Value(false)) && hxef::Flash::Set(field, "mouseEnabled"sv, Value(false)) &&
+		                  hxef::Flash::Set(field, "multiline"sv, Value(true)) && hxef::Flash::Set(field, "wordWrap"sv, Value(false)) &&
+		                  hxef::Flash::Set(field, "autoSize"sv, Value("left"));
 		if (!made) {
 			return {};
 		}
-		if (const auto filters = Flash::Member(a_side.title, "filters"sv); filters.IsArray()) {
-			Flash::Set(field, "filters"sv, filters);
+		if (const auto filters = hxef::Flash::Member(a_side.title, "filters"sv); filters.IsArray()) {
+			hxef::Flash::Set(field, "filters"sv, filters);
 		}
 		return field;
 	}
@@ -216,10 +216,10 @@ namespace VendorRepair::Sign
 	{
 		Value shape;
 		a_movie.CreateObject(&shape, "flash.display.Shape");
-		return shape.IsDisplayObject() && Flash::Set(shape, "name"sv, Value(a_name)) ? shape : Value();
+		return shape.IsDisplayObject() && hxef::Flash::Set(shape, "name"sv, Value(a_name)) ? shape : Value();
 	}
 
-	bool DrawFrame(Value& a_shape, const Flash::Box& a_frame, std::optional<std::pair<double, double>> a_gap)
+	bool DrawFrame(Value& a_shape, const hxef::Flash::Box& a_frame, std::optional<std::pair<double, double>> a_gap)
 	{
 		Value      graphics;
 		const auto to = [&](const char* a_how, double a_x, double a_y) {
@@ -290,17 +290,17 @@ namespace VendorRepair::Sign
 		if (title.IsDisplayObject()) {
 			title.Invoke("getTextFormat", &format);
 		}
-		const auto held = Flash::Member(format, "color"sv);
-		const auto color = static_cast<std::uint32_t>(Flash::IsAnyNumber(held) ? Flash::AsNumber(held) : Flash::Number(title, "textColor"sv, WHITE)) & WHITE;
+		const auto held = hxef::Flash::Member(format, "color"sv);
+		const auto color = static_cast<std::uint32_t>(hxef::Flash::IsAnyNumber(held) ? hxef::Flash::AsNumber(held) : hxef::Flash::Number(title, "textColor"sv, WHITE)) & WHITE;
 
 		// The title shows that colour under its own clip's and its header's,
 		// and the sign sits beside the header, so it takes all 3.
-		const auto tint = Flash::TintOf(Flash::Member(title, "parent"sv))
-		                      .value_or(Flash::Tint{})
-		                      .Over(Flash::TintOf(title).value_or(Flash::Tint{}))
-		                      .Over(Flash::ColorTint(color));
-		if (const auto now = Flash::TintOf(a_clip); !now || !now->Near(tint)) {
-			Flash::SetTint(a_clip, tint);
+		const auto tint = hxef::Flash::TintOf(hxef::Flash::Member(title, "parent"sv))
+		                      .value_or(hxef::Flash::Tint{})
+		                      .Over(hxef::Flash::TintOf(title).value_or(hxef::Flash::Tint{}))
+		                      .Over(hxef::Flash::ColorTint(color));
+		if (const auto now = hxef::Flash::TintOf(a_clip); !now || !now->Near(tint)) {
+			hxef::Flash::SetTint(a_clip, tint);
 		}
 	}
 
@@ -308,11 +308,11 @@ namespace VendorRepair::Sign
 	{
 		const auto bottom = a_room.top - CLEAR * a_room.unit;
 		const auto right = a_beside ? a_room.bracket.left - GAP * a_room.unit : a_room.bracket.right;
-		const auto margin = Flash::FIELD_MARGIN;
+		const auto margin = hxef::Flash::FIELD_MARGIN;
 		Spot       spot;
 		spot.x = right - a_form.own.right;
 		spot.y = bottom - a_form.own.bottom;
-		spot.box = Flash::Box{ spot.x + a_form.own.left + margin, spot.y + a_form.own.top + margin, right - margin, bottom - margin };
+		spot.box = hxef::Flash::Box{ spot.x + a_form.own.left + margin, spot.y + a_form.own.top + margin, right - margin, bottom - margin };
 		return spot;
 	}
 
@@ -365,7 +365,7 @@ namespace VendorRepair::Sign
 		return std::nullopt;
 	}
 
-	Spot FramedOf(const Flash::Box& a_frame, const Roles::TraderSide::Room& a_room)
+	Spot FramedOf(const hxef::Flash::Box& a_frame, const Roles::TraderSide::Room& a_room)
 	{
 		Spot spot;
 		spot.x = RightEnd(a_room) - a_frame.right;
@@ -376,13 +376,13 @@ namespace VendorRepair::Sign
 
 	TitleRow RowOf(Roles::TraderSide::Side& a_side, bool a_each)
 	{
-		const auto header = Flash::Member(a_side.title, "parent"sv);
-		TitleRow   row{ Flash::String(a_side.title, "text"sv), Flash::Opacity(header), Flash::Number(header, "width"sv), Flash::Number(a_side.side, "numChildren"sv),
-			Flash::Number(a_side.title, "textColor"sv), {} };
+		const auto header = hxef::Flash::Member(a_side.title, "parent"sv);
+		TitleRow   row{ hxef::Flash::String(a_side.title, "text"sv), hxef::Flash::Opacity(header), hxef::Flash::Number(header, "width"sv), hxef::Flash::Number(a_side.side, "numChildren"sv),
+			hxef::Flash::Number(a_side.title, "textColor"sv), {} };
 		if (a_each) {
 			auto& each = row.each.emplace();
-			for (const auto& child : Flash::Children(a_side.side)) {
-				each.push_back(Flash::Opacity(child) > 0.0);
+			for (const auto& child : hxef::Flash::Children(a_side.side)) {
+				each.push_back(hxef::Flash::Opacity(child) > 0.0);
 			}
 		}
 		return row;

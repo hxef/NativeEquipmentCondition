@@ -25,7 +25,7 @@ namespace Papyrus
 	bool IsTracked(std::monostate, RE::TESForm* a_base)
 	{
 		Log::Calling("IsTracked");
-		TraceLog::Papyrus::Begin("CALL", "NEC.IsTracked base={:s}", Hex(a_base));
+		Trace::Papyrus::Begin("CALL", "NEC.IsTracked base={:s}", Hex(a_base));
 		const auto* base = BoundOf(a_base);
 		return Answer(base && Condition::WearsOut(*base));
 	}
@@ -33,7 +33,7 @@ namespace Papyrus
 	std::string WhyNotTracked(std::monostate, RE::TESForm* a_base)
 	{
 		Log::Calling("WhyNotTracked");
-		TraceLog::Papyrus::Begin("CALL", "NEC.WhyNotTracked base={:s}", Hex(a_base));
+		Trace::Papyrus::Begin("CALL", "NEC.WhyNotTracked base={:s}", Hex(a_base));
 		std::string why;
 		if (!RecordOf(a_base)) {  // also a deleted reference no container holds or one with no base
 			why = "None";
@@ -43,14 +43,14 @@ namespace Papyrus
 		} else {
 			why = "not an item";
 		}
-		TraceLog::Papyrus::Line("result", "\"{:s}\"", why);
+		Trace::Papyrus::Line("result", "\"{:s}\"", why);
 		return why;
 	}
 
 	float GetCondition(std::monostate, Item a_item)
 	{
 		Log::Calling("GetCondition");
-		TraceLog::Papyrus::Begin("CALL", "NEC.GetCondition item={:s}", Shown(a_item));
+		Trace::Papyrus::Begin("CALL", "NEC.GetCondition item={:s}", Shown(a_item));
 		auto percent = -1.0F;
 		{
 			Holding held{ a_item };
@@ -58,14 +58,14 @@ namespace Papyrus
 				percent = PercentOf(Condition::HealthOf(found->extra));
 			}
 		}
-		TraceLog::Papyrus::Line("result", "{:.4f}", percent);
+		Trace::Papyrus::Line("result", "{:.4f}", percent);
 		return percent;
 	}
 
 	bool IsBroken(std::monostate, Item a_item)
 	{
 		Log::Calling("IsBroken");
-		TraceLog::Papyrus::Begin("CALL", "NEC.IsBroken item={:s}", Shown(a_item));
+		Trace::Papyrus::Begin("CALL", "NEC.IsBroken item={:s}", Shown(a_item));
 		Holding     held{ a_item };
 		const auto* found = held.found();
 		return Answer(found && Tracked(*found) && found->extra && found->extra->IsItemBroken());
@@ -74,7 +74,7 @@ namespace Papyrus
 	bool IsUnrolled(std::monostate, Item a_item)
 	{
 		Log::Calling("IsUnrolled");
-		TraceLog::Papyrus::Begin("CALL", "NEC.IsUnrolled item={:s}", Shown(a_item));
+		Trace::Papyrus::Begin("CALL", "NEC.IsUnrolled item={:s}", Shown(a_item));
 		Holding     held{ a_item };
 		const auto* found = held.found();
 		return Answer(found && Tracked(*found) && Condition::IsUnrolled(Condition::HealthOf(found->extra)));

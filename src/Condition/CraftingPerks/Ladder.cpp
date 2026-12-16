@@ -29,9 +29,9 @@ namespace CraftingPerks
 			condition(params, perk, nullptr, result);
 			const bool held = result != 0.0F;
 
-			if (TraceLog::IsOpen() && held != (a_player.GetPerkRank(perk) != 0)) {
-				TraceLog::First("menu", "The HasPerk condition says the player {:s} {:s} [{:08X}] while the player's own perks say the opposite, and NEC goes by the condition",
-					held ? "has" : "does not have", RE::TESFullName::GetFullName(a_rank), a_rank.formID);
+			if (Trace::IsOpen() && held != (a_player.GetPerkRank(perk) != 0)) {
+				Trace::First("menu", "The HasPerk condition says the player {:s} {:s} while the player's own perks say the opposite, and NEC goes by the condition",
+					held ? "has" : "does not have", Trace::Form{ &a_rank });
 			}
 			return held;
 		}

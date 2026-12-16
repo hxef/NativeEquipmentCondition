@@ -107,7 +107,7 @@ namespace Provenance
 		std::vector<std::pair<const RE::TESNPC*, float>> kits;
 		std::vector<const RE::TESNPC*>                  issuedNothing;
 		std::vector<const RE::TESNPC*>                  armored;
-		for (const auto* npc : g_dataHandler->GetFormArray<RE::TESNPC>()) {
+		for (const auto* npc : hxef::g_dataHandler->GetFormArray<RE::TESNPC>()) {
 			if (!npc) {
 				continue;
 			}

@@ -7,6 +7,8 @@
 #include "Gameplay/FoodSpoil/Food.h"
 #include "Gameplay/FoodSpoil/FoodSpoil.h"
 
+#include "hxef/Vanilla.h"
+
 #include <algorithm>
 #include <cstdint>
 
@@ -21,14 +23,10 @@ namespace FoodSpoil
 		// Added to the day before it is stored, see Stamp.h.
 		constexpr float DAY_OFFSET = 10000.0F;
 
-		// What the sliders allow, see fRawFoodDays.
-		constexpr float FEWEST_DAYS = 0.25F;
-		constexpr float MOST_DAYS = 30.0F;
-
+		// The days a food of a_kind keeps, as its slider counts them.
 		float DaysOf(Kind a_kind)
 		{
-			const auto days = (a_kind == Kind::kCooked ? Settings::fCookedFoodDays : Settings::fRawFoodDays).GetValue();
-			return std::clamp(days, FEWEST_DAYS, MOST_DAYS);
+			return (a_kind == Kind::kCooked ? Settings::fCookedFoodDays : Settings::fRawFoodDays).Held();
 		}
 
 		// The days the ordinary food of this load order keeps: those of the
@@ -112,9 +110,7 @@ namespace FoodSpoil
 
 	std::optional<float> Today()
 	{
-		const auto* calendar = RE::Calendar::GetSingleton();
-		const auto* days = calendar ? calendar->gameDaysPassed : nullptr;
-		return days ? std::optional{ days->GetValue() } : std::nullopt;
+		return hxef::Vanilla::DaysPassed();
 	}
 
 	std::optional<float> StampOf(const RE::ExtraDataList* a_extra)
@@ -155,8 +151,8 @@ namespace FoodSpoil
 			a_extra.SetHealthPerc(Condition::INVALID_HEALTH);
 		}
 		if (a_start < 1.0F) {
-			TraceLog::Line("food", "{:s} [{:08X}] x{:d} found at {:.4f}, stamped on day {:.3f}, today is {:.3f}",
-				RE::TESFullName::GetFullName(a_object), a_object.formID, a_count, a_start, day, a_today);
+			Trace::Line("food", "{:s} x{:d} found at {:.4f}, stamped on day {:.3f}, today is {:.3f}",
+				Trace::Form{ &a_object }, a_count, a_start, day, a_today);
 		}
 	}
 
@@ -267,8 +263,7 @@ namespace FoodSpoil
 		if (!extra) {
 			// Vanilla's item adds and a container's fill give each stack a list
 			// of its own, so none is known to come here.
-			TraceLog::Line("food", "{:s} [{:08X}] x{:d} left alone, no extra data list to stamp", RE::TESFullName::GetFullName(a_object),
-				a_object.formID, a_stack.count);
+			Trace::Line("food", "{:s} x{:d} left alone, no extra data list to stamp", Trace::Form{ &a_object }, a_stack.count);
 			return false;
 		}
 		if (!today || IsSpoiled(extra)) {
@@ -289,8 +284,8 @@ namespace FoodSpoil
 				return true;
 			}
 			Spoil(*extra);
-			TraceLog::Line("food", "{:s} [{:08X}] x{:d} spoiled as it arrived, stamped on day {:.3f}, today is {:.3f}",
-				RE::TESFullName::GetFullName(a_object), a_object.formID, a_stack.count, start, *today);
+			Trace::Line("food", "{:s} x{:d} spoiled as it arrived, stamped on day {:.3f}, today is {:.3f}",
+				Trace::Form{ &a_object }, a_stack.count, start, *today);
 			// Under AddStack's inventory lock, so the event waits for NEC's
 			// next kick, see ScriptEvents.h.
 			ScriptEvents::Spoiled(a_list.owner.get().get(), a_object, a_stack.count);

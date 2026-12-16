@@ -1,11 +1,10 @@
 #include "Core/Parts.h"
 
+#include "Core/PieceRows.h"
 #include "Core/Pieces.h"
 
-#include <algorithm>
-#include <array>
-#include <cstddef>
-#include <iterator>
+#include "hxef/Parts.h"
+
 #include <span>
 
 // What each setting works through. The MCM page reads it to say which
@@ -73,25 +72,11 @@ namespace
 	constexpr Piece RANGE[]{ kRange };
 	constexpr Piece RANGE_SIDE[]{ kRangeCardsContainers, kRangeCardsWorkbench, kRangeCardsCooking, kRangeCardsPipboy };
 
-	// Every piece of Lists, in their order.
-	template <const auto&... Lists>
-	consteval auto Joined()
-	{
-		std::array<Piece, (std::size(Lists) + ...)> joined{};
-		std::size_t                                 i = 0;
-		for (const auto list : { std::span<const Piece>{ Lists }... }) {
-			for (const auto piece : list) {
-				joined[i++] = piece;
-			}
-		}
-		return joined;
-	}
-
 	// The weapon start moves every weapon penalty's line, so it does
 	// nothing only once all of them are off. The jams have a start of their
 	// own.
-	constexpr auto WEAPON_PENALTIES = Joined<DAMAGE, FIRE_RATE, CRIT_METER, ACCURACY, RANGE>();
-	constexpr auto WEAPON_PENALTIES_SIDE = Joined<FIRE_RATE_SIDE, ACCURACY_SIDE, RANGE_SIDE>();
+	constexpr auto WEAPON_PENALTIES = hxef::Joined<DAMAGE, FIRE_RATE, CRIT_METER, ACCURACY, RANGE>();
+	constexpr auto WEAPON_PENALTIES_SIDE = hxef::Joined<FIRE_RATE_SIDE, ACCURACY_SIDE, RANGE_SIDE>();
 
 	constexpr Piece BENCH[]{ kBench };
 	constexpr Piece PIPBOY_REPAIRS[]{ kPipboyRepairs };
@@ -130,7 +115,7 @@ namespace
 	// trading, the workbench and the power armor station, and the Pip-Boy.
 	constexpr Piece POWER_ARMOR_CND[]{ kCndContainers, kCndWorkbench, kCndPipboy };
 
-	constexpr SettingLink SETTINGS[]{
+	constexpr hxef::SettingLink SETTINGS[]{
 		{ &Settings::bSpawnCondition, nullptr, WORN_LOOT, WORN_LOOT_SIDE, WORN_LOOT_EXCEPTIONS },
 		// The switch turns off the bench's REPAIR and NEC's perk lines.
 		{ &Settings::bWorkbenchRepair, &Settings::fBenchCostMult, BENCH, PERK_PAGES },
@@ -257,79 +242,15 @@ namespace
 		{ &Settings::fTraderSignY, &Settings::bVendorRepair, TRADER_REPAIRS },
 	};
 
-	// Every setting changes something, no list names kNone or a piece twice,
-	// and a piece that is always there is no other list's.
-	consteval bool PiecesOnce()
-	{
-		for (const auto& link : SETTINGS) {
-			if (link.core.empty() && link.always == kNone) {
-				return false;
-			}
-			for (const auto list : { link.core, link.side, link.exceptions }) {
-				for (const auto piece : list) {
-					if (piece == kNone || Untakeable(piece)) {
-						return false;
-					}
-					for (const auto other : { link.core, link.side, link.exceptions }) {
-						if (std::ranges::count(other, piece) != (other.data() == list.data() ? 1 : 0)) {
-							return false;
-						}
-					}
-				}
-			}
-		}
-		return true;
-	}
-	static_assert(PiecesOnce());
+	// Every setting changes something, no list names NO_PIECE or a piece
+	// twice, and a piece that is always there is no other list's.
+	static_assert(hxef::LinksOnce(SETTINGS, PIECES));
 
 	// Every under is a setting that leads its own block.
-	consteval bool UnderLeads()
-	{
-		for (const auto& link : SETTINGS) {
-			if (!link.under) {
-				continue;
-			}
-			bool found = false;
-			for (const auto& lead : SETTINGS) {
-				found = found || (!lead.under && lead.setting == link.under);
-			}
-			if (!found) {
-				return false;
-			}
-		}
-		return true;
-	}
-	static_assert(UnderLeads());
+	static_assert(hxef::UnderLeads(SETTINGS));
 }
 
-std::span<const SettingLink> SettingLinks()
+std::span<const hxef::SettingLink> hxef::SettingLinks()
 {
 	return SETTINGS;
-}
-
-const SettingLink* LinkOf(const Settings::Named& a_setting)
-{
-	const auto it = std::ranges::find(SETTINGS, &a_setting, &SettingLink::setting);
-	return it != std::end(SETTINGS) ? &*it : nullptr;
-}
-
-std::bitset<PART_COUNT> PartsOf(const SettingLink& a_link)
-{
-	std::bitset<PART_COUNT> parts;
-	for (const auto list : { a_link.core, a_link.side, a_link.exceptions }) {
-		for (const auto piece : list) {
-			parts.set(static_cast<std::size_t>(RowOfPiece(piece).part));
-		}
-	}
-	parts.reset(static_cast<std::size_t>(Part::kNone));
-	return parts;
-}
-
-std::bitset<PART_COUNT> CoreParts(const SettingLink& a_link)
-{
-	std::bitset<PART_COUNT> parts;
-	for (const auto piece : a_link.core) {
-		parts.set(static_cast<std::size_t>(RowOfPiece(piece).part));
-	}
-	return parts;
 }

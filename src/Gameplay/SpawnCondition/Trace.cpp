@@ -58,7 +58,7 @@ namespace SpawnCondition
 	void OpenBlock(const Restock* a_restock)
 	{
 		if (!a_restock) {
-			TraceLog::Group("SPAWN", "weapons and armor entering inventories");
+			Trace::Group("SPAWN", "weapons and armor entering inventories");
 		}
 	}
 }

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 // The price on the inspect screen at a trader. While a barter screen is open
 // the game marks every price up or down for the trader, in whichever direction

@@ -3,6 +3,8 @@
 #include "Core/TraceLog/TraceLog.h"
 #include "UI/Repair/VendorRepair/Quote.h"
 
+#include "hxef/Forms.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -223,7 +225,7 @@ namespace VendorRepair
 		[[nodiscard]] std::string Which(const Chest& a_chest)
 		{
 			const auto* base = a_chest.ref->GetObjectReference();
-			return std::format("Chest {:08X} of {:08X}, {:s}", a_chest.ref->formID, base ? base->formID : 0,
+			return std::format("Chest {:08X} of {:08X}, {:s}", a_chest.ref->formID, hxef::Forms::IdOf(base),
 				a_chest.how);
 		}
 
@@ -256,7 +258,7 @@ namespace VendorRepair
 				}
 				return true;
 			});
-			TraceLog::Line("menu", "{:s}, rolls at level {:d} and can hand out {:d} items", Which(a_chest), level,
+			Trace::Line("menu", "{:s}, rolls at level {:d} and can hand out {:d} items", Which(a_chest), level,
 				out.size());
 			return out;
 		}
@@ -273,7 +275,7 @@ namespace VendorRepair
 					}
 				}
 			}
-			TraceLog::Line("menu", "{:s}, is filled by a script and holds {:d} items", Which(a_chest), out.size());
+			Trace::Line("menu", "{:s}, is filled by a script and holds {:d} items", Which(a_chest), out.size());
 			return out;
 		}
 
@@ -295,8 +297,7 @@ namespace VendorRepair
 			};
 			add(a_merchant, "the merchant container");
 
-			auto*       store = RE::TESForm::GetFormByEditorID<RE::BGSDefaultObject>("VendorKeywordLinkedRefFormList");
-			const auto* keywords = store ? store->GetForm<RE::BGSListForm>() : nullptr;
+			const auto* keywords = hxef::Forms::DefaultForm<RE::BGSListForm>("VendorKeywordLinkedRefFormList");
 			if (keywords) {
 				for (auto* form : keywords->arrayOfForms) {
 					auto* keyword = form ? form->As<RE::BGSKeyword>() : nullptr;
@@ -343,7 +344,7 @@ namespace VendorRepair
 				continue;
 			}
 			if (listed) {
-				TraceLog::Line("menu", "{:s}, is filled by a script and left out", Which(chest));
+				Trace::Line("menu", "{:s}, is filled by a script and left out", Which(chest));
 			} else {
 				Either(out, AsItStands(chest));
 			}

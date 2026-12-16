@@ -1,7 +1,8 @@
 #pragma once
 
-#include "Core/Plugin.h"
 #include "Core/Text/Text.h"
+
+#include "hxef/Plugin.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -10,7 +11,7 @@
 
 // The trader list, for a player or a patch that sets by hand how far a trader
 // repairs a kind of gear. A file in Data/F4SE/Plugins/NEC/Traders/, such as
-// MyTraders.ini, has lines in the form Core/ListFiles.h gives, each naming 1
+// MyTraders.ini, has lines in the form hxef/ListFiles.h gives, each naming 1
 // trader with 1 or more kinds after it, each kind with how far, split by
 // commas:
 //
@@ -47,7 +48,7 @@ namespace VendorRepair::TraderList
 
 	// The line that sets a_trade for a_trader: their ref ID's, else their base
 	// ID's, else their vendor faction's, or nothing. Safe from any thread, see
-	// Core/Snapshot.h.
+	// hxef/Snapshot.h.
 	[[nodiscard]] std::optional<Set> Find(const RE::Actor& a_trader, Text::Trade a_trade);
 
 	// The IDs a line names a_trader by, for the trace log, as "ref ID

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 // REPAIR on the Pip-Boy's inspect screen, the one INSPECT opens on a weapon or
 // armor row. While iPipboyRepair is 1, REPAIR shows last on the screen's bar
@@ -27,7 +27,7 @@ namespace Workbench::Inspect
 	// patches the 3 places behind the bench's REPAIR, since REPAIR here rides
 	// on them. It and the key place are read from what the patch calls
 	// return, since no link holds before the row's turn ends, see
-	// CallPatch::Begin.
+	// hxef::Patch::Begin.
 	void Install(bool a_benchPatched);
 
 	// Forgets the last inspect screen, for a new workbench menu movie.
@@ -47,6 +47,6 @@ namespace Workbench::Inspect
 	// highlighted row and no bar to take REPAIR, T stays vanilla.
 	void OnFrame(Scaleform::GFx::Movie& a_movie);
 
-	// Whether NEC acts through the key place now, see CallPatch::LinkBase.
+	// Whether NEC acts through the key place now, see hxef::Patch::LinkBase.
 	[[nodiscard]] bool KeyLive();
 }

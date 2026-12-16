@@ -1,9 +1,10 @@
 #pragma once
 
-#include "Core/Plugin.h"
 #include "Core/Text/Text.h"
 
 #include "UI/Repair/SelectedItem.h"
+
+#include "hxef/Plugin.h"
 
 #include <cstddef>
 #include <cstdint>

@@ -82,6 +82,6 @@ namespace HudCondition
 	// lines up with a_aim, with the anchor's ends and middle, and with
 	// each part's edges a_gap away, and part of it stays level with the
 	// anchor.
-	[[nodiscard]] std::vector<Try> Tries(const Roles::Box& a_anchor, const Roles::Box& a_box, double a_gap, const Flash::Point& a_aim,
+	[[nodiscard]] std::vector<Try> Tries(const Roles::Box& a_anchor, const Roles::Box& a_box, double a_gap, const hxef::Flash::Point& a_aim,
 		std::span<const Roles::Hud::Part> a_parts);
 }

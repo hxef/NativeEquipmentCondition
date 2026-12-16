@@ -11,6 +11,9 @@
 #include "Core/Text/Text.h"
 #include "Core/TraceLog/TraceLog.h"
 
+#include "hxef/Events.h"
+#include "hxef/Hud.h"
+
 #include <string>
 
 namespace ArmorWear
@@ -173,18 +176,13 @@ namespace ArmorWear
 		// prompt, so the armor pointer is still valid then.
 		void AfterBreak(RE::TESObjectARMO& a_armor)
 		{
-			const auto* tasks = F4SE::GetTaskInterface();
-			if (!tasks) {
-				return;
-			}
-
 			auto* armor = &a_armor;
-			tasks->AddTask([armor]() {
+			hxef::Events::Later([armor]() {
 				const auto name = RE::TESFullName::GetFullName(*armor);
 				const auto said = Text::ArmorWornOut(name);
-				RE::SendHUDMessage::ShowHUDMessage(said.c_str(), nullptr, true, false);
+				hxef::Hud::Line(said, { .warning = false });
 
-				TraceLog::Line("wear", "{:s} [{:08X}] is worn out and stays on until it is taken off", name, armor->formID);
+				Trace::Line("wear", "{:s} is worn out and stays on until it is taken off", Trace::Form{ armor });
 			});
 		}
 	}
@@ -199,7 +197,7 @@ namespace ArmorWear
 		// A split that leaves the health unchanged merges straight back, so
 		// only a change is worth reporting.
 		if (wear.moved && count > 1) {
-			TraceLog::For(a_theirs).Line("wear", "worn copy split off a stack of {:d}", count);
+			Trace::For(a_theirs).Line("wear", "worn copy split off a stack of {:d}", count);
 		}
 
 		// The inventory lock is released by here, which is what makes queueing

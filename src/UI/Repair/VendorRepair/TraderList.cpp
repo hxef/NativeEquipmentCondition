@@ -1,11 +1,13 @@
 #include "UI/Repair/VendorRepair/TraderList.h"
 
 #include "Condition/Repair.h"
-#include "Core/IniText.h"
-#include "Core/ListFiles.h"
-#include "Core/Snapshot.h"
 #include "UI/Repair/VendorRepair/Stock.h"
 #include "UI/Repair/VendorRepair/VendorRepair.h"
+
+#include "hxef/Forms.h"
+#include "hxef/Ini.h"
+#include "hxef/ListFiles.h"
+#include "hxef/Snapshot.h"
 
 #include <algorithm>
 #include <array>
@@ -47,18 +49,15 @@ namespace VendorRepair::TraderList
 		// A reference goes by its base's name.
 		std::string NameOf(const RE::TESForm& a_form)
 		{
-			const auto*       ref = a_form.As<RE::TESObjectREFR>();
-			const auto*       base = ref ? ref->GetObjectReference() : &a_form;
-			const std::string name{ base ? RE::TESFullName::GetFullName(*base) : std::string_view{} };
-			return name.empty() ? std::format("[{:08X}]", a_form.formID) : std::format("{:s} [{:08X}]", name, a_form.formID);
+			return hxef::Forms::Named(&a_form, hxef::Forms::Nameless::kBare, hxef::Forms::RefName::kBase);
 		}
 
 		// "Fallout4.esm|002CB9" for a form ID in the load order, by the plugin
 		// whose slot it carries, or nothing for a form the game made.
 		std::optional<std::string> Spelled(RE::TESFormID a_id)
 		{
-			if (const auto* plugin = ListFiles::PluginOf(a_id)) {
-				return ListFiles::Spelled(*plugin, ListFiles::LocalOf(*plugin, a_id));
+			if (const auto* plugin = hxef::ListFiles::PluginOf(a_id)) {
+				return hxef::ListFiles::Spelled(*plugin, hxef::ListFiles::LocalOf(*plugin, a_id));
 			}
 			return std::nullopt;
 		}
@@ -78,13 +77,8 @@ namespace VendorRepair::TraderList
 		// none.
 		RE::TESFormID NpcOf(const RE::Actor& a_trader)
 		{
-			const RE::TESForm* records[2]{};
-			if (a_trader.extraList) {
-				if (const auto* leveled = a_trader.extraList->GetByType<RE::ExtraLeveledCreature>()) {
-					records[0] = leveled->originalBase;
-				}
-			}
-			records[1] = a_trader.GetObjectReference();
+			const auto*        leveled = hxef::Forms::Extra<RE::ExtraLeveledCreature>(a_trader);
+			const RE::TESForm* records[]{ leveled ? leveled->originalBase : nullptr, a_trader.GetObjectReference() };
 			for (const auto* record : records) {
 				if (record && record->Is(RE::ENUM_FORM_ID::kNPC_) && !record->IsCreated()) {
 					return record->formID;
@@ -97,14 +91,14 @@ namespace VendorRepair::TraderList
 		std::array<RE::TESFormID, TIERS> WhoIs(const RE::Actor& a_trader)
 		{
 			const auto* faction = a_trader.vendorFaction;
-			return { a_trader.IsCreated() ? 0 : a_trader.formID, NpcOf(a_trader), faction ? faction->formID : 0 };
+			return { a_trader.IsCreated() ? 0 : a_trader.formID, NpcOf(a_trader), hxef::Forms::IdOf(faction) };
 		}
 
 		// -------------------------------------------------------------------
 		// The lines
 		// -------------------------------------------------------------------
 
-		constexpr ListFiles::List LIST{
+		constexpr hxef::ListFiles::List LIST{
 			.folder = "Traders",
 			.unread = "measures every trader",
 			.word = "kind level",
@@ -126,17 +120,17 @@ namespace VendorRepair::TraderList
 		// "armor 90" as the kind and its level, or nothing once a_faults says
 		// what is wrong with it.
 		std::optional<std::pair<Trade, Set>> Parse(std::string_view a_word, std::string_view a_file, std::size_t a_line,
-			ListFiles::Faults& a_faults)
+			hxef::ListFiles::Faults& a_faults)
 		{
 			const auto gap = a_word.find_first_of(" \t");
 			const auto kind = a_word.substr(0, gap);
-			const auto level = gap == std::string_view::npos ? std::string_view{} : IniText::Trimmed(a_word.substr(gap));
+			const auto level = gap == std::string_view::npos ? std::string_view{} : hxef::IniText::Trimmed(a_word.substr(gap));
 			if (level.empty() || level.find_first_of(" \t") != std::string_view::npos) {
 				a_faults.Add(std::format("{:s} line {:d}: {:s} is not a kind and a level, such as armor 70, so NEC skips it.",
 					a_file, a_line, a_word));
 				return std::nullopt;
 			}
-			const auto trade = std::ranges::find_if(TRADES, [kind](Trade a_trade) { return IniText::SameName(Named(a_trade), kind); });
+			const auto trade = std::ranges::find_if(TRADES, [kind](Trade a_trade) { return hxef::IniText::SameName(Named(a_trade), kind); });
 			if (trade == std::end(TRADES)) {
 				a_faults.Add(std::format("{:s} line {:d}: {:s} is not weapons, armor or clothing, so NEC skips it.", a_file, a_line, kind));
 				return std::nullopt;
@@ -146,12 +140,12 @@ namespace VendorRepair::TraderList
 			Set           set{ .level = std::nullopt, .file = std::string{ a_file }, .line = a_line };
 			std::uint32_t percent = 0;
 			const auto [end, ec] = std::from_chars(level.data(), level.data() + level.size(), percent);
-			if (IniText::SameName(level, "none")) {
+			if (hxef::IniText::SameName(level, "none")) {
 				set.level = 0;
 			} else if (ec == std::errc{} && end == level.data() + level.size() && percent >= MIN_CEILING && percent <= Repair::FULL &&
 					   percent % 10 == 0) {
 				set.level = percent;
-			} else if (!IniText::SameName(level, "measured")) {
+			} else if (!hxef::IniText::SameName(level, "measured")) {
 				a_faults.Add(std::format("{:s} line {:d}: {:s} is not 30 to 100 in steps of 10, none or measured, so NEC skips it.",
 					a_file, a_line, level));
 				return std::nullopt;
@@ -177,7 +171,7 @@ namespace VendorRepair::TraderList
 			std::vector<std::string_view> pieces;
 			for (auto rest = a_word;;) {
 				const auto comma = rest.find(',');
-				pieces.push_back(IniText::Trimmed(rest.substr(0, comma)));
+				pieces.push_back(hxef::IniText::Trimmed(rest.substr(0, comma)));
 				if (comma == std::string_view::npos) {
 					return pieces;
 				}
@@ -190,7 +184,7 @@ namespace VendorRepair::TraderList
 		// a_who is how NEC.log names the form, and a_unloaded says it was not
 		// loaded, said once with the first kind the line sets.
 		void Keep(Reading& a_reading, Tier a_tier, RE::TESFormID a_id, std::string_view a_who, bool a_unloaded, std::string_view a_word,
-			std::string_view a_file, std::size_t a_line, ListFiles::Faults& a_faults)
+			std::string_view a_file, std::size_t a_line, hxef::ListFiles::Faults& a_faults)
 		{
 			const auto pieces = Pieces(a_word);
 			for (std::size_t i = 0; i < pieces.size(); i++) {
@@ -223,7 +217,7 @@ namespace VendorRepair::TraderList
 		}
 
 		// A line whose form is loaded, by what the form is.
-		void Take(Reading& a_reading, const ListFiles::Line& a_line, ListFiles::Faults& a_faults)
+		void Take(Reading& a_reading, const hxef::ListFiles::Line& a_line, hxef::ListFiles::Faults& a_faults)
 		{
 			const auto& form = a_line.form;
 			const auto  tier = form.Is(RE::ENUM_FORM_ID::kACHR) ? std::optional{ Tier::kPlaced } :
@@ -243,7 +237,7 @@ namespace VendorRepair::TraderList
 		void Report(std::string_view a_file, const std::array<std::size_t, TIERS>& a_counts)
 		{
 			const auto counted = [](std::size_t a_tier, std::size_t a_count) { return std::format("{:d} by {:s}", a_count, TIER_NAMES[a_tier]); };
-			REX::INFO("{:s} sets {:s}.", a_file, ListFiles::Summary(a_counts, counted, "repair level", "repair levels"));
+			REX::INFO("{:s} sets {:s}.", a_file, hxef::ListFiles::Summary(a_counts, counted, "repair level", "repair levels"));
 		}
 
 		// -------------------------------------------------------------------
@@ -252,16 +246,16 @@ namespace VendorRepair::TraderList
 
 		// Read from the main thread and from a Papyrus thread that asks
 		// GetTraderRepairLevel, and never changed once published.
-		Snapshot<Table> g_table;
+		hxef::Snapshot<Table> g_table;
 	}
 
 	void Load()
 	{
 		Reading reading;
-		ListFiles::Read(
-			LIST, [&reading](const ListFiles::Line& a_line, ListFiles::Faults& a_faults) { Take(reading, a_line, a_faults); },
-			[&reading](const ListFiles::Unloaded& a_line, ListFiles::Faults& a_faults) {
-				Keep(reading, Tier::kPlaced, a_line.plugin.GetLoadOrderFormID(a_line.local), ListFiles::Spelled(a_line.plugin, a_line.local), true,
+		hxef::ListFiles::Read(
+			LIST, [&reading](const hxef::ListFiles::Line& a_line, hxef::ListFiles::Faults& a_faults) { Take(reading, a_line, a_faults); },
+			[&reading](const hxef::ListFiles::Unloaded& a_line, hxef::ListFiles::Faults& a_faults) {
+				Keep(reading, Tier::kPlaced, a_line.plugin.GetLoadOrderFormID(a_line.local), hxef::ListFiles::Spelled(a_line.plugin, a_line.local), true,
 					a_line.word, a_line.file, a_line.number, a_faults);
 			},
 			[&reading](std::string_view a_file) {

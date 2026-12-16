@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Core/Plugin.h"
-
 #include "Gameplay/HealthDamage/Curve.h"
+
+#include "hxef/Plugin.h"
 
 // What the files of this feature share. Private to this folder.
 namespace HealthDamage

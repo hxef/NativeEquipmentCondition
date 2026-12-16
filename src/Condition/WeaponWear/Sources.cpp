@@ -2,6 +2,8 @@
 
 #include "Core/TraceLog/TraceLog.h"
 
+#include "hxef/Forms.h"
+
 #include <cstdint>
 #include <mutex>
 #include <unordered_set>
@@ -24,17 +26,17 @@ namespace WeaponWear
 				return;
 			}
 
-			TraceLog::Line("sources", "  {:s} {:s} [{:08X}], {:d} effects",
-				a_what, RE::TESFullName::GetFullName(*a_item), a_item->formID, a_item->listOfEffects.size());
+			Trace::Line("sources", "  {:s} {:s}, {:d} effects",
+				a_what, Trace::Form{ a_item }, a_item->listOfEffects.size());
 
 			for (const auto* effect : a_item->listOfEffects) {
 				if (!effect) {
 					continue;
 				}
 				const auto* setting = effect->effectSetting;
-				TraceLog::Line("sources", "    {:s} [{:08X}] magnitude {:.2f}",
+				Trace::Line("sources", "    {:s} [{:08X}] magnitude {:.2f}",
 					setting ? RE::TESFullName::GetFullName(*setting) : "?"sv,
-					setting ? setting->formID : 0, effect->data.magnitude);
+					hxef::Forms::IdOf(setting), effect->data.magnitude);
 			}
 		}
 	}
@@ -54,20 +56,20 @@ namespace WeaponWear
 
 		const auto* weapon = static_cast<const RE::TESObjectWEAP::InstanceData*>(a_data);
 
-		TraceLog::Line("sources", "{:s} [{:08X}] from {:s} instance data, physical damage {:d}",
-			RE::TESFullName::GetFullName(a_object), a_object.formID,
+		Trace::Line("sources", "{:s} from {:s} instance data, physical damage {:d}",
+			Trace::Form{ &a_object },
 			a_perStack ? "per stack" : "base form", weapon->attackDamage);
 
 		if (weapon->damageTypes && !weapon->damageTypes->empty()) {
 			for (const auto& entry : *weapon->damageTypes) {
 				const auto* type = entry.first;
 				const auto* damage = type ? type->As<RE::BGSDamageType>() : nullptr;
-				TraceLog::Line("sources", "  damage type {:s} [{:08X}] value {:d}",
-					damage ? TraceLog::TypeName(*damage) : "?"sv,
-					type ? type->formID : 0, entry.second.i);
+				Trace::Line("sources", "  damage type {:s} [{:08X}] value {:d}",
+					damage ? Trace::TypeName(*damage) : "?"sv,
+					hxef::Forms::IdOf(type), entry.second.i);
 			}
 		} else {
-			TraceLog::Line("sources", "  no damage types");
+			Trace::Line("sources", "  no damage types");
 		}
 
 		// The weapon's own object effect comes off the form, the ones its mods

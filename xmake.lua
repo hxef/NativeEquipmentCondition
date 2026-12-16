@@ -1,5 +1,6 @@
 -- include subprojects
 includes("lib/commonlibf4")
+includes("lib/hxefcore")
 
 -- A Linux host builds the Windows DLL through the contrib/linux-cross
 -- submodule, which a Windows build never reads.
@@ -74,6 +75,9 @@ target("NEC")
         options = { old_gen = true }
     })
 
+    -- Hxef Core, lib/hxefcore, the code the plugins of hxef share.
+    add_deps("hxefcore")
+
     -- Every file under src, with includes written from src. legacy/ is never
     -- built.
     add_files("src/**.cpp")
@@ -87,25 +91,45 @@ target("NEC")
     add_cxflags("/utf-8", { tools = { "cl", "clang_cl" } })
 
     -- Core/Text/Keys.h and NEC.psc are written into the generated folder
-    -- first, see xmake/texts.lua. NEC.psc gets the version as text, such as
-    -- 1.9.1, and as 1 number, such as 10901, in its comments and in what
-    -- GetScriptVersion returns. xmake/version.lua makes both, for xmake
-    -- apidoc too.
+    -- first. Keys.h comes from publish/Translations/en.ini, and the language
+    -- files NEC ships, 1 per language with its lines and Hxef Core's, go into
+    -- Translations there, see lib/hxefcore/xmake/texts.lua. NEC.psc gets the
+    -- version as text, such as 1.9.1, and as 1 number, such as 10901, in its
+    -- comments and in what GetScriptVersion returns.
+    -- lib/hxefcore/xmake/version.lua makes both, for xmake apidoc too.
     add_configfiles("publish/Scripts/Source/User/NEC.psc.in", { prefixdir = "papyrus" })
     on_config(function (target)
         target:add("includedirs", target:autogendir())
-        import("version", { rootdir = path.join(os.projectdir(), "xmake") })
-        for name, value in pairs(version.configvars(target:version())) do
+        target:add("installfiles", path.join(target:autogendir(), "Translations", "*.ini"), { prefixdir = "F4SE/Plugins/NEC/Translations" })
+        import("version", { rootdir = path.join(os.projectdir(), "lib", "hxefcore", "xmake") })
+        for name, value in pairs(version.configvars(target:version(), "NEC")) do
             target:set("configvar", name, value)
         end
     end)
     before_build(function (target)
-        import("texts", { rootdir = path.join(os.projectdir(), "xmake") })
-        texts.build(target:autogendir())
+        import("texts", { rootdir = path.join(os.projectdir(), "lib", "hxefcore", "xmake") })
+        texts.build(target:autogendir(), {
+            folder = path.join(os.projectdir(), "publish", "Translations"),
+            header = "Core/Text/Keys.h",
+            namespace = "Text",
+            table = "kPlugin",
+            prefix = "",
+            sources = path.join(os.projectdir(), "src"),
+            owner = "NEC.dll",
+            -- Hxef Core's Preset rows find a shipped preset's line by its
+            -- file name, PRESET_ABOUT_NEW_VEGAS for NEC_New_Vegas.ini.
+            presets = { prefix = "NEC_", folder = path.join(os.projectdir(), "publish", "MCM_Presets") },
+        })
+        texts.join(path.join(target:autogendir(), "Translations"), {
+            folder = path.join(os.projectdir(), "publish", "Translations"),
+            library = path.join(os.projectdir(), "lib", "hxefcore", "lang"),
+            presets = true,
+        })
     end)
 
     -- NEC.ini ships in CONFIG and the presets NEC ships in CONFIG/MCM_Presets,
-    -- the language files in NEC/Translations, README.txt and
+    -- the language files in NEC/Translations from the generated folder, see
+    -- on_config, README.txt and
     -- NEC_Papyrus_API.txt in DOCS, the vanilla fridge list in NEC/Fridge, an
     -- example file in NEC/Exclude, NEC/Food, NEC/Fridge, NEC/Traders and
     -- NEC/Wear, and the MCM page's config.json in the folder MCM reads, all
@@ -119,7 +143,6 @@ target("NEC")
     add_installfiles("publish/NEC_Papyrus_API.txt", { prefixdir = DOCS })
     set_values("nec.docs", DOCS)
     set_values("nec.config", CONFIG)
-    add_installfiles("publish/Translations/*.ini", { prefixdir = "F4SE/Plugins/NEC/Translations" })
     add_installfiles("publish/Exclude/*.ini", { prefixdir = "F4SE/Plugins/NEC/Exclude" })
     add_installfiles("publish/Food/*.ini", { prefixdir = "F4SE/Plugins/NEC/Food" })
     add_installfiles("publish/Fridge/*.ini", { prefixdir = "F4SE/Plugins/NEC/Fridge" })
@@ -128,12 +151,25 @@ target("NEC")
     add_installfiles("publish/MCM_Presets/*.ini", { prefixdir = CONFIG .. "/MCM_Presets" })
     add_installfiles("publish/MCM/Config/NEC/config.json", { prefixdir = "MCM/Config/NEC" })
 
+    -- What the DLL is made from, for the record each build writes beside it
+    -- and xmake release checks, see lib/hxefcore/xmake/sources.lua: the files,
+    -- from the project's root, and the paths whose git state the record names.
+    -- en.ini counts, since its English is compiled in, and NEC.psc.in, which
+    -- NEC.pex is built from beside it.
+    set_values("nec.sources", "xmake.lua", "xmake/*.lua", "publish/Translations/en.ini",
+        "publish/Scripts/Source/User/NEC.psc.in", "src/**", "lib/commonlibf4/xmake.lua", "lib/commonlibf4/include/**",
+        "lib/commonlibf4/src/**", "lib/commonlibf4/lib/**", "lib/hxefcore/xmake.lua", "lib/hxefcore/xmake/*.lua",
+        "lib/hxefcore/lang/en.ini", "lib/hxefcore/include/**", "lib/hxefcore/src/**")
+    set_values("nec.git", "xmake.lua", "xmake", "publish/Translations/en.ini", "publish/Scripts/Source/User/NEC.psc.in",
+        "src", "lib/commonlibf4", "lib/hxefcore")
+
     -- Records what the DLL was built from for xmake release, see
-    -- xmake/sources.lua, compiles NEC.pex, see xmake/papyrus.lua, then
-    -- deploys when deploy_dir is set.
+    -- lib/hxefcore/xmake/sources.lua, compiles NEC.pex, see xmake/papyrus.lua,
+    -- then deploys when deploy_dir is set, see lib/hxefcore/xmake/deploy.lua.
     after_build(function (target)
-        import("sources", { rootdir = path.join(os.projectdir(), "xmake") })
-        sources.write(target:targetfile())
+        local xmakedir = path.join(os.projectdir(), "lib", "hxefcore", "xmake")
+        import("sources", { rootdir = xmakedir })
+        sources.write(target:targetfile(), { files = target:values("nec.sources"), git = target:values("nec.git") })
         import("papyrus", { rootdir = path.join(os.projectdir(), "xmake") })
         local pex = papyrus.build(target)
 
@@ -141,6 +177,7 @@ target("NEC")
         if not dir or dir == "" then
             return
         end
+        import("deploy", { rootdir = xmakedir })
         local plugins = path.join(dir, "F4SE", "Plugins")
         local mcm = path.join(dir, "MCM", "Config", "NEC")
         local docs = path.join(dir, target:values("nec.docs"))
@@ -154,29 +191,19 @@ target("NEC")
             { path.join(publish, "NEC_Papyrus_API.txt"), docs },
             { path.join(publish, "MCM", "Config", "NEC", "config.json"), mcm },
         }
-        for _, folder in ipairs({ "Translations", "Exclude", "Food", "Fridge", "Traders", "Wear" }) do
+        for _, file in ipairs(os.files(path.join(target:autogendir(), "Translations", "*.ini"))) do
+            table.insert(files, { file, path.join(plugins, "NEC", "Translations") })
+        end
+        for _, folder in ipairs({ "Exclude", "Food", "Fridge", "Traders", "Wear" }) do
             for _, file in ipairs(os.files(path.join(publish, folder, "*.ini"))) do
                 table.insert(files, { file, path.join(plugins, "NEC", folder) })
             end
         end
-        for _, file in ipairs(os.files(path.join(publish, "MCM_Presets", "*.ini"))) do
-            table.insert(files, { file, path.join(config, "MCM_Presets") })
-        end
+        table.join2(files, deploy.presets(config))
         if pex then
             table.insert(files, { pex, path.join(dir, "Scripts") })
         end
-        for _, entry in ipairs(files) do
-            local file, into = entry[1], entry[2]
-            if file and os.isfile(file) then
-                -- Written beside the old file and then renamed over it, so a game
-                -- that still has the old DLL loaded keeps reading an intact copy.
-                os.mkdir(into)
-                local dest = path.join(into, path.filename(file))
-                os.cp(file, dest .. ".new")
-                os.mv(dest .. ".new", dest)
-            end
-        end
-        cprint("${bright green}deployed${clear} to %s", dir)
+        deploy.copy(dir, files)
     end)
 
 -- Packs build/NativeEquipmentCondition-<version>.zip, for any site, from the
@@ -197,7 +224,7 @@ target("NEC")
 -- It never builds. It ships the DLL, PDB and NEC.pex the last build made, byte
 -- for byte, and stops when they are missing or a file the DLL is made from
 -- differs from the one the build read, naming each such file, so build first.
--- A DLL built before xmake/sources.lua existed is judged by file times
+-- A DLL built before the build record existed is judged by file times
 -- instead. --lastbuild packs them anyway, for a change that never reaches the
 -- DLL, like a comment or this task.
 --
@@ -227,106 +254,36 @@ task("release")
         import("core.base.option")
         import("core.project.config")
         import("core.project.project")
-        import("utils.archive")
 
         config.load()
         if config.mode() ~= "releasedbg" then
             raise("release packs the optimized build, run xmake f -m releasedbg first")
         end
-
-        -- The lines under the line that holds only a_version, up to the next
-        -- version line, without the blank lines around them.
-        local function block(a_file, a_version)
-            local lines = {}
-            local inside = false
-            for line in (io.readfile(a_file) .. "\n"):gmatch("(.-)\r?\n") do
-                if line:match("^%d+%.%d+%.%d+$") then
-                    if inside then
-                        break
-                    end
-                    inside = line == a_version
-                elseif inside then
-                    table.insert(lines, line)
-                end
-            end
-            return (table.concat(lines, "\n"):gsub("^%s+", ""):gsub("%s+$", ""))
-        end
-
         local version = project.version()
         local nexus = option.get("nexus")
+        local hxef = path.join(os.projectdir(), "lib", "hxefcore")
+        import("release", { rootdir = path.join(hxef, "xmake") })
+        import("texts", { rootdir = path.join(hxef, "xmake") })
+
+        -- Checked first, so a text to fix stops the release early.
         local description, changelog
         if nexus then
-            -- Checked first, so a text to fix stops the release early. Nexus
-            -- Mods takes at most 255 characters for a file's description,
-            -- and every text here is plain ASCII, 1 byte each. The
-            -- description runs from "v<version>" to "OG/AE only" after a
-            -- blank line, the newlines counted.
-            local texts = path.join(os.projectdir(), "publish", "nexusmods")
-            description = block(path.join(texts, "file_descriptions.txt"), version)
-            changelog = block(path.join(texts, "changelog.txt"), version)
-            if description:sub(1, #("v" .. version)) ~= "v" .. version then
-                raise("publish/nexusmods/file_descriptions.txt needs a %s block that starts \"v%s\"", version, version)
-            end
-            if description:sub(-#"\n\nOG/AE only") ~= "\n\nOG/AE only" then
-                raise("the %s file description ends in a blank line and \"OG/AE only\"", version)
-            end
-            if #description > 255 then
-                raise("the %s file description is %d characters, and Nexus Mods takes 255", version, #description)
-            end
-            if changelog == "" then
-                raise("publish/nexusmods/changelog.txt needs a %s block", version)
-            end
+            description, changelog = release.nexus(version)
         end
 
-        import("texts", { rootdir = path.join(os.projectdir(), "xmake") })
-        texts.check()
+        -- NEC's language files with its presets' lines, then the library's,
+        -- and the API document against what xmake apidoc writes.
+        release.texts({ owner = "NEC.dll", presets = true })
         import("apidoc", { rootdir = path.join(os.projectdir(), "xmake") })
         apidoc.check()
 
-        -- The rule that makes NEC a DLL sets its kind only when a build
-        -- configures it, so here target:targetfile() still reads NEC.exe.
-        -- The last build's files are found by path in the target's folder.
         local target = project.target("NEC")
-        local dll = path.join(target:targetdir(), target:basename() .. ".dll")
-        local pdb = path.join(target:targetdir(), target:basename() .. ".pdb")
-
-        -- A build run from inside this task fails, since the task has loaded
-        -- the project already, so it asks for one instead.
-        if not os.isfile(dll) or not os.isfile(pdb) then
-            raise("%s and its PDB are missing, run xmake to build NEC first", path.relative(dll, os.projectdir()))
-        end
+        local recorded = { files = target:values("nec.sources"), git = target:values("nec.git") }
+        local dll, pdb = release.last_build(target, recorded, option.get("lastbuild"))
         import("papyrus", { rootdir = path.join(os.projectdir(), "xmake") })
         local pex, psc = papyrus.built(target)
 
-        -- What changed since the last build, or nil when nothing did.
-        import("sources", { rootdir = path.join(os.projectdir(), "xmake") })
-        local built = sources.compare(dll)
-        local stale
-        if built and #built.differ > 0 then
-            local shown = table.slice(built.differ, 1, 10)
-            local more = #built.differ - #shown
-            stale = string.format("the sources differ from the last build's at %s: %s%s", built.commit, table.concat(shown, ", "),
-                more > 0 and string.format(" and %d more", more) or "")
-        elseif not built then
-            local newer = sources.newer(math.min(os.mtime(dll), os.mtime(pdb)))
-            if newer then
-                stale = newer .. " is newer than the last build, which has no record of its sources"
-            end
-        end
-        if stale and not option.get("lastbuild") then
-            raise("%s. Run xmake to build NEC first, or pass --lastbuild when the change never reaches the DLL", stale)
-        end
-        if stale then
-            cprint("packing the DLL and PDB of the last build, although %s", stale)
-        elseif built then
-            cprint("packing the DLL and PDB of the last build at %s, since every source is as it was built", built.commit)
-        else
-            cprint("packing the DLL and PDB of the last build, since no source changed after it")
-        end
-
-        -- Staged in a fresh temporary folder, so nothing under build changes
-        -- but the zip.
-        local stage = os.tmpfile() .. ".dir"
+        local stage = release.stage()
         local plugins = path.join(stage, "F4SE", "Plugins")
         local mcm = path.join(stage, "MCM", "Config", "NEC")
         local docs = path.join(stage, target:values("nec.docs"))
@@ -334,15 +291,21 @@ task("release")
         os.mkdir(plugins)
         os.mkdir(mcm)
         os.mkdir(docs)
-        os.mkdir(path.join(settings, "MCM_Presets"))
+        os.mkdir(settings)
         os.cp(dll, plugins)
         os.cp(pdb, plugins)
         os.cp(path.join(os.projectdir(), "publish", "NEC.ini"), settings)
-        os.cp(path.join(os.projectdir(), "publish", "MCM_Presets", "*.ini"), path.join(settings, "MCM_Presets"))
+        release.presets(settings)
         os.cp(path.join(os.projectdir(), "publish", "README.txt"), docs)
         os.cp(path.join(os.projectdir(), "publish", "NEC_Papyrus_API.txt"), docs)
-        os.mkdir(path.join(plugins, "NEC", "Translations"))
-        os.cp(path.join(os.projectdir(), "publish", "Translations", "*.ini"), path.join(plugins, "NEC", "Translations"))
+        -- Joined fresh from the sources by the same function the build uses
+        -- for the generated folder, since the record of the last build
+        -- does not cover the translations and a later edit would ship stale.
+        texts.join(path.join(plugins, "NEC", "Translations"), {
+            folder = path.join(os.projectdir(), "publish", "Translations"),
+            library = path.join(hxef, "lang"),
+            presets = true,
+        })
         for _, folder in ipairs({ "Exclude", "Food", "Fridge", "Traders", "Wear" }) do
             os.mkdir(path.join(plugins, "NEC", folder))
             os.cp(path.join(os.projectdir(), "publish", folder, "*.ini"), path.join(plugins, "NEC", folder))
@@ -351,25 +314,15 @@ task("release")
         os.mkdir(path.join(stage, "Scripts", "Source", "User"))
         os.cp(pex, path.join(stage, "Scripts"))
         os.cp(psc, path.join(stage, "Scripts", "Source", "User"))
-        local packed = { "F4SE", "MCM", "Scripts" }
+
         local into = option.get("outputdir")
         if not into then
             into = nexus and path.join(config.builddir(), "nexusmods") or config.builddir()
         end
-
-        local file = path.absolute(path.join(into, "NativeEquipmentCondition-" .. version .. ".zip"))
-        os.mkdir(into)
-        os.tryrm(file)
-        -- A zip stores each file's time twice, once in local time and once in
-        -- UTC, so the gap between the 2 gives away the packer's time zone. On
-        -- Linux, TZ set to UTC makes both the same.
-        os.setenv("TZ", "UTC")
-        archive.archive(file, packed, { curdir = stage })
-        cprint("${bright green}packed${clear} %s", file)
+        release.pack(path.absolute(path.join(into, "NativeEquipmentCondition-" .. version .. ".zip")), stage, { "F4SE", "MCM", "Scripts" })
 
         if nexus then
-            cprint("${bright}File description${clear}, %d of 255 characters:\n%s\n", #description, description)
-            cprint("${bright}Changelog${clear}:\n%s", changelog)
+            release.print_nexus(description, changelog)
         end
     end)
 task_end()

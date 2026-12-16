@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 // Wear on the armor a blow lands on, the player's and everybody else's alike.
 // The game raises a hit event for every blow that lands, with its damage and

@@ -2,12 +2,13 @@
 
 #include "Condition/ArmorWear/ArmorWear.h"
 #include "Condition/WeaponWear/WeaponWear.h"
-#include "Core/IniText.h"
 #include "Core/TraceLog/TraceLog.h"
 #include "Gameplay/FoodSpoil/FoodSpoil.h"
-#include "UI/Flash.h"
 #include "UI/Inventory/ItemCard/WearRateForms.h"
 #include "UI/Roles/Card.h"
+
+#include "hxef/Flash.h"
+#include "hxef/Ini.h"
 
 #include <charconv>
 #include <cmath>
@@ -107,8 +108,8 @@ namespace ItemCard
 		// the rate moves. a_movie names the movie for the trace.
 		void TurnChange(std::string_view a_movie, Value& a_cell, char a_way)
 		{
-			if (const auto turned = TurnedChange(Flash::String(a_cell, "text"sv), a_way); turned && WriteKeepingLook(a_cell, *turned)) {
-				TraceLog::First("menu", "{:s} CND row's change beside the number reads \"{:s}\"", a_movie, IniText::Trimmed(*turned));
+			if (const auto turned = TurnedChange(hxef::Flash::String(a_cell, "text"sv), a_way); turned && WriteKeepingLook(a_cell, *turned)) {
+				Trace::First("menu", "{:s} CND row's change beside the number reads \"{:s}\"", a_movie, hxef::IniText::Trimmed(*turned));
 			}
 		}
 
@@ -150,9 +151,9 @@ namespace ItemCard
 
 		RowState StateOf(const Scaleform::GFx::Movie& a_movie, const Value& a_field, const Value& a_cell, const std::string& a_rate)
 		{
-			return { &a_movie, a_rate, Flash::String(a_field, "text"sv),
-				a_cell.IsDisplayObject() ? std::string{ IniText::Trimmed(Flash::String(a_cell, "text"sv)) } : std::string{},
-				Flash::Number(a_cell, "width"sv), Flash::Number(a_field, "x"sv), Flash::Number(a_field, "width"sv) };
+			return { &a_movie, a_rate, hxef::Flash::String(a_field, "text"sv),
+				a_cell.IsDisplayObject() ? std::string{ hxef::IniText::Trimmed(hxef::Flash::String(a_cell, "text"sv)) } : std::string{},
+				hxef::Flash::Number(a_cell, "width"sv), hxef::Flash::Number(a_field, "x"sv), hxef::Flash::Number(a_field, "width"sv) };
 		}
 
 		// The row as the last write that measured left it. Only 1 card's
@@ -252,7 +253,7 @@ namespace ItemCard
 		if (at != std::string::npos && std::string_view{ printed }.substr(at + 1) == rate) {
 			if (way) {
 				auto cell = Roles::Card::CellBeside(a_row);
-				if (ShowsFedChange(Flash::String(cell, "text"sv), fed)) {
+				if (ShowsFedChange(hxef::Flash::String(cell, "text"sv), fed)) {
 					turnChange(cell);
 				}
 			}
@@ -277,7 +278,7 @@ namespace ItemCard
 		// The field's old rate is cut off before the new one goes in.
 		if (at != std::string::npos) {
 			printed.resize(at);
-			Flash::Set(field, "text"sv, Value(printed.c_str()));
+			hxef::Flash::Set(field, "text"sv, Value(printed.c_str()));
 		}
 
 		// A cell beside that shows something of its own, a difference to the
@@ -290,7 +291,7 @@ namespace ItemCard
 			return;
 		}
 		if (!beside.empty() && !IsWearRateText(beside) && !changed) {
-			TraceLog::First("menu", "{:s} CND row has no room for \"{:s}\" and reads \"{:s}\"", movie, rate, printed);
+			Trace::First("menu", "{:s} CND row has no room for \"{:s}\" and reads \"{:s}\"", movie, rate, printed);
 			return;
 		}
 		// Once the rate has its place, or none: a rate of an earlier write
@@ -298,7 +299,7 @@ namespace ItemCard
 		// the rate's way.
 		const auto tidyCell = [&] {
 			if (IsWearRateText(beside)) {
-				Flash::Set(cell, "text"sv, Value(""));
+				hxef::Flash::Set(cell, "text"sv, Value(""));
 				return;
 			}
 			if (changed) {
@@ -317,7 +318,7 @@ namespace ItemCard
 			// A text the movie drew smaller says at what share of its size.
 			const auto percent = std::round(wrote->share * 100.0);
 			const auto smaller = percent < 100.0 ? std::format(", at {:.0f}% of its size", percent) : std::string{};
-			TraceLog::First("menu", "{:s} CND row reads \"{:s}\", {:.0f} wider to the left{:s}", movie, text, wrote->wider, smaller);
+			Trace::First("menu", "{:s} CND row reads \"{:s}\", {:.0f} wider to the left{:s}", movie, text, wrote->wider, smaller);
 			remember();
 			return true;
 		};
@@ -332,12 +333,12 @@ namespace ItemCard
 			std::string why;
 			for (const auto& tried : cellTries) {
 				if (WriteInCell(a_movie, field, cell, tried, keepColour, why)) {
-					TraceLog::First("menu", "{:s} CND row reads \"{:s}\" with \"{:s}\" in the cell beside it", movie, printed, tried);
+					Trace::First("menu", "{:s} CND row reads \"{:s}\" with \"{:s}\" in the cell beside it", movie, printed, tried);
 					remember();
 					return;
 				}
 			}
-			TraceLog::First("menu", "{:s} CND row's cell beside the number {:s}", movie, why);
+			Trace::First("menu", "{:s} CND row's cell beside the number {:s}", movie, why);
 		}
 		// Last, the number's field again, for a row under a wider font. The
 		// rate keeps its brackets, and the movie draws the text a little
@@ -347,7 +348,7 @@ namespace ItemCard
 		}
 		tidyCell();
 		remember();
-		TraceLog::First("menu", "{:s} CND row has no room for \"{:s}\" and reads \"{:s}\"", movie, rate, printed);
+		Trace::First("menu", "{:s} CND row has no room for \"{:s}\" and reads \"{:s}\"", movie, rate, printed);
 	}
 
 	void TurnWearRateChange(std::string_view a_movieFile, Value& a_row, std::optional<float> a_rate, std::optional<float> a_compared)
@@ -358,7 +359,7 @@ namespace ItemCard
 			return;
 		}
 		auto cell = Roles::Card::CellBeside(a_row);
-		if (ShowsFedChange(Flash::String(cell, "text"sv), fed)) {
+		if (ShowsFedChange(hxef::Flash::String(cell, "text"sv), fed)) {
 			TurnChange(MovieName(a_movieFile), cell, *way);
 		}
 	}

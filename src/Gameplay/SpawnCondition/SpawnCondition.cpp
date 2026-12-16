@@ -2,8 +2,6 @@
 
 #include "Condition/Condition.h"
 #include "Condition/Provenance/Provenance.h"
-#include "Core/CallPatch/CallPatch.h"
-#include "Core/Runtime.h"
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
 #include "Gameplay/FoodSpoil/FoodSpoil.h"
@@ -16,6 +14,10 @@
 #include "Gameplay/SpawnCondition/Roll.h"
 #include "Gameplay/SpawnCondition/Trace.h"
 #include "Gameplay/SpawnCondition/World.h"
+
+#include "hxef/Items.h"
+#include "hxef/Patch/Patch.h"
+#include "hxef/Runtime.h"
 
 #include <algorithm>
 #include <array>
@@ -48,11 +50,11 @@ namespace SpawnCondition
 		// does their work.
 		constexpr std::size_t ADD_ITEM_SITES = 2;  // AddItem1's, first in the list
 
-		constexpr CallPatch::CallSite ADD_STACK_SITES[] = {
-			{ CallPatch::AE{ RE::ID::BGSInventoryList::AddItem1.ae(), 0x04C }, CallPatch::OG{ RE::ID::BGSInventoryList::AddItem1.og(), 0x04C }, "additem locked" },
-			{ CallPatch::AE{ RE::ID::BGSInventoryList::AddItem1.ae(), 0x071 }, CallPatch::OG{ RE::ID::BGSInventoryList::AddItem1.og(), 0x071 }, "additem" },
-			{ CallPatch::AE{ RE::ID::BGSInventoryList::BuildFromContainer_Impl.ae(), 0x12F }, CallPatch::NO_OG_COVERED, "container locked" },
-			{ CallPatch::AE{ RE::ID::BGSInventoryList::BuildFromContainer_Impl.ae(), 0x155 }, CallPatch::NO_OG_COVERED, "container" },
+		constexpr hxef::Patch::CallSite ADD_STACK_SITES[] = {
+			{ hxef::Patch::AE{ RE::ID::BGSInventoryList::AddItem1.ae(), 0x04C }, hxef::Patch::OG{ RE::ID::BGSInventoryList::AddItem1.og(), 0x04C }, "additem locked" },
+			{ hxef::Patch::AE{ RE::ID::BGSInventoryList::AddItem1.ae(), 0x071 }, hxef::Patch::OG{ RE::ID::BGSInventoryList::AddItem1.og(), 0x071 }, "additem" },
+			{ hxef::Patch::AE{ RE::ID::BGSInventoryList::BuildFromContainer_Impl.ae(), 0x12F }, hxef::Patch::NO_OG_COVERED, "container locked" },
+			{ hxef::Patch::AE{ RE::ID::BGSInventoryList::BuildFromContainer_Impl.ae(), 0x155 }, hxef::Patch::NO_OG_COVERED, "container" },
 		};
 
 		// -------------------------------------------------------------------
@@ -63,9 +65,9 @@ namespace SpawnCondition
 		// counted, and only while a trace file is open.
 		void CountApplied(const RE::BGSInventoryList* a_list)
 		{
-			if (TraceLog::IsOpen()) {
+			if (Trace::IsOpen()) {
 				OpenBlock(Restocking(a_list));
-				TraceLog::Count("spawn", "while a save is applied");
+				Trace::Count("spawn", "while a save is applied");
 			}
 		}
 
@@ -75,12 +77,12 @@ namespace SpawnCondition
 		void LeftAlone(const RE::BGSInventoryList* a_list, const RE::TESBoundObject& a_object,
 			const RE::BGSInventoryItem::Stack& a_stack, std::string_view a_why)
 		{
-			if (!TraceLog::IsOpen()) {
+			if (!Trace::IsOpen()) {
 				return;
 			}
 			const auto* restock = Restocking(a_list);
 			OpenBlock(restock);
-			Report(Players(a_list) || restock, a_why, "{:<30s} [{:08X}] x{:<3d} {:s}",
+			Report(hxef::Items::PlayersList(a_list) || restock, a_why, "{:<30s} [{:08X}] x{:<3d} {:s}",
 				NameOf(a_object, "unnamed item"), a_object.formID, a_stack.count, a_why);
 		}
 
@@ -181,7 +183,7 @@ namespace SpawnCondition
 		// -------------------------------------------------------------------
 
 		using AddStack_t = void (*)(RE::BGSInventoryList*, RE::TESBoundObject*, RE::BGSInventoryItem::Stack*, std::uint32_t*, std::uint32_t*);
-		std::array<CallPatch::Link<AddStack_t>, std::size(ADD_STACK_SITES)> g_links;
+		std::array<hxef::Patch::Link<AddStack_t>, std::size(ADD_STACK_SITES)> g_links;
 
 		// Hands the stack on, then splits what a roll aimed at a stack of
 		// several. Splitting waits until the stack is in, since the split is
@@ -258,12 +260,12 @@ namespace SpawnCondition
 		// OG's call to AddItem2 inside BuildFromContainer_Impl, where each
 		// record line with mod slots joins the list. AddItem2 holds both
 		// AddStack calls the fill has inline on 1.11.240.
-		constexpr CallPatch::CallSite CONTAINER_FILL_SITE[] = {
-			{ CallPatch::NO_AE, CallPatch::OG{ RE::ID::BGSInventoryList::BuildFromContainer_Impl.og(), 0x0FD }, "container fill" },
+		constexpr hxef::Patch::CallSite CONTAINER_FILL_SITE[] = {
+			{ hxef::Patch::NO_AE, hxef::Patch::OG{ RE::ID::BGSInventoryList::BuildFromContainer_Impl.og(), 0x0FD }, "container fill" },
 		};
 
 		using AddItem2_t = void (*)(RE::BGSInventoryList*, RE::TESBoundObject*, std::uint32_t, RE::ExtraDataList*, std::uint16_t);
-		std::array<CallPatch::Link<AddItem2_t>, std::size(CONTAINER_FILL_SITE)> g_containerFillLink;
+		std::array<hxef::Patch::Link<AddItem2_t>, std::size(CONTAINER_FILL_SITE)> g_containerFillLink;
 
 		// ContainerHk for OG. The stack is built inside the call, so the
 		// roll goes on the extra data list it is built from, which nothing else
@@ -293,22 +295,22 @@ namespace SpawnCondition
 
 	void Install()
 	{
-		const auto hooks = CallPatch::PerSite<std::size(ADD_STACK_SITES)>([]<std::size_t I>() {
+		const auto hooks = hxef::Patch::PerSite<std::size(ADD_STACK_SITES)>([]<std::size_t I>() {
 			if constexpr (I < ADD_ITEM_SITES) {
 				return &AddItemHk<I>;
 			} else {
 				return &ContainerHk<I>;
 			}
 		});
-		const auto patched = CallPatch::PatchAll(ADD_STACK_SITES, RE::ID::BGSInventoryList::AddStack, hooks, g_links,
+		const auto patched = hxef::Patch::PatchAll(ADD_STACK_SITES, RE::ID::BGSInventoryList::AddStack, hooks, g_links,
 			"Weapons and armor spawn at a condition that suits where they came from");
 
 		if (patched != std::size(ADD_STACK_SITES)) {
 			return;
 		}
-		if (Runtime::OldGen()) {
-			const auto fillHooks = CallPatch::PerSite<std::size(CONTAINER_FILL_SITE)>([]<std::size_t I>() { return &ContainerFillHk; });
-			if (CallPatch::PatchAll(CONTAINER_FILL_SITE, RE::ID::BGSInventoryList::AddItem2, fillHooks, g_containerFillLink,
+		if (hxef::Runtime::OldGen()) {
+			const auto fillHooks = hxef::Patch::PerSite<std::size(CONTAINER_FILL_SITE)>([]<std::size_t I>() { return &ContainerFillHk; });
+			if (hxef::Patch::PatchAll(CONTAINER_FILL_SITE, RE::ID::BGSInventoryList::AddItem2, fillHooks, g_containerFillLink,
 					"Weapons and armor with mod slots that a container lists roll as each goes in") != std::size(CONTAINER_FILL_SITE)) {
 				return;
 			}

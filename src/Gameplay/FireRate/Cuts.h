@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Plugin.h"
+#include "hxef/Plugin.h"
 
 // A worn blade's held attack, see FireRate.h, and the shares it reads, which
 // FireRate.cpp works out for the animation. Private to this folder.

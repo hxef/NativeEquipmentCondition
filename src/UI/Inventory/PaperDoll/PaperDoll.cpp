@@ -3,12 +3,13 @@
 #include "Condition/Condition.h"
 #include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
-#include "UI/Flash.h"
 #include "UI/Hud/HudParts/HudParts.h"
 #include "UI/Inventory/PaperDoll/Numbers.h"
 #include "UI/Inventory/PaperDoll/Regions.h"
 #include "UI/Inventory/PaperDoll/Room.h"
-#include "UI/MenuMovies.h"
+
+#include "hxef/Flash.h"
+#include "hxef/Movies.h"
 
 #include <algorithm>
 #include <array>
@@ -38,12 +39,6 @@ namespace PaperDoll
 		// it again.
 		constexpr const char* READOUT_NAME = "NEC_Condition_mc";
 
-		// The most Apparel figure CND bar thickness counts for, as the MCM
-		// page's slider allows. At 3 the bars turn into square blocks, and at 2
-		// each leg bar stays at least 13.8 clear of the figure's hands, which
-		// no named clip covers.
-		constexpr double PIPBOY_MOST = 2.0;
-
 		// How wide the penalty mark is at Penalty mark width 1. Wider than on
 		// the HUD, since the Pip-Boy's blur eats a thinner one.
 		constexpr double DOLL_MARK = 6.0;
@@ -71,7 +66,7 @@ namespace PaperDoll
 
 				// Off the apparel tab the doll hides itself, and the bars are
 				// its descendants, so nothing is drawn and nothing is read.
-				if (!Flash::Bool(doll, "visible"sv)) {
+				if (!hxef::Flash::Bool(doll, "visible"sv)) {
 					return;
 				}
 
@@ -98,7 +93,7 @@ namespace PaperDoll
 
 				// All 3 are read every frame, as the HUD bars read theirs. The
 				// mark keeps its width at every thickness.
-				const auto thickness = HudParts::Readout::Held(Settings::fPipboyBarThickness, HudParts::Readout::LEAST_SIZE, PIPBOY_MOST);
+				const auto thickness = Settings::fPipboyBarThickness.Held();
 				const auto mark = HudParts::Readout::PenaltyMark(Condition::Kind::kArmor, BAR_DEEP, DOLL_MARK);
 				const auto flipped = Settings::bPipboyBarFlipped.GetValue();
 				const auto still = HudParts::Readout::StillEnd(HudParts::Readout::Still::kLeftEnd, flipped);
@@ -120,12 +115,12 @@ namespace PaperDoll
 				auto          relaid = false;
 				NumberEntries entries;
 				for (std::size_t region = 0; region < kRegions; region++) {
-					auto entry = Flash::Child(doll, ENTRY_NAMES[region]);
+					auto entry = hxef::Flash::Child(doll, ENTRY_NAMES[region]);
 					if (!entry.IsDisplayObject()) {
 						continue;
 					}
 
-					auto  readout = Flash::Child(entry, READOUT_NAME);
+					auto  readout = hxef::Flash::Child(entry, READOUT_NAME);
 					auto& bar = bars[region];
 					if (!readout.IsDisplayObject()) {
 						readout = Build(*a_params.movie, entry);
@@ -173,7 +168,7 @@ namespace PaperDoll
 					numbers.Draw(*a_params.movie, doll, headerTexts(), entries, relaid);
 				}
 				if (!drawn.empty()) {
-					TraceLog::Line("menu", "Pip-Boy doll CND drawn {:s}, hidden where nothing that wears covers it", drawn);
+					Trace::Line("menu", "Pip-Boy doll CND drawn {:s}, hidden where nothing that wears covers it", drawn);
 				}
 				if (redrawn) {
 					HudParts::Readout::TellFlipped(flipped, saidFlipped, "Pip-Boy doll CND bars"sv);
@@ -181,9 +176,9 @@ namespace PaperDoll
 				if (redrawn && mark != saidMark) {
 					saidMark = mark;
 					if (mark.at != 0) {
-						TraceLog::Line("menu", "Pip-Boy doll CND bars mark armor penalties from {:d}% {:s} {:.2f} wide", mark.at, mark.line ? "with a line" : "with notches", mark.wide);
+						Trace::Line("menu", "Pip-Boy doll CND bars mark armor penalties from {:d}% {:s} {:.2f} wide", mark.at, mark.line ? "with a line" : "with notches", mark.wide);
 					} else {
-						TraceLog::Line("menu", "Pip-Boy doll CND bars mark no penalty start");
+						Trace::Line("menu", "Pip-Boy doll CND bars mark no penalty start");
 					}
 				}
 			}
@@ -213,8 +208,8 @@ namespace PaperDoll
 					if (bar.shown == NOT_DRAWN && !numbersShown) {
 						continue;
 					}
-					auto entry = Flash::Child(a_doll, ENTRY_NAMES[region]);
-					auto readout = entry.IsDisplayObject() ? Flash::Child(entry, READOUT_NAME) : Value{};
+					auto entry = hxef::Flash::Child(a_doll, ENTRY_NAMES[region]);
+					auto readout = entry.IsDisplayObject() ? hxef::Flash::Child(entry, READOUT_NAME) : Value{};
 					if (readout.IsDisplayObject()) {
 						readout.SetMember("visible"sv, Value(false));
 					}
@@ -229,8 +224,8 @@ namespace PaperDoll
 			void SwitchForm(Value& a_doll)
 			{
 				for (std::size_t region = 0; region < kRegions; region++) {
-					auto entry = Flash::Child(a_doll, ENTRY_NAMES[region]);
-					auto readout = entry.IsDisplayObject() ? Flash::Child(entry, READOUT_NAME) : Value{};
+					auto entry = hxef::Flash::Child(a_doll, ENTRY_NAMES[region]);
+					auto readout = entry.IsDisplayObject() ? hxef::Flash::Child(entry, READOUT_NAME) : Value{};
 					if (readout.IsDisplayObject()) {
 						HudParts::Readout::ShowBar(readout, !numbersShown);
 						HudParts::Readout::ShowLabel(readout, numbersShown);
@@ -266,11 +261,11 @@ namespace PaperDoll
 			void SayLayouts(const std::string& a_laid, double a_thickness)
 			{
 				if (!a_laid.empty()) {
-					TraceLog::Line("menu", "Pip-Boy doll CND bars laid over {:s}", a_laid);
-					TraceLog::Line("menu", "Pip-Boy doll CND bars {:.1f} deep at thickness {:g}", BAR_DEEP * a_thickness, a_thickness);
+					Trace::Line("menu", "Pip-Boy doll CND bars laid over {:s}", a_laid);
+					Trace::Line("menu", "Pip-Boy doll CND bars {:.1f} deep at thickness {:g}", BAR_DEEP * a_thickness, a_thickness);
 					for (std::size_t region = 0; region < kRegions; region++) {
 						if (const auto& held = bars[region].held) {
-							TraceLog::Line("menu", "Pip-Boy doll CND bar over {:s} held to {:.1f} deep under {:s}{:s}, whose {:s} at {:.1f}", ENTRY_NAMES[region], bars[region].placed.deep,
+							Trace::Line("menu", "Pip-Boy doll CND bar over {:s} held to {:.1f} deep under {:s}{:s}, whose {:s} at {:.1f}", ENTRY_NAMES[region], bars[region].placed.deep,
 								held->letters ? "the header's " : "", held->under, held->letters ? "letters end" : "box ends", held->at);
 						}
 					}
@@ -282,20 +277,20 @@ namespace PaperDoll
 					}
 					bar.tightSaid = bar.tight;
 					if (const auto& held = bar.held; held && bar.tight) {
-						TraceLog::Line("menu", "Pip-Boy doll CND bar over {:s} has only {:.1f} of room under {:s}{:s}, so its least depth of {:.1f} overlaps it", ENTRY_NAMES[region], *bar.tight,
+						Trace::Line("menu", "Pip-Boy doll CND bar over {:s} has only {:.1f} of room under {:s}{:s}, so its least depth of {:.1f} overlaps it", ENTRY_NAMES[region], *bar.tight,
 							held->letters ? "the header's " : "", held->under, bar.placed.deep);
 					}
 				}
 				if (!noClipsSaid && std::ranges::any_of(bars, [](const Bar& a_bar) { return a_bar.room.noClips; })) {
 					noClipsSaid = true;
-					TraceLog::Line("menu", "Pip-Boy doll CND bars find no figure clips, so they grow to {:.1f} deep at most", NO_CLIPS_DEEP);
+					Trace::Line("menu", "Pip-Boy doll CND bars find no figure clips, so they grow to {:.1f} deep at most", NO_CLIPS_DEEP);
 				}
 				const auto unread = std::ranges::find_if(bars, [](const Bar& a_bar) { return !a_bar.room.noBox.empty(); });
 				if (unread == bars.end()) {
 					noBoxSaid = false;
 				} else if (!noBoxSaid) {
 					noBoxSaid = true;
-					TraceLog::Line("menu", "Pip-Boy doll CND bars read no box for {:s}, so they grow to {:.1f} deep at most for now", unread->room.noBox, NO_CLIPS_DEEP);
+					Trace::Line("menu", "Pip-Boy doll CND bars read no box for {:s}, so they grow to {:.1f} deep at most for now", unread->room.noBox, NO_CLIPS_DEEP);
 				}
 			}
 
@@ -326,27 +321,25 @@ namespace PaperDoll
 
 	void OnMovieLoaded(Scaleform::GFx::Movie& a_movie, std::string_view a_file)
 	{
-		if (!MenuMovies::IsMovie(a_file, "PipboyMenu.swf"sv)) {
-			return;
-		}
-
-		Value stage;
-		if (!a_movie.GetVariable(&stage, "_root.stage") || !stage.IsObject()) {
-			REX::WARN("The Pip-Boy has no stage to listen on, so its paper doll shows no CND.");
+		if (!hxef::Movies::IsMovie(a_file, "PipboyMenu.swf"sv)) {
 			return;
 		}
 
 		// A new Pip-Boy starts with nothing drawn.
 		g_frameListener.Reset();
 
-		Value listener;
-		a_movie.CreateFunction(&listener, &g_frameListener);
-		if (!stage.Invoke("addEventListener", std::array{ Value("enterFrame"), listener })) {
+		switch (hxef::Flash::Listen(a_movie, g_frameListener)) {
+		case hxef::Flash::Heard::kNoStage:
+			REX::WARN("The Pip-Boy has no stage to listen on, so its paper doll shows no CND.");
+			return;
+		case hxef::Flash::Heard::kRefused:
 			REX::WARN("The Pip-Boy refused the frame listener, so its paper doll shows no CND.");
 			return;
+		case hxef::Flash::Heard::kListening:
+			break;
 		}
 
 		Queue();
-		TraceLog::Line("menu", "PipboyMenu.swf loaded, the paper doll gets a CND bar per body region");
+		Trace::Line("menu", "PipboyMenu.swf loaded, the paper doll gets a CND bar per body region");
 	}
 }

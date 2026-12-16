@@ -4,6 +4,8 @@
 #include "UI/Hud/HudCondition/Boxes.h"
 
 #include <algorithm>
+#include <cmath>
+#include <cstddef>
 #include <format>
 #include <set>
 #include <span>
@@ -40,6 +42,19 @@ namespace HudCondition
 		// How long a choice holds before NEC.log says it. A HUD mod seen
 		// moved its parts for 0.3 seconds after the HUD loaded.
 		constexpr std::chrono::seconds SETTLE{ 1 };
+
+		// A kept spot holds while the bar's length and depth are within this
+		// of what they were when it was taken, so rounding never moves it.
+		constexpr double KEPT_SAME = 0.05;
+
+		// A kept spot holds while its box, grown by this many gaps, still
+		// meets what the counter holds. A fresh spot sits 1 gap away.
+		constexpr double KEPT_REACH_PER_GAP = 2.0;
+
+		// The trace names this many tries and clips at most, then counts the
+		// rest.
+		constexpr std::size_t MOST_TRIES_SAID = 8;
+		constexpr std::size_t MOST_PARTS_SAID = 12;
 
 		// The keys NEC.log has said this game start.
 		std::set<std::string, std::less<>> g_told;
@@ -159,11 +174,130 @@ namespace HudCondition
 		// Off the divider
 		// -------------------------------------------------------------------
 
+		// What keeps the bar and its word's letters off a spot: the screen's
+		// edge, or the first shown part they would cover. Neither while the
+		// spot is free.
+		struct Block
+		{
+			bool        offScreen = false;
+			const Part* covers = nullptr;
+
+			[[nodiscard]] bool Any() const { return offScreen || covers; }
+
+			// In the trace's words, after "would".
+			[[nodiscard]] std::string Said() const { return covers ? "cover " + covers->name : std::string{ "run off screen" }; }
+		};
+
+		// What keeps a_bar and a_word, drawn from the bar's right end, off
+		// the spot with that end at a_x, a_y.
+		[[nodiscard]] Block BlockAt(const Around& a_around, const Box& a_bar, const Box& a_word, std::span<const Part> a_keepOff, double a_x, double a_y)
+		{
+			const auto movedBar = a_bar.Moved(a_x, a_y);
+			const auto movedWord = a_word.Moved(a_x, a_y);
+			if (!OnScreen(a_around, movedBar) || !OnScreen(a_around, movedWord)) {
+				return Block{ .offScreen = true };
+			}
+			const auto* covers = Covered(movedBar, a_keepOff);
+			return Block{ .covers = covers ? covers : Covered(movedWord, a_keepOff) };
+		}
+
+		// Why a kept spot must be given up, in the trace's words, or empty
+		// while it holds: the bar's size or the reason changed, it is no
+		// longer free, the word's whole line no longer fits where it did,
+		// or the counter's parts moved away from it. a_counter is the box
+		// of the divider, every number and the counter's other children.
+		[[nodiscard]] std::string Left(const KeptSpot& a_kept, const Around& a_around, const Why& a_why, const Box& a_bar, const Box& a_word, double a_home,
+			std::span<const Part> a_keepOff, const Box& a_counter)
+		{
+			const auto& line = a_kept.line;
+			if (std::abs(line.width - (a_bar.right - a_bar.left)) > KEPT_SAME || std::abs(a_kept.deep - a_around.deep) > KEPT_SAME) {
+				return "the divider's length or the bar's depth changed";
+			}
+			if (a_kept.kind != a_why.kind) {
+				return std::format("the reason changed from {:s} to {:s}", a_kept.kind, a_why.kind);
+			}
+			if (const auto block = BlockAt(a_around, a_bar, a_word, a_keepOff, line.x, line.y); block.Any()) {
+				return "there it would " + block.Said();
+			}
+			if (a_kept.whole && !WordOnScreen(a_around, line.x + a_home, line.y)) {
+				return "there its word would run off screen";
+			}
+			const auto reach = KEPT_REACH_PER_GAP * a_around.deep;
+			const auto box = a_bar.With(a_word).Moved(line.x, line.y);
+			if (!Box{ box.left - reach, box.top - reach, box.right + reach, box.bottom + reach }.Meets(a_counter)) {
+				return "it is no longer by the ammo counter";
+			}
+			return {};
+		}
+
+		// A try turned down before the one taken, and why. lineOff is a try
+		// where the word's letters fit but not its whole line.
+		struct Refused
+		{
+			Try   at;
+			Block block;
+			bool  lineOff = false;
+		};
+
+		// The trace's list of tries turned down, MOST_TRIES_SAID at most.
+		[[nodiscard]] std::string Tried(std::span<const Refused> a_refused)
+		{
+			if (a_refused.empty()) {
+				return "bar tried no spot before this one";
+			}
+			auto said = std::format("bar tried {:d} spot{:s} before this one: ", a_refused.size(), a_refused.size() == 1 ? "" : "s");
+			for (std::size_t i = 0; i < std::min(a_refused.size(), MOST_TRIES_SAID); i++) {
+				const auto& refused = a_refused[i];
+				const auto  why = refused.lineOff ? std::string{ "run its word off screen" } : refused.block.Said();
+				said += std::format("{:s}{:s} at {:.1f},{:.1f} would {:s}", i > 0 ? ", " : "", refused.at.side, refused.at.x, refused.at.y, why);
+			}
+			if (a_refused.size() > MOST_TRIES_SAID) {
+				said += std::format(", and {:d} more", a_refused.size() - MOST_TRIES_SAID);
+			}
+			return said;
+		}
+
+		[[nodiscard]] std::string BoxSaid(const Box& a_box)
+		{
+			return std::format("{:.1f},{:.1f} to {:.1f},{:.1f}", a_box.left, a_box.top, a_box.right, a_box.bottom);
+		}
+
+		// Parts with their boxes, a_shown adding shown or hidden to each,
+		// MOST_PARTS_SAID at most, or a_none for none.
+		[[nodiscard]] std::string PartsSaid(std::span<const Part> a_parts, bool a_shown, std::string_view a_none)
+		{
+			if (a_parts.empty()) {
+				return std::string{ a_none };
+			}
+			std::string said;
+			for (std::size_t i = 0; i < std::min(a_parts.size(), MOST_PARTS_SAID); i++) {
+				const auto& part = a_parts[i];
+				said += std::format("{:s}{:s} {:s}{:s}", i > 0 ? ", " : "", part.name, BoxSaid(part.box), a_shown ? (part.shown ? " shown" : " hidden") : "");
+			}
+			if (a_parts.size() > MOST_PARTS_SAID) {
+				said += std::format(", and {:d} more", a_parts.size() - MOST_PARTS_SAID);
+			}
+			return said;
+		}
+
+		// The trace's line of what a fresh pick was made from.
+		[[nodiscard]] std::string From(const Around& a_around, const Box& a_drawn)
+		{
+			return std::format("bar chose by the divider's box {:s} and what the counter draws {:s}, the screen {:s}: {:s}, inside {:s}, beside {:s}",
+				BoxSaid(a_around.divider.box), BoxSaid(a_drawn), a_around.frame ? BoxSaid(*a_around.frame) : std::string{ "unknown" },
+				PartsSaid(a_around.numbers, true, "no numbers"sv), PartsSaid(a_around.inside, false, "none"sv), PartsSaid(a_around.beside, false, "none"sv));
+		}
+
 		// The nearest free spot for the bar with its word at its own place,
 		// or nothing. The bar keeps the divider's length, or 4 times its
 		// depth if that is longer, and its distance is from its middle to the
 		// divider's.
-		[[nodiscard]] std::optional<Choice> Nearest(const Around& a_around, const Why& a_why, std::span<const Part> a_others)
+		//
+		// a_kept is the spot kept for this way round. Once a_settled, it is
+		// taken again while Left finds no reason to give it up, so the bar
+		// holds still while the counter's parts move. Otherwise the nearest
+		// free spot is chosen afresh and kept.
+		[[nodiscard]] std::optional<Choice> Nearest(const Around& a_around, const Why& a_why, std::span<const Part> a_others, std::optional<KeptSpot>& a_kept, bool a_settled)
 		{
 			const auto  length = std::max(a_around.divider.length, MIN_LENGTH_PER_DEEP * a_around.deep);
 			const auto& divider = a_around.divider.box;
@@ -171,13 +305,16 @@ namespace HudCondition
 			const auto  word = a_around.word.Moved(home, 0.0);
 
 			// What the counter draws: its divider, its shown numbers and its
-			// other children.
+			// other children. What it holds counts the hidden numbers too.
 			auto drawn = divider;
+			auto holds = divider;
 			for (const auto& part : a_around.numbers) {
 				drawn = part.shown ? drawn.With(part.box) : drawn;
+				holds = holds.With(part.box);
 			}
 			for (const auto& part : a_around.inside) {
 				drawn = drawn.With(part.box);
+				holds = holds.With(part.box);
 			}
 
 			// The divider shows again once the bar is off it, so the bar keeps
@@ -186,31 +323,58 @@ namespace HudCondition
 			keepOff.insert(keepOff.end(), a_others.begin(), a_others.end());
 			keepOff.push_back(Part{ "its divider", divider });
 
+			const auto bar = BarAt(0.0, 0.0, length, a_around.deep);
+			const auto said = [&](const char* a_side) {
+				return std::format("bar sits {:s} the ammo counter, since {:s}", a_side, a_why.said);
+			};
+			const auto key = [&](const char* a_side) {
+				return std::format("bar {:s}, {:s}", a_side, a_why.kind);
+			};
+
+			std::string leaves;
+			if (a_kept && a_settled) {
+				const auto left = Left(*a_kept, a_around, a_why, bar, word, home, keepOff, holds);
+				if (left.empty()) {
+					return Choice{ Spot{ a_kept->line, a_kept->deep, false, Home(a_around.flipped, a_kept->line.width, a_around.word), 0.0, a_around.flipped }, said(a_kept->side), key(a_kept->side) };
+				}
+				leaves = std::format("bar leaves {:.1f},{:.1f}, since {:s}", a_kept->line.x, a_kept->line.y, left);
+			}
+			a_kept.reset();
+
 			// With no try that fits the word's whole line, the first whose
 			// letters fit still beats the divider's place. The HUD then lifts
 			// it by less than the line reaches below the letters.
-			const auto         bar = BarAt(0.0, 0.0, length, a_around.deep);
-			const Point        aim{ MiddleAcross(divider) + (length / 2.0), MiddleDown(divider) };
-			std::optional<Try> best;
+			const Point          aim{ MiddleAcross(divider) + (length / 2.0), MiddleDown(divider) };
+			std::optional<Try>   best;
+			std::size_t          bestAt = 0;
+			std::vector<Refused> refused;
 			for (const auto& at : Tries(drawn, bar.With(word), a_around.deep, aim, keepOff)) {
-				const auto movedBar = bar.Moved(at.x, at.y);
-				const auto movedWord = word.Moved(at.x, at.y);
-				if (!OnScreen(a_around, movedBar) || !OnScreen(a_around, movedWord) || Covered(movedBar, keepOff) || Covered(movedWord, keepOff)) {
+				const auto block = BlockAt(a_around, bar, word, keepOff, at.x, at.y);
+				if (block.Any()) {
+					refused.push_back(Refused{ at, block });
 					continue;
 				}
 				if (WordOnScreen(a_around, at.x + home, at.y)) {
 					best = at;
+					bestAt = refused.size();
 					break;
 				}
 				if (!best) {
 					best = at;
+					bestAt = refused.size();
 				}
+				refused.push_back(Refused{ at, block, true });
 			}
 			if (!best) {
 				return std::nullopt;
 			}
-			return Choice{ Spot{ Roles::Hud::Line{ best->x, best->y, length }, a_around.deep, false, home, 0.0, a_around.flipped },
-				std::format("bar sits {:s} the ammo counter, since {:s}", best->side, a_why.said), std::format("bar {:s}, {:s}", best->side, a_why.kind) };
+			a_kept = KeptSpot{ Roles::Hud::Line{ best->x, best->y, length }, a_around.deep, WordOnScreen(a_around, best->x + home, best->y), best->side, a_why.kind };
+
+			Choice choice{ Spot{ Roles::Hud::Line{ best->x, best->y, length }, a_around.deep, false, home, 0.0, a_around.flipped }, said(best->side), key(best->side) };
+			choice.leaves = std::move(leaves);
+			choice.tried = Tried(std::span{ refused }.first(bestAt));
+			choice.from = From(a_around, drawn);
+			return choice;
 		}
 
 		// With no free spot the bar keeps the divider's place, as before NEC
@@ -274,7 +438,7 @@ namespace HudCondition
 
 	std::optional<Choice> Choose(Scaleform::GFx::Movie& a_movie, Roles::Value& a_counter, const Roles::Value& a_readout,
 		std::optional<bool> a_ownVisible, const HudParts::Readout::LabelPlace& a_label, bool a_flipped,
-		const std::optional<HudParts::Readout::LabelPlace>& a_lines)
+		const std::optional<HudParts::Readout::LabelPlace>& a_lines, Sticky& a_sticky, Sticky::Clock::time_point a_now)
 	{
 		const auto shape = Roles::Hud::Divider(a_movie, a_counter, a_ownVisible);
 		if (!shape) {
@@ -299,11 +463,20 @@ namespace HudCondition
 		std::vector<Part> keepOff{ around.numbers };
 		keepOff.insert(keepOff.end(), others.begin(), others.end());
 		const auto why = Unfit(around, others);
+
+		// While the divider fits nothing is kept. Off it, a spot is kept once
+		// the HUD had SETTLE to lay its parts out.
+		if (!why) {
+			a_sticky.Reset();
+		} else if (!a_sticky.off) {
+			a_sticky.off = a_now;
+		}
+		const auto settled = a_sticky.off && a_now - *a_sticky.off >= SETTLE;
 		const auto chosen = [&] {
 			if (!why) {
 				return WithWord(around, around.divider.place, keepOff, {}, {});
 			}
-			if (auto nearest = Nearest(around, *why, others)) {
+			if (auto nearest = Nearest(around, *why, others, a_sticky.kept[around.flipped ? 1 : 0], settled)) {
 				return std::move(*nearest);
 			}
 			return Kept(around, *why, keepOff);

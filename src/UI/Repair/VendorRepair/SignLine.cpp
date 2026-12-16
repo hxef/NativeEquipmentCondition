@@ -28,6 +28,11 @@ namespace VendorRepair::Sign
 		constexpr double SHARE = 0.6;
 		constexpr double LEAST = 15.0;
 
+		// The smallest share of that size the letters shrink to where no form
+		// has room: 11 of 15, about 16 px tall at 1080p, as small as the
+		// smallest texts of the barter screen.
+		constexpr double FLOOR = 0.7;
+
 		// The sign's parts as htmlText: the title, then "Weapons 100%" per
 		// kind with the number in bold, or "No repairs" alone. With a_short
 		// the kinds of 1 level share 1 number, "Wpn/Clo 100%", where the
@@ -101,6 +106,70 @@ namespace VendorRepair::Sign
 		[[nodiscard]] Flash::Box Drawn(const Flash::Box& a_lines)
 		{
 			return { a_lines.left - STROKE, a_lines.top - STROKE, a_lines.right + STROKE, a_lines.bottom + STROKE };
+		}
+
+		// How wide a form's field is.
+		[[nodiscard]] double Wide(const Form& a_form) { return a_form.own.right - a_form.own.left; }
+
+		// Adds the line's forms at a_size to a_line, each measured in its
+		// field, as LineOf says. A smaller size than a_full adds its share to
+		// what the trace says. False when the field refuses the 1 line form.
+		bool AddForms(Line& a_line, const Ceilings& a_ceilings, long a_size, long a_full)
+		{
+			const auto note = a_size == a_full ? std::string{} :
+			                                     std::format(", drawn smaller at {:d}% of its size, {:d} of {:d}", std::lround(100.0 * a_size / a_full), a_size, a_full);
+			// A 1 line form also gets its frame's lines.
+			const auto measured = [&](const std::vector<std::string>& a_parts, std::size_t a_break, std::string_view a_said, std::string_view a_saidLeft,
+									  std::string_view a_saidFramed = {}) -> std::optional<Form> {
+				auto       html = Html(a_parts, a_break, a_size);
+				const auto box = Flash::Set(a_line.field, "htmlText"sv, Value(html.c_str())) ? Roles::BoundsIn(a_line.field, a_line.field) : std::nullopt;
+				if (!box) {
+					return std::nullopt;
+				}
+				Form form{ std::string(a_said) + note, std::string(a_saidLeft) + note, std::string(a_saidFramed) + note, std::move(html), *box, std::nullopt,
+					a_size };
+				if (a_break == 0) {
+					form.frame = FrameLines(form, static_cast<double>(a_size));
+				}
+				return form;
+			};
+
+			const auto parts = Parts(a_ceilings, false);
+			auto       one = measured(parts, 0, "shows as 1 line above the trader's list"sv, "shows as 1 line left of the trader's frame"sv,
+				      "shows as 1 line in a frame above the trader's list"sv);
+			if (!one) {
+				return false;
+			}
+			const auto first = Wide(*one);
+			a_line.forms.push_back(std::move(*one));
+			if (parts.size() < 2) {
+				return true;
+			}
+			if (auto brief = measured(Parts(a_ceilings, true), 0, "shows as 1 line above the trader's list, with short kind names"sv,
+					"shows as 1 line left of the trader's frame, with short kind names"sv, "shows as 1 line in a frame above the trader's list, with short kind names"sv);
+				brief && Wide(*brief) < first) {
+				a_line.forms.push_back(std::move(*brief));
+			}
+
+			// 2 rows keep the full names: the title alone on the upper row, then
+			// the break that leaves the wider row narrowest, if narrower still.
+			auto over = measured(parts, 1, "shows as 2 rows above the trader's list, its title alone on the upper row"sv,
+				"shows as 2 rows left of the trader's frame, its title alone on the upper row"sv);
+			std::optional<Form> shared;
+			for (std::size_t at = 2; at < parts.size(); at++) {
+				if (auto form = measured(parts, at, "shows as 2 rows above the trader's list, its kinds on both rows"sv, "shows as 2 rows left of the trader's frame, its kinds on both rows"sv);
+					form && (!shared || Wide(*form) < Wide(*shared))) {
+					shared = std::move(form);
+				}
+			}
+			const auto least = over ? Wide(*over) : first;
+			if (over) {
+				a_line.forms.push_back(std::move(*over));
+			}
+			if (shared && Wide(*shared) < least) {
+				a_line.forms.push_back(std::move(*shared));
+			}
+			return true;
 		}
 	}
 
@@ -195,63 +264,16 @@ namespace VendorRepair::Sign
 		}
 		const auto size = std::lround(std::max(LEAST, SHARE * *title));
 		Line       line{ FieldOf(a_movie, a_side, LINE_NAME), {}, {} };
-		if (!line.field.IsDisplayObject()) {
+		if (!line.field.IsDisplayObject() || !AddForms(line, a_ceilings, size, size)) {
 			return std::nullopt;
 		}
-
-		// A 1 line form also gets its frame's lines.
-		const auto measured = [&](const std::vector<std::string>& a_parts, std::size_t a_break, std::string_view a_said, std::string_view a_saidLeft,
-								  std::string_view a_saidFramed = {}) -> std::optional<Form> {
-			auto       html = Html(a_parts, a_break, size);
-			const auto box = Flash::Set(line.field, "htmlText"sv, Value(html.c_str())) ? Roles::BoundsIn(line.field, line.field) : std::nullopt;
-			if (!box) {
-				return std::nullopt;
-			}
-			Form form{ a_said, a_saidLeft, a_saidFramed, std::move(html), *box, std::nullopt };
-			if (a_break == 0) {
-				form.frame = FrameLines(form, static_cast<double>(size));
-			}
-			return form;
-		};
-		const auto wide = [](const Form& a_form) { return a_form.own.right - a_form.own.left; };
-
-		const auto parts = Parts(a_ceilings, false);
-		auto       one = measured(parts, 0, "shows as 1 line above the trader's list"sv, "shows as 1 line left of the trader's frame"sv,
-			"shows as 1 line in a frame above the trader's list"sv);
-		if (!one) {
-			return std::nullopt;
-		}
-		line.forms.push_back(std::move(*one));
 		if (auto shape = ShapeOf(a_movie, FRAME_NAME); shape.IsDisplayObject() && DrawFrame(shape, *line.forms.front().frame)) {
 			line.frame = shape;
 		}
-		if (parts.size() < 2) {
-			return line;
-		}
-		if (auto brief = measured(Parts(a_ceilings, true), 0, "shows as 1 line above the trader's list, with short kind names"sv,
-				"shows as 1 line left of the trader's frame, with short kind names"sv, "shows as 1 line in a frame above the trader's list, with short kind names"sv);
-			brief && wide(*brief) < wide(line.forms.front())) {
-			line.forms.push_back(std::move(*brief));
-		}
-
-		// 2 rows keep the full names: the title alone on the upper row, then
-		// the break that leaves the wider row narrowest, if narrower still.
-		auto over = measured(parts, 1, "shows as 2 rows above the trader's list, its title alone on the upper row"sv,
-			"shows as 2 rows left of the trader's frame, its title alone on the upper row"sv);
-		std::optional<Form> shared;
-		for (std::size_t at = 2; at < parts.size(); at++) {
-			if (auto form = measured(parts, at, "shows as 2 rows above the trader's list, its kinds on both rows"sv, "shows as 2 rows left of the trader's frame, its kinds on both rows"sv);
-				form && (!shared || wide(*form) < wide(*shared))) {
-				shared = std::move(form);
-			}
-		}
-		const auto least = wide(over ? *over : line.forms.front());
-		if (over) {
-			line.forms.push_back(std::move(*over));
-		}
-		if (shared && wide(*shared) < least) {
-			line.forms.push_back(std::move(*shared));
-		}
+		// Each smaller size is measured anew, as letters do not shrink in
+		// step with their size.
+		const auto least = std::lround(std::ceil(FLOOR * static_cast<double>(size) - 0.001));
+		for (auto at = size - 1; at >= least && AddForms(line, a_ceilings, at, size); at--) {}
 		return line;
 	}
 
@@ -300,8 +322,8 @@ namespace VendorRepair::Sign
 		return a_pick.framed && form.frame ? FramedOf(Drawn(*form.frame), a_room) : SpotOf(form, a_room, a_pick.beside);
 	}
 
-	std::optional<Pick> PickOf(const Forms& a_line, const std::optional<Pick>& a_held, bool a_framable, Roles::TraderSide::Side& a_side,
-		Roles::TraderSide::Room& a_room, bool& a_around)
+	std::optional<Pick> PickOf(const Forms& a_line, const std::optional<Pick>& a_held, std::optional<long> a_most, bool a_framable,
+		Roles::TraderSide::Side& a_side, Roles::TraderSide::Room& a_room, bool& a_around)
 	{
 		const auto fits = [&](const Pick& a_pick) {
 			if (a_pick.form >= a_line.forms.size() || (a_pick.framed && (!a_framable || !a_line.forms[a_pick.form].frame))) {
@@ -314,17 +336,29 @@ namespace VendorRepair::Sign
 			return a_room.Fits(SpotFor(a_line, a_pick, a_room).box, GAP, a_pick.beside ? GAP_UNDER_LEFT : GAP, a_pick.beside);
 		};
 		if (a_held && fits(*a_held)) {
-			return a_held;
+			return Pick{ a_held->form, a_held->beside, a_held->framed, true };
 		}
-		// Every try in order: above the list each form, a 1 line form in its
-		// frame before it plain, then each form left of the frame.
-		for (const auto beside : { false, true }) {
-			for (std::size_t i = 0; i < a_line.forms.size(); i++) {
-				if (const Pick framed{ i, false, true }; !beside && fits(framed)) {
-					return framed;
-				}
-				if (const Pick plain{ i, beside, false }; fits(plain)) {
-					return plain;
+		// Every try in order, size by size, as LineOf adds them: above the list
+		// each form, a 1 line form in its frame before it plain, then each
+		// form left of the frame.
+		const auto& forms = a_line.forms;
+		auto        kept = false;
+		for (std::size_t from = 0, to = 0; from < forms.size(); from = to) {
+			while (to < forms.size() && forms[to].size == forms[from].size) {
+				to++;
+			}
+			if (a_most && forms[from].size > *a_most) {
+				kept = true;
+				continue;
+			}
+			for (const auto beside : { false, true }) {
+				for (auto i = from; i < to; i++) {
+					if (const Pick framed{ i, false, true, kept }; !beside && fits(framed)) {
+						return framed;
+					}
+					if (const Pick plain{ i, beside, false, kept }; fits(plain)) {
+						return plain;
+					}
 				}
 			}
 		}

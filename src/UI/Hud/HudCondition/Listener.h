@@ -65,6 +65,7 @@ namespace HudCondition
 		double                           shownOpacity = -1.0;
 		double                           fade = 0.0;
 		Spot                             spot = SHIPPED;
+		Sticky                           sticky;  // the spots off the divider kept, see Choose
 		Teller                           teller;
 		bool                             followed = false;
 		bool                             chosen = false;  // a reading chose a spot since the HUD loaded

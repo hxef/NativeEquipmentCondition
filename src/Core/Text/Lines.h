@@ -47,6 +47,12 @@ namespace Text
 	// as the game, so a caller may keep it. See Translations.cpp.
 	[[nodiscard]] const char* Pick(Key a_key);
 
+	// False only when a language file lacks a_key. A file from an older NEC
+	// may lack a newer key, and then Pick gives the English line among the
+	// file's own. An English game or a language NEC has no file for gives
+	// true, since every line is English there.
+	[[nodiscard]] bool Translated(Key a_key);
+
 	// The line in English, for NEC.log, which never reads a language file.
 	[[nodiscard]] constexpr const char* InEnglish(Key a_key) { return ENGLISH[a_key.index].text; }
 

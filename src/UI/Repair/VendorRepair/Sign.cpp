@@ -168,7 +168,7 @@ namespace VendorRepair::Sign
 			}
 		}
 		MovedOff(*a_menu, COMES_OUT);
-		const auto where = choice ? Show(*a_menu, *side, clips, *choice, side->side) : std::nullopt;
+		const auto where = choice ? Show(*a_menu, *side, clips, *choice, *room, side->side) : std::nullopt;
 		if (where) {
 			Say(a_menu, *where);
 			if (!choice->pick) {
@@ -187,7 +187,7 @@ namespace VendorRepair::Sign
 		if (a_menu) {
 			TakeOut(*a_menu, CLOSES);
 		}
-		ForgetSaid();
+		ForgetScreen();
 	}
 
 	bool Shown(RE::BarterMenu* a_menu)

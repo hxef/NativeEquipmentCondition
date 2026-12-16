@@ -6,7 +6,10 @@
 #include "UI/Repair/VendorRepair/SignBlock.h"
 #include "UI/Repair/VendorRepair/Stock.h"
 
+#include <algorithm>
 #include <array>
+#include <cmath>
+#include <format>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -36,8 +39,17 @@ namespace VendorRepair::Sign
 		constexpr auto LEFT_OUT_UNDER = "is left out, as it has no room under the trader's list"sv;
 		// A screen with no panel tries only the line's places.
 		constexpr auto LEFT_OUT_LINE = "is left out, as it has no room above the trader's list or left of its frame"sv;
+		// LeftOut adds to these 2 the line's smallest size it tried.
+		// A smaller size kept from earlier on this screen says so in place of
+		// the room, as the full size may have room here.
+		constexpr auto KEPT = ", kept from earlier on this screen"sv;
 
 		std::optional<std::string> g_placed;
+
+		// The smallest letters the line showed since the screen opened, so
+		// every tab and every new list after a trade keep them. Forgotten as
+		// the screen opens or closes, see ForgetScreen.
+		std::optional<long> g_least;
 
 		// The line's forms for this screen, from Draw, the form its field
 		// holds now and where, and the form whose lines the frame holds,
@@ -71,6 +83,56 @@ namespace VendorRepair::Sign
 		[[nodiscard]] bool Framable(const Room& a_room, const Clips& a_clips)
 		{
 			return a_clips.frame.IsDisplayObject() && !a_room.backed && a_room.lines;
+		}
+
+		// How wide the row above the list is for a_form as 1 plain line, in
+		// the side's units: from the right end of the last part its rows and
+		// gap meet, or the screen's left edge, plus the gap, to the line's
+		// right end. Below 0 where a part sits at that end.
+		[[nodiscard]] double RoomAbove(const Form& a_form, const Room& a_room)
+		{
+			const auto box = SpotOf(a_form, a_room, false).box;
+			const auto gap = GAP * a_room.unit;
+			auto       left = a_room.frame ? a_room.frame->left : box.left;
+			for (const auto& part : a_room.taken) {
+				if (part.top < box.bottom + gap && box.top - gap < part.bottom && part.left < box.right + gap) {
+					left = std::max(left, part.right + gap);
+				}
+			}
+			return box.right - left;
+		}
+
+		// How wide the row above the list is and how wide the narrowest 1
+		// line form at a_size, in stage px. Nothing where the screen has no 1
+		// line form at a_size.
+		struct Widths
+		{
+			double has = 0.0;
+			double needs = 0.0;
+		};
+		[[nodiscard]] std::optional<Widths> WidthsOf(const Room& a_room, long a_size)
+		{
+			std::optional<double> need;
+			for (const auto& form : g_line.forms) {
+				if (form.size == a_size && form.frame) {
+					const auto wide = form.own.right - form.own.left - 2.0 * Flash::FIELD_MARGIN;
+					need = std::min(need.value_or(wide), wide);
+				}
+			}
+			if (!need || !(a_room.unit > 0.0)) {
+				return std::nullopt;
+			}
+			return Widths{ RoomAbove(g_line.forms.front(), a_room) / a_room.unit, *need / a_room.unit };
+		}
+
+		// ": the row above the list has 216 px, its narrowest 1 line needs
+		// 223 px at size 15", so a trace tells what took the room. Empty
+		// without a_row.
+		[[nodiscard]] std::string RoomSaid(const std::optional<Widths>& a_row, long a_size)
+		{
+			return a_row ? std::format(": the row above the list has {:.0f} px, its narrowest 1 line needs {:.0f} px at size {:d}", a_row->has,
+							   a_row->needs, a_size) :
+			               std::string{};
 		}
 	}
 
@@ -136,9 +198,10 @@ namespace VendorRepair::Sign
 		}
 	}
 
-	void ForgetSaid()
+	void ForgetScreen()
 	{
 		g_placed.reset();
+		g_least.reset();
 	}
 
 	// -------------------------------------------------------------------
@@ -154,7 +217,7 @@ namespace VendorRepair::Sign
 		if (!a_clips.line.IsDisplayObject() || g_line.forms.empty()) {
 			return std::nullopt;
 		}
-		const auto pick = PickOf(g_line, g_held, Framable(a_room, a_clips), a_side, a_room, a_around);
+		const auto pick = PickOf(g_line, g_held, g_least, Framable(a_room, a_clips), a_side, a_room, a_around);
 		return pick ? std::optional{ Choice{ pick, SpotFor(g_line, *pick, a_room) } } : std::nullopt;
 	}
 
@@ -172,7 +235,8 @@ namespace VendorRepair::Sign
 		return Choice{ pick, SpotFor(g_line, pick, a_room) };
 	}
 
-	std::optional<std::string_view> Show(RE::BarterMenu& a_menu, Roles::TraderSide::Side& a_side, Clips& a_clips, const Choice& a_choice, Value& a_into)
+	std::optional<std::string> Show(RE::BarterMenu& a_menu, Roles::TraderSide::Side& a_side, Clips& a_clips, const Choice& a_choice, const Room& a_room,
+		Value& a_into)
 	{
 		if (!a_choice.pick) {
 			Off(a_clips.line);
@@ -180,7 +244,7 @@ namespace VendorRepair::Sign
 			ColorLine(a_clips.sign, a_side);
 			Put(a_into, a_clips.sign, a_choice.spot);
 			SignBack::Make(a_menu, a_clips.back, Trader(&a_menu), SignBack::Target::kBack);
-			return SHOWS_UNDER;
+			return std::string(SHOWS_UNDER);
 		}
 		const auto& pick = *a_choice.pick;
 		const auto& form = g_line.forms[pick.form];
@@ -209,7 +273,16 @@ namespace VendorRepair::Sign
 		} else {
 			Off(a_clips.frame);
 		}
-		return pick.framed ? form.saidFramed : (pick.beside ? form.saidLeft : form.said);
+		g_least = std::min(g_least.value_or(form.size), form.size);
+		// Smaller letters say the room the full size lacked here, or that
+		// they were kept from earlier where the row is wide enough for it.
+		auto       said = pick.framed ? form.saidFramed : (pick.beside ? form.saidLeft : form.said);
+		const auto full = g_line.forms.front().size;
+		if (form.size == full) {
+			return said;
+		}
+		const auto row = WidthsOf(a_room, full);
+		return said + (pick.kept && (!row || row->has >= row->needs) ? std::string(KEPT) : RoomSaid(row, full));
 	}
 
 	bool LeftOut(RE::BarterMenu& a_menu, const Room& a_room, Clips& a_clips)
@@ -221,7 +294,14 @@ namespace VendorRepair::Sign
 			Say(&a_menu, LEFT_OUT_UNDER);
 			return false;
 		}
-		Say(&a_menu, PanelCan(a_room, a_clips) ? LEFT_OUT : LEFT_OUT_LINE);
+		std::string said(PanelCan(a_room, a_clips) ? LEFT_OUT : LEFT_OUT_LINE);
+		if (!g_line.forms.empty()) {
+			const auto full = g_line.forms.front().size;
+			const auto least = g_line.forms.back().size;
+			said += std::format(", even with its letters at {:d}% of their size, {:d} of {:d}", std::lround(100.0 * least / full), least, full) +
+			        RoomSaid(WidthsOf(a_room, least), least);
+		}
+		Say(&a_menu, said);
 		return true;
 	}
 }

@@ -73,12 +73,15 @@ namespace Text
 	// A key the translations lack stays "$CAPS". Only a word that differs
 	// from the language file's CURRENCY_VANILLA in more than its capitals
 	// counts as renamed, so with vanilla's word every line reads as before.
+	// A language file from an older NEC without CURRENCY_VANILLA cannot say
+	// vanilla's word, so then caps count as not renamed and the file's own
+	// lines stay.
 	void SetCurrency(std::string_view a_word)
 	{
 		g_currency.clear();
 		const std::string word{ a_word };
 		std::wstring live;
-		if (word.empty() || word.starts_with('$') || !REX::UTF8_TO_UTF16(word, live)) {
+		if (word.empty() || word.starts_with('$') || !Translated(CURRENCY_VANILLA) || !REX::UTF8_TO_UTF16(word, live)) {
 			return;
 		}
 		auto cased = Cased(live, REX::W32::LCMAP_LOWERCASE);

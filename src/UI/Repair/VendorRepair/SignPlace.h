@@ -5,6 +5,7 @@
 #include "UI/Roles/TraderSide.h"
 
 #include <optional>
+#include <string>
 #include <string_view>
 
 // The sign's forms on the barter screen, see Sign.h: the clips Draw keeps for
@@ -49,10 +50,11 @@ namespace VendorRepair::Sign
 	// Takes the panel out with its background, a_how saying why.
 	void PanelOff(RE::BarterMenu& a_menu, Clips& a_clips, std::string_view a_how);
 
-	// Says where the sign is now, once per change, and forgets it for a
-	// screen opening or closing.
+	// Says where the sign is now, once per change. ForgetScreen forgets that
+	// and the smallest size the line showed, for a screen opening or
+	// closing.
 	void Say(RE::BarterMenu* a_menu, std::string_view a_where);
-	void ForgetSaid();
+	void ForgetScreen();
 
 	// A form and its own place: the panel, or the line in a_pick's form.
 	struct Choice
@@ -75,12 +77,14 @@ namespace VendorRepair::Sign
 
 	// Puts a_choice's form in a_into, the side or the moved sign's clip, at
 	// its spot and takes the rest out. Gives where the trace says the form
-	// shows, or nothing when the line's field refuses its form's text or the
-	// frame its lines.
-	std::optional<std::string_view> Show(RE::BarterMenu& a_menu, Roles::TraderSide::Side& a_side, Clips& a_clips, const Choice& a_choice,
-		Scaleform::GFx::Value& a_into);
+	// shows, with the room a_room left the full size where the form's letters
+	// are smaller, or nothing when the line's field refuses its form's text
+	// or the frame its lines.
+	std::optional<std::string> Show(RE::BarterMenu& a_menu, Roles::TraderSide::Side& a_side, Clips& a_clips, const Choice& a_choice,
+		const Roles::TraderSide::Room& a_room, Scaleform::GFx::Value& a_into);
 
-	// Takes every form out, as none shows, and says why. False for a screen
-	// with no line clip, where the title row is not in play.
+	// Takes every form out, as none shows, and says why, with the line's
+	// smallest size and the room it had. False for a screen with no line
+	// clip, where the title row is not in play.
 	bool LeftOut(RE::BarterMenu& a_menu, const Roles::TraderSide::Room& a_room, Clips& a_clips);
 }

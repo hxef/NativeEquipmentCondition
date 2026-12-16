@@ -333,6 +333,20 @@ namespace ListFiles
 		return text;
 	}
 
+	std::string Summary(std::span<const std::size_t> a_counts, const std::function<std::string(std::size_t, std::size_t)>& a_counted,
+		std::string_view a_one, std::string_view a_many)
+	{
+		std::vector<std::string> parts;
+		std::size_t              total = 0;
+		for (std::size_t i = 0; i < a_counts.size(); i++) {
+			if (a_counts[i] > 0) {
+				parts.push_back(a_counted(i, a_counts[i]));
+				total += a_counts[i];
+			}
+		}
+		return std::format("{:d} {:s}{:s}", total, total == 1 ? a_one : a_many, Joined(parts));
+	}
+
 	bool Made(RE::TESFormID a_id)
 	{
 		return (a_id >> 24) == 0xFF;

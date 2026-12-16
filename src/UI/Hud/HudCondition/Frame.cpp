@@ -133,7 +133,8 @@ namespace HudCondition
 			const auto  flipped = FlippedNow();
 			const auto& words = Words();
 			const auto& aimed = tabled && table && oneLine && !atLine ? table->place : words;
-			const auto  choice = Choose(*a_params.movie, counter, readout, ownVisible, aimed, flipped, tabled && table ? std::optional{ table->place } : std::nullopt);
+			const auto  choice = Choose(*a_params.movie, counter, readout, ownVisible, aimed, flipped, tabled && table ? std::optional{ table->place } : std::nullopt,
+				sticky, now);
 			if (choice) {
 				chosen = true;
 				if (tabled && table) {
@@ -299,6 +300,7 @@ namespace HudCondition
 		shownOpacity = -1.0;
 		fade = 0.0;
 		spot = SHIPPED;
+		sticky.Reset();
 		label = HudParts::Readout::LabelPlace{};
 		teller.Reset();
 		placedFrom.reset();

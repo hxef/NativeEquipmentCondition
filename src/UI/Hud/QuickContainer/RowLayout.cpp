@@ -251,11 +251,13 @@ namespace QuickContainer
 		const auto  widest = number.IsDisplayObject() ? Widest(number, field, last) : std::nullopt;
 		const auto  narrows = percent >= 0 && (!a_asNumber || widest);
 		// The name narrows by the CND and by what the room's end, or the
-		// row's right edge, takes off the movie's own room.
+		// row's right edge, takes off the movie's own room. Never below 0,
+		// as NarrowOthers keeps the other fields, for a UI mod whose room is
+		// smaller than the CND.
 		const auto  end = Settings::bQuickContainerCndAtRight.GetValue() && a_edge ? std::min(*a_edge, *last.room) : *last.room;
 		const auto  room = METER_GAP + (a_asNumber ? widest.value_or(0.0) : METER_WIDTH);
 		const auto  ownEnd = Flash::Number(field, "x"sv) + last.base + icons;
-		const auto  wanted = narrows ? last.base - room - (ownEnd - end) : last.base;
+		const auto  wanted = narrows ? std::max(last.base - room - (ownEnd - end), 0.0) : last.base;
 		if (std::abs(width - wanted) >= SAME_WIDTH) {
 			WriteWidth(a_movie, a_row, a_index, field, meter, wanted);
 		}

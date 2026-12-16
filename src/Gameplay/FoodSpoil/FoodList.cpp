@@ -83,16 +83,8 @@ namespace FoodSpoil
 		// "Food\MyFood.ini sets 2 foods: 1 raw and 1 that never spoils."
 		void Report(std::string_view a_file, const std::array<std::size_t, std::size(WORDS)>& a_counts)
 		{
-			std::vector<std::string> parts;
-			std::size_t              total = 0;
-			for (std::size_t i = 0; i < std::size(WORDS); i++) {
-				if (a_counts[i] > 0) {
-					parts.push_back(Counted(WORDS[i].kind, a_counts[i]));
-					total += a_counts[i];
-				}
-			}
-			NoteFile(LogPart::kFoodFiles,
-				std::format("{:s} sets {:d} {:s}{:s}.", a_file, total, total == 1 ? "food" : "foods", ListFiles::Joined(parts)));
+			const auto counted = [](std::size_t a_slot, std::size_t a_count) { return Counted(WORDS[a_slot].kind, a_count); };
+			NoteFile(LogPart::kFoodFiles, std::format("{:s} sets {:s}.", a_file, ListFiles::Summary(a_counts, counted, "food", "foods")));
 		}
 
 		// -------------------------------------------------------------------

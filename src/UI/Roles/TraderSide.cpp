@@ -76,6 +76,39 @@ namespace Roles::TraderSide
 			a_taken.push_back(Box{ box->left + (line->left * across), box->top, box->left + (line->right * across), box->bottom });
 		}
 
+		// Whether a_clip shows and is none of NEC's own clips.
+		[[nodiscard]] bool Drawn(const Value& a_clip)
+		{
+			return Flash::Opacity(a_clip) > 0.0 && !Flash::String(a_clip, "name"sv).starts_with(OWN_PREFIX);
+		}
+
+		// Whether a_clip holds parts, so it counts part by part. A text field
+		// or a shape counts whole.
+		[[nodiscard]] bool HasParts(const Value& a_clip)
+		{
+			return !IsText(a_clip) && Flash::Number(a_clip, "numChildren"sv) > 0.0;
+		}
+
+		// Adds what a_child draws to a_into, as Add says. With a_hidden a
+		// clip's hidden parts count too, but a clip whose parts all hide adds
+		// nothing. Without it only the parts Drawn says.
+		void AddChild(std::vector<Box>& a_into, Value& a_child, Value& a_side, bool a_hidden)
+		{
+			if (!HasParts(a_child)) {
+				Add(a_into, a_child, a_side);
+				return;
+			}
+			auto parts = Flash::Children(a_child);
+			if (a_hidden && std::ranges::none_of(parts, [](const Value& a_part) { return Flash::Opacity(a_part) > 0.0; })) {
+				return;
+			}
+			for (auto& part : parts) {
+				if (a_hidden || Drawn(part)) {
+					Add(a_into, part, a_side);
+				}
+			}
+		}
+
 		// Fills a_room's taken from a_side's parts, as Room says, and sets its
 		// top, the frame's top: the highest of the bracket's own top while the
 		// bracket shows and the tops of the parts that cover it, its frame
@@ -98,7 +131,7 @@ namespace Roles::TraderSide
 				lift(a_room.bracket.top);
 			}
 			for (auto& child : Flash::Children(side)) {
-				if (!(Flash::Opacity(child) > 0.0) || Flash::String(child, "name"sv).starts_with(OWN_PREFIX)) {
+				if (!Drawn(child)) {
 					continue;
 				}
 				const auto box = BoundsIn(child, side);
@@ -119,17 +152,7 @@ namespace Roles::TraderSide
 				// came and went with the focus would jump. A clip whose parts
 				// all hide draws nothing, as a row of tab slots with no icons
 				// to show.
-				if (IsText(child) || !(Flash::Number(child, "numChildren"sv) > 0.0)) {
-					Add(a_room.taken, child, side);
-					continue;
-				}
-				auto parts = Flash::Children(child);
-				if (std::ranges::none_of(parts, [](const Value& a_part) { return Flash::Opacity(a_part) > 0.0; })) {
-					continue;
-				}
-				for (auto& part : parts) {
-					Add(a_room.taken, part, side);
-				}
+				AddChild(a_room.taken, child, side, true);
 			}
 			a_room.top = top.value_or(a_room.bracket.top);
 		}
@@ -233,27 +256,15 @@ namespace Roles::TraderSide
 		if (!parent.IsDisplayObject()) {
 			return;
 		}
-		const auto drawn = [](const Value& a_part) {
-			return Flash::Opacity(a_part) > 0.0 && !Flash::String(a_part, "name"sv).starts_with(OWN_PREFIX);
-		};
 		for (auto& child : Flash::Children(parent)) {
 			// The side holds itself, and taken counts it already. Only a clip
 			// with children can hold it, so a text field or a shape is not
 			// asked.
-			const bool clip = child.IsDisplayObject() && !IsText(child) && Flash::Number(child, "numChildren"sv) > 0.0;
-			Value      holds;
-			if (!drawn(child) || (clip && child.Invoke("contains", &holds, &side, 1) && holds.IsBoolean() && holds.GetBoolean())) {
+			Value holds;
+			if (!Drawn(child) || (HasParts(child) && child.Invoke("contains", &holds, &side, 1) && holds.IsBoolean() && holds.GetBoolean())) {
 				continue;
 			}
-			if (!clip) {
-				Add(a_room.around, child, side);
-				continue;
-			}
-			for (auto& part : Flash::Children(child)) {
-				if (drawn(part)) {
-					Add(a_room.around, part, side);
-				}
-			}
+			AddChild(a_room.around, child, side, false);
 		}
 	}
 }

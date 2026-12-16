@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -107,6 +108,12 @@ namespace ListFiles
 
 	// ": a, b and c" to end a summary's count, ": a" for 1 part, empty for none.
 	[[nodiscard]] std::string Joined(const std::vector<std::string>& a_parts);
+
+	// "5 repair levels: 2 by ref ID and 3 by faction", how many a file sets.
+	// a_counted words 1 slot's count, such as "2 by ref ID", and is asked only
+	// for a slot above 0. a_one and a_many name the total.
+	[[nodiscard]] std::string Summary(std::span<const std::size_t> a_counts,
+		const std::function<std::string(std::size_t a_slot, std::size_t a_count)>& a_counted, std::string_view a_one, std::string_view a_many);
 
 	// A form the game made, whose ID starts with FF and lasts 1 save. This is
 	// for a bare ID. A loaded form asks its own IsCreated().

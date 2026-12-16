@@ -315,6 +315,12 @@ namespace Mcm
 			bool   back = false;
 		};
 
+		// Whether a_page, an entry of the left list, is one of NEC's pages.
+		bool IsNecEntry(const Value& a_page)
+		{
+			return a_page.IsObject() && Flash::String(a_page, "modName"sv) == MOD;
+		}
+
 		// Puts the highlight back on the open page when that is one of NEC's,
 		// see KeepOpenPage, and notes the lit page name for GiveHoverBack
 		// while the pointer is on it. Nothing while MCM is not open.
@@ -327,8 +333,7 @@ namespace Mcm
 			}
 			const auto page = Flash::Number(a_mcm, "selectedPage"sv, -1.0);
 			const auto lit = Flash::Number(left, "selectedIndex"sv, -1.0);
-			const auto open = PageAt(pages, page);
-			const auto ours = open.IsObject() && Flash::String(open, "modName"sv) == MOD;
+			const auto ours = IsNecEntry(PageAt(pages, page));
 			const auto hovered = lit >= 0.0 && lit != page && ours && PointerOn(left, PageAt(pages, lit));
 			const auto back = lit >= 0.0 && lit != page && ours && Flash::Set(left, "selectedIndex"sv, Value(page));
 			if (back && hovered) {
@@ -379,8 +384,10 @@ namespace Mcm
 		auto       left = LeftList(mcm);
 		const auto pages = Flash::Member(left, "entryList"sv);
 		const auto page = Flash::Number(mcm, "selectedPage"sv, -1.0);
-		// Only while the highlight is still where the put back left it.
-		if (!pages.IsArray() || Flash::Number(left, "selectedIndex"sv, -1.0) != page || !PointerOn(left, PageAt(pages, hovered))) {
+		// Only while the highlight is still where the put back left it, on
+		// a page of NEC's.
+		if (!pages.IsArray() || Flash::Number(left, "selectedIndex"sv, -1.0) != page || !IsNecEntry(PageAt(pages, page)) ||
+			!PointerOn(left, PageAt(pages, hovered))) {
 			return;
 		}
 		if (Flash::Set(left, "selectedIndex"sv, Value(hovered))) {

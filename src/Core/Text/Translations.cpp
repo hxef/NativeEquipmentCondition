@@ -345,6 +345,15 @@ namespace Text
 		return table ? table->lines[a_key.index] : InEnglish(a_key);
 	}
 
+	// Build points a line the file lacks at the English text itself, so the
+	// same address means the file has no such line. With no file read, texts
+	// is empty and the whole table is English, so it counts as English.
+	bool Translated(Key a_key)
+	{
+		const auto* table = TableNow();
+		return !table || table->code == "en" || table->texts.empty() || table->lines[a_key.index] != InEnglish(a_key);
+	}
+
 	Layout LayoutNow()
 	{
 		const auto* table = TableNow();

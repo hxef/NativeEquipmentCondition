@@ -97,6 +97,15 @@ namespace HudCondition
 		const auto said = a_choice ? std::string_view{ a_choice->said } : std::string_view{};
 		if (!spot.onDivider) {
 			TraceLog::Line("menu", "HUD CND {:s}, at {:.0f},{:.0f}, {:.0f} across and {:.1f} deep", said, spot.line.x, spot.line.y, spot.line.width, spot.deep);
+			// A fresh pick off the divider says why the kept spot went, the
+			// tries turned down and what it was chosen from.
+			if (a_choice) {
+				for (const auto* line : { &a_choice->leaves, &a_choice->tried, &a_choice->from }) {
+					if (!line->empty()) {
+						TraceLog::Line("menu", "HUD CND {:s}", *line);
+					}
+				}
+			}
 			return;
 		}
 		TraceLog::Line("menu", "HUD CND bar takes the ammo divider's place at {:.0f},{:.0f}, {:.0f} across and {:.1f} deep",
@@ -142,6 +151,8 @@ namespace HudCondition
 	void FrameListener::SwitchForm(Value& a_readout, bool a_number)
 	{
 		tabled = a_number;
+		// The new form fills another box, so a kept spot is chosen again.
+		sticky.Reset();
 		HudParts::Readout::ShowBar(a_readout, !a_number);
 		if (a_number) {
 			HudParts::Readout::ShowLabel(a_readout, true);

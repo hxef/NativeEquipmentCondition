@@ -153,7 +153,7 @@ namespace VendorRepair::Sign
 			return std::nullopt;
 		}
 		const auto moved = MovedOf(choice->spot, a_by, a_room);
-		const auto where = Show(a_menu, a_side, a_clips, Choice{ choice->pick, moved.spot }, holder);
+		const auto where = Show(a_menu, a_side, a_clips, Choice{ choice->pick, moved.spot }, a_room, holder);
 		if (!where) {
 			MovedOff(a_menu, COMES_OUT);
 			LeftOut(a_menu, a_room, a_clips);

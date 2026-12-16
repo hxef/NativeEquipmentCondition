@@ -31,8 +31,12 @@
 // forms and order, its rows at the same height, ending a gap left of the
 // bracket's left edge. A form shows only where the screen holds all of it
 // and a gap of 8 stage px around it meets nothing the side or the bar draws,
-// and left of the frame nothing else the screen draws either, else the sign
-// is left out. Left of the frame the gap under it is 5, see SignLine.h.
+// and left of the frame nothing else the screen draws either. Where no form
+// has room, the same forms and places are tried with letters 1 size smaller
+// at a time, down to 70% of the full size, and only then is the sign left
+// out. Smaller letters once shown stay until the screen closes, so the sign
+// keeps 1 size on every tab and after a trade. Left of the frame the gap
+// under it is 5, see SignLine.h.
 namespace VendorRepair::Sign
 {
 	// Builds the panel and the line again for a trader's side just rebuilt,

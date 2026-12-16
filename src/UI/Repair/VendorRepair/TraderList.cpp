@@ -242,15 +242,8 @@ namespace VendorRepair::TraderList
 		// ID and 2 by faction."
 		void Report(std::string_view a_file, const std::array<std::size_t, TIERS>& a_counts)
 		{
-			std::vector<std::string> parts;
-			std::size_t              total = 0;
-			for (std::size_t i = 0; i < TIERS; i++) {
-				if (a_counts[i] > 0) {
-					parts.push_back(std::format("{:d} by {:s}", a_counts[i], TIER_NAMES[i]));
-					total += a_counts[i];
-				}
-			}
-			REX::INFO("{:s} sets {:d} repair {:s}{:s}.", a_file, total, total == 1 ? "level" : "levels", ListFiles::Joined(parts));
+			const auto counted = [](std::size_t a_tier, std::size_t a_count) { return std::format("{:d} by {:s}", a_count, TIER_NAMES[a_tier]); };
+			REX::INFO("{:s} sets {:s}.", a_file, ListFiles::Summary(a_counts, counted, "repair level", "repair levels"));
 		}
 
 		// -------------------------------------------------------------------

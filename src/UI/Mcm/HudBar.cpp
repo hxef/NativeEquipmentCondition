@@ -200,6 +200,7 @@ namespace Mcm
 			if (changed) {
 				wrote = true;
 				TraceLog::Line("menu", "MCM slider {:s} runs 0 to {:.0f} at {:.0f}", id.GetString(), axis.high, value);
+				TraceLog::Line("menu", "MCM slider {:s} has the bar's own place at {:.1f} and the setting at {:g}", id.GetString(), axis.own, slider->stored);
 			}
 		}
 		return wrote;

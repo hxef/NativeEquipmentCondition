@@ -3,6 +3,7 @@
 #include "UI/Hud/HudParts/HudParts.h"
 #include "UI/Roles/Hud.h"
 
+#include <array>
 #include <chrono>
 #include <optional>
 #include <string>
@@ -77,6 +78,10 @@ namespace HudCondition
 	// lineRight is the screen's right edge from the readout's origin at the
 	// divider's place, nothing while the counter is off screen, which the 1
 	// line at the ammo line is sized by.
+	//
+	// leaves, tried and from are for the trace, and empty but for a fresh
+	// pick off the divider: why the kept spot was given up, the tries
+	// turned down before this one, and the boxes the pick was made from.
 	struct Choice
 	{
 		Spot                  spot;
@@ -85,6 +90,40 @@ namespace HudCondition
 		bool                  between = false;
 		bool                  fits = false;
 		std::optional<double> lineRight = std::nullopt;
+		std::string           leaves = {};
+		std::string           tried = {};
+		std::string           from = {};
+	};
+
+	// A spot off the divider last taken, kept while it stays free, so a
+	// counter whose parts move a little does not move the bar. line and
+	// deep are the bar's, whole is true when the word's whole line was on
+	// screen, side is the Try's side and kind the Why's kind it was taken
+	// for.
+	struct KeptSpot
+	{
+		Roles::Hud::Line line;
+		double           deep = 0.0;
+		bool             whole = false;
+		const char*      side = "";
+		std::string      kind;
+	};
+
+	// The kept spots, 1 per way round, [1] while flipped, and since when the
+	// bar is off the divider. Cleared while the divider fits and whenever
+	// the HUD is laid out anew.
+	struct Sticky
+	{
+		using Clock = std::chrono::steady_clock;
+
+		std::array<std::optional<KeptSpot>, 2> kept;
+		std::optional<Clock::time_point>       off;
+
+		void Reset()
+		{
+			kept = {};
+			off.reset();
+		}
 	};
 
 	// How far the word moves from its place past the end of a bar a_length
@@ -137,11 +176,16 @@ namespace HudCondition
 	// a spot, its word placed as on a divider that fits, and NEC.log says
 	// so. Widgets a mod adds in another layer of the movie are not avoided.
 	//
+	// A spot off the divider is kept in a_sticky once the bar has been off
+	// for a second, and taken again at every reading while it stays free,
+	// by the counter and the same in size, so it moves only when it must.
+	// a_now is the reading's time.
+	//
 	// a_lines are the 2 lines of Percent, which the choice's fits tests,
 	// nothing at Bar.
 	[[nodiscard]] std::optional<Choice> Choose(Scaleform::GFx::Movie& a_movie, Roles::Value& a_counter, const Roles::Value& a_readout,
 		std::optional<bool> a_ownVisible, const HudParts::Readout::LabelPlace& a_label, bool a_flipped,
-		const std::optional<HudParts::Readout::LabelPlace>& a_lines);
+		const std::optional<HudParts::Readout::LabelPlace>& a_lines, Sticky& a_sticky, Sticky::Clock::time_point a_now);
 
 	// The box the bar and its word fill from the bar's right end, which the
 	// HUD holds whole on screen. It reaches down to the bottom of the word's

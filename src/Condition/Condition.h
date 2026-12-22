@@ -98,30 +98,19 @@ namespace Condition
 	// Which kind a_object is: armor for an ARMO record, a weapon otherwise.
 	Kind KindOf(const RE::TESBoundObject& a_object);
 
-	// The condition a menu shows, as a whole percent, or nothing for an item
-	// that does not wear. a_stack can be null. An item with no health extra
-	// data counts as new, which the engine's reader reports as -1. Only an item
-	// at full reads 100 and only a broken one reads 0.
+	// The whole percent a scrap yield counts from, rounded half up, or nothing
+	// for an item that does not wear. No menu shows it, see CardText. a_stack
+	// can be null. An item with no health extra data counts as new, which the
+	// engine's reader reports as -1. Only an item at full gives 100 and only a
+	// broken one gives 0.
 	std::optional<double> Percent(const RE::BGSInventoryItem& a_item, const RE::BGSInventoryItem::Stack* a_stack);
 
 	// The same for a_object with a_extra as its health's list, an item lying
 	// in the world for one. a_extra can be null.
 	std::optional<double> Percent(const RE::TESBoundObject& a_object, RE::ExtraDataList* a_extra);
 
-	// a_health rounded to a whole percent, 0 to 100, where any health above 0
-	// reads 1 at least. Percent and the HUD and Pip-Boy bars share it, so a
-	// nearly broken item reads 1 on all of them.
-	double WholePercent(float a_health);
-
-	// The number the CND row of gear prints for a_health: WholePercent, and 99 at
-	// most while the item has any wear, so only an item at full reads 100.
-	// a_health as HealthOf reads it, so INVALID_HEALTH, no health extra data,
-	// reads 100. Percent gives it for gear that wears, and a power armor
-	// piece's card shows it too, see UI/Inventory/ItemCard/PowerArmor.cpp.
-	double ShownPercent(float a_health);
-
-	// Full condition in tenths of a percent, the unit a card's number is
-	// counted in.
+	// Full condition in tenths of a percent, the unit condition is counted
+	// in.
 	inline constexpr std::uint32_t FULL_TENTHS = 1000;
 
 	// 10 tenths make 1 percent.
@@ -131,10 +120,12 @@ namespace Condition
 	// reads 100.
 	inline constexpr std::uint32_t MOST_WORN_TENTHS = FULL_TENTHS - 1;
 
-	// The settings of iCndDecimals, by their number.
+	// The settings of iCndDecimals, by their number. They change only how
+	// condition is written, so nothing but CardText, BoxText, CardValue and
+	// ItemCard::PrintsTenth asks for them.
 	enum class CardDecimals : std::int32_t
 	{
-		// Whole numbers.
+		// Whole numbers, cut down, and a tenth in the repair boxes.
 		kOff = 0,
 		// A tenth only when it is not 0: 97.5 and 98.
 		kFractions = 1,
@@ -145,13 +136,19 @@ namespace Condition
 	// iCndDecimals as it stands. Any other number reads as Always.
 	[[nodiscard]] CardDecimals Decimals();
 
-	// The number the CND row of a card shows for a_health, in tenths, 0 to
-	// 1000. a_wears is true for gear and false for food, which has no top
-	// cap. At Off it is ShownPercent for gear and WholePercent for food times
-	// 10, so its tenth is always 0. Else a_health to the tenth, 1 at least for
-	// any health above 0, 999 at most for worn gear, and 1000 for a health
-	// below 0, no health extra data.
+	// The condition at a_health in tenths, 0 to 1000, the number every
+	// repair, price, lock and setting counts from, the same at every
+	// iCndDecimals. a_wears is true for gear and false for food, which has no
+	// top cap. a_health is rounded half up to the tenth, 1 at least for any
+	// health above 0, 999 at most for worn gear, and 1000 for a health below
+	// 0, no health extra data.
 	[[nodiscard]] std::uint32_t CardTenths(float a_health, bool a_wears);
+
+	// a_tenths cut down to a whole percent, and 1 for 1 to 9 tenths, so only
+	// a broken item or spoiled food gives 0: 94.9% is 94 and 99.9% is 99. The
+	// number a card shows at Off, and what every CND bar fills to. Cut and
+	// never rounded up, so a gun shown at 95 has reached 95.
+	[[nodiscard]] std::uint32_t CardWhole(std::uint32_t a_tenths);
 
 	// CardTenths of an item that wears, as Percent reads it, or nothing for
 	// one that does not. a_stack can be null.
@@ -162,10 +159,14 @@ namespace Condition
 	std::optional<std::uint32_t> Tenths(const RE::TESBoundObject& a_object, RE::ExtraDataList* a_extra);
 
 	// a_tenths as the card writes it, with no %. A full item is "100" in
-	// every setting. At Off "98", at Fractions "98" and "97.5", at Always
-	// "98.0" and "97.5". The mark is a point in every language, as vanilla's
-	// own cards write a weight.
+	// every setting. At Off CardWhole, "98" and "97", at Fractions "98" and
+	// "97.5", at Always "98.0" and "97.5". The mark is a point in every
+	// language, as vanilla's own cards write a weight.
 	[[nodiscard]] std::string CardText(std::uint32_t a_tenths);
+
+	// a_tenths as every repair box writes it: at Off always with its tenth,
+	// "98.0" and "97.5", since a repair counts them, else as CardText.
+	[[nodiscard]] std::string BoxText(std::uint32_t a_tenths);
 
 	// A point a setting starts from, in tenths, such as "97.5". A whole point
 	// is written whole, "25" and never "25.0", in every setting.
@@ -179,8 +180,13 @@ namespace Condition
 	// number's text after its precision without rounding, and a float tenth
 	// can sit just under its value: a Weight of 4.2 prints as 4.1. So a tenth
 	// goes a hair above, 97.5 as 97.505, the way WearRateChange feeds a rate
-	// change. A whole value goes exact at Off, for a full item and at
-	// Fractions, where the card shows no tenth.
+	// change. A full item and at Fractions a whole value go exact.
+	//
+	// At Off it is CardWhole, and while bCndColumn is on a smaller hair, 97.6%
+	// as 97.003 and 97.9% as 97.0036. A UI replacer's CND column prints both
+	// as 97 and still sorts them by the tenth. A list without that column can
+	// print the hair as 97.00, and a row that gets precision 1 as 97.0, so
+	// both take CardWhole alone.
 	[[nodiscard]] double CardValue(std::uint32_t a_tenths);
 
 	// Where wear starts to cost an item of a_kind, fWeaponPenaltyStart or
@@ -190,8 +196,7 @@ namespace Condition
 
 	// Start as a whole percent, from 1 to 99, or 0 where no CND bar marks it,
 	// at 0 and 1. The CND bars and the MCM page ask it. It compares with
-	// ShownPercent's whole percents, so a gun shown at 75 counts as at the
-	// point 75.
+	// CardWhole, so a bar at 74.6% stops short of a mark at 75.
 	[[nodiscard]] std::int32_t StartPercent(Kind a_kind);
 
 	// The share of a full stat an item of a_kind keeps at a_health. At its

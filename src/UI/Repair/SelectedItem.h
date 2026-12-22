@@ -22,12 +22,11 @@ namespace SelectedItem
 		std::uint32_t               handle{ 0 };
 		std::uint32_t               stack{ 0 };
 		std::uint32_t               count{ 0 };
-		// The number its card shows, in tenths, see Condition::CardTenths.
+		// Its condition in tenths, see Condition::CardTenths.
 		std::uint32_t               tenths{ Condition::FULL_TENTHS };
 		// tenths / 10, rounded down, so 97.5 is 97. Every compare with a
 		// whole point uses it, since tenths is 10 W or more exactly when
-		// percent is W or more. At CND decimals Off it is the whole number
-		// the card shows.
+		// percent is W or more.
 		std::uint32_t               percent{ Repair::FULL };
 		Condition::Kind             kind{ Condition::Kind::kWeapon };
 

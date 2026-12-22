@@ -9,7 +9,6 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
-#include <cmath>
 #include <format>
 #include <mutex>
 #include <string_view>
@@ -153,13 +152,12 @@ namespace QuickContainer
 			if (!stack) {
 				return Reading{};
 			}
-			const auto percent = Condition::Percent(*item, stack);
-			const auto tenths = Condition::Tenths(*item, stack);
-			if (percent && tenths) {
-				return Reading{ static_cast<std::int32_t>(*percent), *tenths };
+			auto tenths = Condition::Tenths(*item, stack);
+			if (!tenths && item->object) {
+				const auto fresh = FoodSpoil::FreshnessOf(*item->object, stack->extra.get(), a_holder);
+				tenths = fresh ? std::optional{ Condition::CardTenths(*fresh, false) } : std::nullopt;
 			}
-			const auto fresh = item->object ? FoodSpoil::FreshnessOf(*item->object, stack->extra.get(), a_holder) : std::nullopt;
-			return fresh ? Reading{ static_cast<std::int32_t>(std::lround(*fresh * 100.0F)), Condition::CardTenths(*fresh, false) } : Reading{};
+			return tenths ? Reading{ static_cast<std::int32_t>(Condition::CardWhole(*tenths)), *tenths } : Reading{};
 		}
 
 		// The conditions of the rows AddItemRows is making. The 2 hooks run one

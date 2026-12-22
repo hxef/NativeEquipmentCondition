@@ -62,15 +62,15 @@ namespace Workbench
 	[[nodiscard]] Priced PriceAsLastRead(const Selection& a_selection);
 
 	// The components one repair takes, from one condition to another, both in
-	// tenths of the card's number: the part of the order between what is owed
-	// at each end, so a repair in steps adds up to one in one go. Never empty
+	// tenths: the part of the order between what is owed at each end, so a
+	// repair in steps adds up to one in one go. Never empty
 	// while fBenchCostMult is above 0: where both ends owe the same count the
 	// next unit is charged. Empty at 0, where the bench mends instead, see
 	// FreeRepairs in Bench.h.
 	[[nodiscard]] std::vector<Materials::Part> CostOf(const Priced& a_priced, std::uint32_t a_from, std::uint32_t a_to);
 
-	// What one repair takes from the player to bring a_selection from the
-	// number its card shows to a_to, a whole percent, the bill every box
+	// What one repair takes from the player to bring a_selection from its
+	// condition to the tenth to a_to, a whole percent, the bill every box
 	// lists: the supplies of the item, see Supplies.h, joined by
 	// Supplies::Add to CostOf for the part of the way below
 	// Supplies::FromTenths(). With the supplies at 0 it is CostOf itself. A

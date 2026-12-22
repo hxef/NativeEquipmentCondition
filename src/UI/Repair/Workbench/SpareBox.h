@@ -49,8 +49,8 @@ namespace Workbench
 	// The list of the stack the item was written on. A stack of 1 is
 	// written in place. A bigger one splits 1 copy off right after
 	// itself, with a list of its own. A written copy that matches another
-	// stack merges into it, so the first stack whose card reads a_tenths,
-	// the condition written in tenths, with the item's name is the fallback.
+	// stack merges into it, so the first stack at a_tenths, the condition
+	// written, with the item's name is the fallback.
 	// Nothing when none is found.
 	[[nodiscard]] const RE::ExtraDataList* Written(const RE::TESBoundObject& a_object, const RE::ExtraDataList* a_was, bool a_split,
 		std::uint32_t a_tenths, std::string_view a_name);

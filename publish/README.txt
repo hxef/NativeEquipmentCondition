@@ -223,8 +223,8 @@ LITTLE EXTRAS
   unbroken fridges, marked with a frost icon, as in Fallout 76. Fresh pieces of
   a food share 1 stack, which shows and eats the piece closest to spoiling
   first. "Food stacks" on MCM's UI page can put the freshest on top or give
-  each CND a stack of its own. Spoiled food is its own stack at 0 condition,
-  and its card shows its own healing and rads.
+  each 0.1% of CND a stack of its own. Spoiled food is its own stack at 0
+  condition, and its card shows its own healing and rads.
   Eating it heals only 10% as much and gives more rads, which Lead Belly cuts
   as it cuts the food's own. In Survival it heals nothing and fills hunger or
   thirst only a tenth as much as the fresh food would. Survival has a minimum

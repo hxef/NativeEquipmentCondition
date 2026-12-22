@@ -74,7 +74,7 @@ namespace RepairPrompt
 			start = static_cast<std::uint32_t>(above + std::max<std::size_t>(offers, 1) - 1);
 			break;
 		}
-		AskRows(a_over, Text::RepairQuestion(a_name, Condition::CardText(a_tenths)), std::move(a_buttons),
+		AskRows(a_over, Text::RepairQuestion(a_name, Condition::BoxText(a_tenths)), std::move(a_buttons),
 			[offers, above, chosen = std::move(a_chosen), top = a_top ? std::move(a_top->chosen) : std::function<void()>{}](std::size_t a_row) {
 				if (a_row < above) {
 					top();

@@ -45,8 +45,8 @@ namespace Workbench
 		// number moves when a stack before it goes. Compared, never read.
 		const RE::ExtraDataList* extra{ nullptr };
 		std::string              name;
-		// The whole percent its scrap yields count from, and the number its
-		// card shows in tenths, see Condition::CardTenths.
+		// The whole percent its scrap yields count from, and its condition in
+		// tenths, see Condition::CardTenths.
 		std::uint32_t            percent{ 0 };
 		std::uint32_t            tenths{ 0 };
 		bool                     equipped{ false };
@@ -65,18 +65,16 @@ namespace Workbench
 		std::uint32_t                gain{ 0 };
 		std::uint32_t                restores{ 0 };
 		// Where it brings the item worked alone, in tenths, see Land in
-		// SpareMods.h. The landing is what the repair writes: at CND
-		// decimals Off the whole steps it pays, from 60% with a gain of 10 on
-		// 70%, else the tenth its worth reaches, from 60.4% on 70.4% to 71.3%
-		// and 99.9% at most short of full. Full once that reaches a free
-		// mend, which sets mended. A plan picked in a box gets gain, landing
-		// and mended from its share, see PlanOn in SpareShares.h.
+		// SpareMods.h. The landing is what the repair writes: the tenth its
+		// worth reaches, from 60.4% with a gain of 10 on 70.4% to 71.3%, and
+		// 99.9% at most short of full. Full once that reaches a free mend,
+		// which sets mended. A plan picked in a box gets gain, landing and
+		// mended from its share, see PlanOn in SpareShares.h.
 		std::uint32_t                landing{ 0 };
 		bool                         mended{ false };
-		// The number the 2 boxes of Keep spare mods count from, before a
-		// free mend: the landing, but at CND decimals Off the tenth the worth
-		// reaches, 605 for 60.5%, while the card gets the whole part.
-		std::int32_t                 shown{ 0 };
+		// That tenth before a free mend, which the 2 boxes of Keep spare mods
+		// count from.
+		std::uint32_t                unmended{ 0 };
 		// What it would restore with no Scrapper rank, in tenths too, worked
 		// out only for a player who holds one, and restores otherwise.
 		std::uint32_t                unranked{ 0 };
@@ -128,13 +126,13 @@ namespace Workbench
 	// a_priced.multiple times.
 	[[nodiscard]] double BillWorth(const Priced& a_priced);
 
-	// The most whole steps a_worth pays for from a_from, the card's number in
-	// tenths, never past full, the last 1 short when the card shows a tenth:
+	// The most whole steps a_worth pays for from a_from, the item's condition
+	// in tenths, never past full, the last 1 short where a_from has a tenth:
 	// 40 at most from 60.4%. A spare pays for that, but LEAST_GAIN at least.
 	[[nodiscard]] std::uint32_t Covered(const Priced& a_priced, std::uint32_t a_from, std::uint32_t a_worth);
 
-	// The price of a repair from a_from, the card's number in tenths, up by
-	// a_gain whole steps and never past full, in worth.
+	// The price of a repair from a_from, in tenths, up by a_gain whole steps
+	// and never past full, in worth.
 	[[nodiscard]] double PriceOfSteps(const Priced& a_priced, std::uint32_t a_from, std::uint32_t a_gain);
 
 	// What a spare's repair takes from its components, and what goes back.

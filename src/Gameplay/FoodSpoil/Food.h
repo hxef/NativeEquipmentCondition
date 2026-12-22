@@ -191,8 +191,9 @@ namespace FoodSpoil
 	// as 1 line while vanilla's compare of their extra data finds no
 	// difference. That compare skips the time left, where the stamp sits, and
 	// tells health apart by an exact compare. So at By CND each fresh stamped
-	// stack carries a line health, the CND its card shows / 100, and each CND
-	// shown gets a line of its own while stacks of the same CND share one.
+	// stack carries a line health, its CND to 0.1% / 100, and each 0.1% gets a
+	// line of its own while stacks of the same CND share one. At iCndDecimals
+	// 0 stacks at 97.4% and 97.2% are 2 lines that both read 97%.
 	// Spoiled food keeps its own health and its 1 line. A stamped stack has
 	// no other health, so a stamp and a health above SPOILED_HEALTH is a line
 	// health, see IsLineHealth in FoodSpoil.h, and every other health reader

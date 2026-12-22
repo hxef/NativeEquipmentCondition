@@ -33,8 +33,8 @@ namespace Workbench
 		{
 			RE::BSTSmartPointer<RE::ExtraDataList> extra;
 			std::uint32_t                          count{ 0 };
-			// The whole percent the scrap yields count from,
-			// and the number the card shows, see Condition::CardTenths.
+			// The whole percent the scrap yields count from, and the
+			// condition in tenths, see Condition::CardTenths.
 			std::uint32_t                          percent{ FULL };
 			std::uint32_t                          tenths{ Condition::FULL_TENTHS };
 			bool                                   equipped{ false };
@@ -291,7 +291,7 @@ namespace Workbench
 			}
 			Trace::Line("menu", "Workbench lists {:d} of {:s} at {:s}% as {:s} for {:s} at {:s}%: it scraps into {:s}, worth {:d}, for +{:s}%",
 				copies, spare->name, Condition::CardText(spare->tenths), copies == 1 ? "a spare" : "spares", a_item.Name(), Condition::CardText(a_item.tenths),
-				Spell(spare->scrap), spare->worth, Condition::CardText(spare->restores));
+				Spell(spare->scrap), spare->worth, Condition::BoxText(spare->restores));
 			out.insert(out.end(), std::min<std::size_t>(copies, MOST_SPARES), *spare);
 		}
 
@@ -387,6 +387,6 @@ namespace Workbench
 	std::vector<std::string> CellsOf(const Spare& a_spare)
 	{
 		return { Text::SpareMark(a_spare.equipped, a_spare.favorite, a_spare.legendary), a_spare.name,
-			Text::SpareCondition(Condition::CardText(a_spare.tenths)), Text::SpareRestores(Condition::CardText(a_spare.restores)) };
+			Text::SpareCondition(Condition::BoxText(a_spare.tenths)), Text::SpareRestores(Condition::BoxText(a_spare.restores)) };
 	}
 }

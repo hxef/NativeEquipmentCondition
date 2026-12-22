@@ -16,9 +16,9 @@ namespace PickupBar
 	bool PatchLook();
 
 	// The item of the newest prompt: its name as the prompt prints it, and
-	// its condition, or a food's freshness, as a whole percent and in tenths
-	// as its card writes it, see Condition::CardTenths. kind is empty for a
-	// food, which has no point where penalties start.
+	// its condition, or a food's freshness, as Condition::CardWhole and in
+	// tenths, see Condition::CardTenths. kind is empty for a food, which has
+	// no point where penalties start.
 	struct Looked
 	{
 		std::string                    name;

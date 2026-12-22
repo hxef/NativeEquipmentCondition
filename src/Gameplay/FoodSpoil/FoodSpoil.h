@@ -196,9 +196,9 @@ namespace FoodSpoil
 	// Orders the food the player and every loaded companion carry and brings
 	// its line healths up to date, see Food.h, then has the Pip-Boy list the
 	// player's changed foods again. On the engine's task queue, after a
-	// change of iFoodStacks, bFoodSpoils, bNecOn or iCndDecimals and after
-	// every load, whatever the switches say, so a line health goes once By
-	// CND is off. Takes each inventory lock, so the caller holds none.
+	// change of iFoodStacks, bFoodSpoils or bNecOn and after every load,
+	// whatever the switches say, so a line health goes once By CND is off.
+	// Takes each inventory lock, so the caller holds none.
 	void SyncCarried();
 
 	// Takes a_extra's stamp off and gives it the spoiled health, as running

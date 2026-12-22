@@ -87,9 +87,9 @@ namespace ItemCard
 	// and for all food while bFoodSpoils is off.
 	[[nodiscard]] std::optional<std::uint32_t> FoodTenths(const RE::BGSInventoryItem& a_item, const RE::BGSInventoryItem::Stack* a_stack);
 
-	// Whether a CND row gets precision 1, so the card prints the tenth that
-	// Condition::CardValue feeds it, in Hooks.cpp. Not at CND decimals Off,
-	// where a row gets it only with a rate change.
+	// Whether every CND row gets precision 1, so the card prints the tenth
+	// that Condition::CardValue feeds it, in Hooks.cpp. Not at CND decimals
+	// Off, where a row gets it only with a rate change and prints whole.
 	[[nodiscard]] bool PrintsTenth();
 
 	// Whether the CND row of a_stack's food gets the fridge icon, in

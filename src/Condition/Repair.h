@@ -20,16 +20,14 @@ namespace Repair
 	// Full condition.
 	inline constexpr std::uint32_t FULL = 100;
 
-	// The point a card's number starts a setting from, in tenths, 0 to 1000,
-	// such as fFreeMendFrom. MCM snaps a slider to its step of 0.5, so a hand
-	// edit such as 97.2 counts as the 97 the slider shows, and 97.5 is 975.
-	// At CND decimals Off the card shows whole percents and rounds half up,
-	// so a half starts at the next one: 97.5 is 980, a card reading 98%. NaN
-	// reads 0.
+	// The condition a setting such as fFreeMendFrom starts from, in tenths, 0
+	// to 1000, compared with Condition::CardTenths. MCM snaps a slider to its
+	// step of 0.5, so a hand edit such as 97.2 counts as the 97 the slider
+	// shows, and 97.5 is 975. NaN reads 0.
 	[[nodiscard]] std::uint32_t CardTenthsFrom(float a_percent);
 
 	// The first whole percent at or above a_tenths, so 975 and 980 are both
-	// 98. A whole point W holds for a card at a_tenths exactly when a_tenths
+	// 98. A whole point W holds for an item at a_tenths exactly when a_tenths
 	// / 10 is W or more, so a whole compare needs no tenths.
 	[[nodiscard]] std::uint32_t PercentFrom(std::uint32_t a_tenths);
 

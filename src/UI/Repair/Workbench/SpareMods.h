@@ -48,10 +48,8 @@ namespace Workbench
 	// IDs, the plan as Materials::Yield takes it.
 	std::vector<std::uint32_t> ReadMods(Spare& a_spare, const RE::ExtraDataList* a_extra, std::span<const std::uint32_t> a_kept);
 
-	// Fills a_spare's landing, mended and shown for a_item from its worth and
-	// gain, the spare worked alone, see those fields in Spares.h. At CND
-	// decimals Off the whole part of shown is the steps the worth pays before
-	// LEAST_GAIN, so the box never claims more than the worth pays.
+	// Fills a_spare's landing, mended and unmended for a_item from its worth
+	// and gain, the spare worked alone, see those fields in Spares.h.
 	void Land(Spare& a_spare, const Selection& a_item, const Priced& a_priced);
 
 	// Whether a repair that lands on a_tenths mends the rest for free: from
@@ -59,16 +57,15 @@ namespace Workbench
 	[[nodiscard]] bool Mends(std::uint32_t a_tenths);
 
 	// What a_worth, paying a_gain whole steps, restores to a_item in tenths,
-	// as the box of spares writes it: the landing less the card's number now,
-	// +10.4% from 60.4% to 70.8%. At CND decimals Off 10 times a_gain, which
-	// leaves a free mend out.
+	// as the box of spares writes it: the landing less the condition now,
+	// +10.4% from 60.4% to 70.8%.
 	[[nodiscard]] std::uint32_t RestoredTenths(const Selection& a_item, const Priced& a_priced, std::uint32_t a_worth, std::uint32_t a_gain);
 
 	// The plan of Cheapest and Priciest used up first for a_whole, the spare
 	// worked with nothing kept: the frame first, then 1 mod at a time, the
-	// cheapest or the priciest first, until a_item reaches the condition its
-	// card reads after a_whole, a tenth at CND decimals Fractions only and
-	// Always. A mod that adds no worth is passed over, so it comes back.
+	// cheapest or the priciest first, until a_item reaches the condition
+	// a_whole brings it to, to the tenth. A mod that adds no worth is passed
+	// over, so it comes back.
 	// Every mod not used up is kept. Nothing for the other settings.
 	// Says it in the trace.
 	[[nodiscard]] std::vector<std::uint32_t> AutoKept(const Selection& a_item, const Priced& a_priced, const Spare& a_whole,

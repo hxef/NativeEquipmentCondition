@@ -284,18 +284,16 @@ Repair economics
 ----------------
 
 int Function GetFreeMendFrom()
-    The first whole percent, as CND decimals writes it, from which the workbench mends an item for
-    free. MEND puts it back to full at no cost. 100 means MEND is off.
-    GetSettingFloat("fFreeMendFrom:Balance") gives the MCM slider's own value, which can end in .5,
-    and while GetSettingInt("iCndDecimals:Features") is 1 or 2 a card reading that value mends too,
-    such as 97.5%. While GetSettingFloat("fBenchCostMult:Balance") is 0, every repair is a free
-    MEND, whatever this answers.
+    The first whole percent from which the workbench mends an item for free. MEND puts it back to
+    full at no cost. 100 means MEND is off. GetSettingFloat("fFreeMendFrom:Balance") gives the MCM
+    slider's own value, which can end in .5, and an item at that value mends too, such as one at
+    97.5%. While GetSettingFloat("fBenchCostMult:Balance") is 0, every repair is a free MEND,
+    whatever this answers.
 
 int Function GetSuppliesOnlyFrom()
-    The first whole percent, as CND decimals writes it, from which a workbench repair takes only its
-    supplies and no components, at any perk rank. While GetSettingInt("iCndDecimals:Features") is 1
-    or 2 it starts at GetSettingFloat("fSuppliesOnlyFrom:Balance") itself, such as a card reading
-    87.5%. It is GetFreeMendFrom's number when no repair does, such as while
+    The first whole percent from which a workbench repair takes only its supplies and no components,
+    at any perk rank. It starts at GetSettingFloat("fSuppliesOnlyFrom:Balance") itself, which can
+    end in .5, such as 87.5%. It is GetFreeMendFrom's number when no repair does, such as while
     GetSettingInt("iRepairSupplies:Balance") is 0.
 
 int Function GetModdingFrom()

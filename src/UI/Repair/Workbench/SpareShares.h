@@ -32,19 +32,18 @@
 namespace Workbench
 {
 	// 605 tenths as 60.5, for the trace.
-	[[nodiscard]] inline double AsPercent(std::int64_t a_tenths)
+	[[nodiscard]] inline double AsPercent(std::uint64_t a_tenths)
 	{
 		return static_cast<double>(a_tenths) / 10.0;
 	}
 
-	// Where a plan brings the item.
+	// Where a plan brings the item, in tenths.
 	struct Landing
 	{
-		// The box's number, before a free mend and as the box writes it.
-		std::int32_t  before{ 0 };
-		std::int32_t  shown{ 0 };
-		// What the repair writes, whether that is a free mend, and the whole
-		// steps the repair pays for.
+		// Before a free mend.
+		std::uint32_t before{ 0 };
+		// What the box shows and the repair writes, whether that is a free
+		// mend, and the whole steps the repair pays for.
 		std::uint32_t landing{ 0 };
 		bool          mended{ false };
 		std::uint32_t steps{ 0 };
@@ -53,7 +52,7 @@ namespace Workbench
 	// The 2 ends of 1 spare for 1 item, and the mods' shares.
 	struct Shares
 	{
-		// The item's card number, in tenths.
+		// The item's condition, in tenths.
 		std::uint32_t from{ 0 };
 		// The spare with every mod kept and the whole spare, as each lands
 		// worked alone.
@@ -77,7 +76,7 @@ namespace Workbench
 	[[nodiscard]] Landing LandingOf(const Shares& a_shares, std::span<const std::uint32_t> a_kept);
 
 	// a_whole worked for the plan a_kept, its own scrap and what it keeps.
-	// Its gain, landing and mended come from LandingOf, while shown,
+	// Its gain, landing and mended come from LandingOf, while unmended,
 	// restores, unranked and unpriced stay those of its own worth. Nothing
 	// once the spare is gone.
 	[[nodiscard]] std::optional<Spare> PlanOn(const Selection& a_item, const Priced& a_priced, const Spare& a_whole,

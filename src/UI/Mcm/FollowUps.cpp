@@ -60,10 +60,13 @@ namespace Mcm
 			// freshness row among them.
 			{ &Settings::iItemCardCnd, FollowUp::kCards },
 			{ &Settings::iItemCardCnd, FollowUp::kFoodCards },
-			// iCndDecimals changes every CND row and a perk line's start point.
+			// iCndDecimals changes every CND row.
 			{ &Settings::iCndDecimals, FollowUp::kCards },
 			{ &Settings::iCndDecimals, FollowUp::kFoodCards },
-			{ &Settings::iCndDecimals, FollowUp::kPerks },
+			// bCndColumn changes the number a CND row is given at "CND
+			// decimals" Off, see Condition::CardValue.
+			{ &Settings::bCndColumn, FollowUp::kCards },
+			{ &Settings::bCndColumn, FollowUp::kFoodCards },
 			// These change a line NEC adds to a perk description. bLockSpares
 			// changes none.
 			{ &Settings::bWorkbenchRepair, FollowUp::kPerks },
@@ -80,7 +83,6 @@ namespace Mcm
 			{ &Settings::iFoodStacks, FollowUp::kFoodLines },
 			{ &Settings::bFoodSpoils, FollowUp::kFoodLines },
 			{ &Settings::bNecOn, FollowUp::kFoodLines },
-			{ &Settings::iCndDecimals, FollowUp::kFoodLines },
 		};
 
 		std::atomic<bool>                                                   g_queued{ false };

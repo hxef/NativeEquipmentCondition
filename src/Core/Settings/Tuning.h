@@ -121,7 +121,7 @@ namespace Settings
 	inline Live<float> fSpareWorthMult{ "Balance", "fSpareWorthMult", 1.0F, { .low = 0.5F, .high = 2.0F, .nan = 0.5F } };
 
 	// The condition from which a workbench mends an item for nothing, a
-	// percent in steps of 0.5, counted from the number an item's card shows,
+	// percent in steps of 0.5, compared with an item's condition to the tenth,
 	// see Repair::CardTenthsFrom and Workbench/Bench.h.
 	inline Live<float> fFreeMendFrom{ "Balance", "fFreeMendFrom", 97.5F };
 

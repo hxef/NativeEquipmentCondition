@@ -47,20 +47,6 @@ namespace PaperDoll
 			return a_underwear || (a_piece.slots & OWN_SLOT[a_region]) != 0;
 		}
 
-		// A piece's health as a whole percent. A piece with no health counts as
-		// new.
-		[[nodiscard]] std::int32_t PercentOf(float a_health)
-		{
-			return a_health < 0.0F ? 100 : static_cast<std::int32_t>(Condition::WholePercent(a_health));
-		}
-
-		// A piece's health in tenths, as its card writes it. A piece with no
-		// health counts as new, which CardTenths reads as 1000.
-		[[nodiscard]] std::int32_t TenthsOf(float a_health)
-		{
-			return static_cast<std::int32_t>(Condition::CardTenths(a_health, true));
-		}
-
 		// The latest condition per region, written by the task and read by the
 		// Pip-Boy's frames.
 		std::array<std::atomic<std::int32_t>, kRegions> g_percent{ NONE, NONE, NONE, NONE, NONE, NONE };
@@ -86,8 +72,11 @@ namespace PaperDoll
 				lowest.fill(NONE);
 				lowestTenths.fill(NONE);
 				for (const auto& piece : *pieces) {
-					const auto percent = PercentOf(piece.health);
-					const auto tenths = TenthsOf(piece.health);
+					// A piece with no health counts as new, which CardTenths
+					// reads as 1000.
+					const auto condition = Condition::CardTenths(piece.health, true);
+					const auto percent = static_cast<std::int32_t>(Condition::CardWhole(condition));
+					const auto tenths = static_cast<std::int32_t>(condition);
 					const auto underwear = IsUnderwear(piece);
 					for (std::size_t region = 0; region < kRegions; region++) {
 						if (Covers(piece, static_cast<Region>(region), underwear)) {

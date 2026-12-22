@@ -52,11 +52,10 @@ namespace Workbench
 		[[nodiscard]] Landing EndOf(const Spare& a_spare)
 		{
 			Landing out;
-			out.before = a_spare.shown;
+			out.before = a_spare.unmended;
 			out.landing = a_spare.landing;
 			out.mended = a_spare.mended;
 			out.steps = a_spare.gain;
-			out.shown = out.landing >= FULL_TENTHS ? static_cast<std::int32_t>(FULL_TENTHS) : out.before;
 			return out;
 		}
 	}
@@ -84,7 +83,7 @@ namespace Workbench
 
 		// What the mods add together. When the whole spare pays for more than
 		// the item misses, the part of the mods' worth the item needs fills it.
-		const auto added = static_cast<std::uint64_t>(std::max(out.whole.before - out.keptAll.before, 0));
+		const auto added = std::uint64_t{ std::max(out.whole.before, out.keptAll.before) - out.keptAll.before };
 		auto       total = added;
 		const auto full = PriceOfSteps(a_priced, out.from, Repair::PercentFrom(FULL_TENTHS - out.from));
 		if (added > 0 && a_whole.worth > keptAll->worth && a_whole.worth > full) {
@@ -112,7 +111,7 @@ namespace Workbench
 				listed += std::format("{:s}{:s} {:.1f} (weight {:d})", i == 0 ? ": " : ", ", a_whole.mods[i].name, AsPercent(out.shares[i]), weights[i]);
 			}
 			Trace::Line("menu", "Workbench shares {:.1f}% among {:d} mods of {:s}, handing out {:.1f}%, from {:.1f}% to {:.1f}%{:s}{:s}",
-				AsPercent(static_cast<std::int64_t>(added)), a_whole.mods.size(), a_whole.name, AsPercent(static_cast<std::int64_t>(total)),
+				AsPercent(added), a_whole.mods.size(), a_whole.name, AsPercent(total),
 				AsPercent(out.keptAll.before), AsPercent(out.whole.before), listed,
 				only ? std::format(", by their count of {:s}", RE::TESFullName::GetFullName(*only)) : std::string{});
 		}
@@ -141,29 +140,21 @@ namespace Workbench
 		if (usedUp == kept.size()) {
 			return a_shares.whole;
 		}
-		const auto    added = std::max(a_shares.whole.before - a_shares.keptAll.before, 0);
 		std::uint32_t shared = 0;
 		for (std::size_t i = 0; i < kept.size(); i++) {
 			shared += kept[i] ? 0 : a_shares.shares[i];
 		}
 
 		Landing out;
-		out.before = a_shares.keptAll.before + std::min(static_cast<std::int32_t>(shared), added);
-		// At CND decimals Off the card gets the whole part, as a spare pays
-		// whole steps, and LEAST_GAIN of them at least.
-		auto raw = static_cast<std::uint32_t>(std::max(out.before, 0));
-		if (Condition::Decimals() == Condition::CardDecimals::kOff) {
-			raw = std::min(std::max(raw - raw % TENTHS_PER_PERCENT, a_shares.from + LEAST_GAIN * TENTHS_PER_PERCENT), FULL_TENTHS);
-		}
+		out.before = std::min(a_shares.keptAll.before + shared, std::max(a_shares.whole.before, a_shares.keptAll.before));
 		// A plan that fills the item pays the steps to full, rounded up as
 		// GainOf counts them, 5 from 95.5%.
-		const auto steps = raw >= FULL_TENTHS ? Repair::PercentFrom(FULL_TENTHS - a_shares.from) :
-		                                        (raw - std::min(raw, a_shares.from)) / TENTHS_PER_PERCENT;
+		const auto steps = out.before >= FULL_TENTHS ? Repair::PercentFrom(FULL_TENTHS - a_shares.from) :
+		                                               (out.before - std::min(out.before, a_shares.from)) / TENTHS_PER_PERCENT;
 		const auto [least, most] = std::minmax(a_shares.keptAll.steps, a_shares.whole.steps);
 		out.steps = std::clamp(steps, least, most);
-		out.mended = Mends(raw);
-		out.landing = out.mended ? FULL_TENTHS : raw;
-		out.shown = out.landing >= FULL_TENTHS ? static_cast<std::int32_t>(FULL_TENTHS) : out.before;
+		out.mended = Mends(out.before);
+		out.landing = out.mended ? FULL_TENTHS : out.before;
 		return out;
 	}
 

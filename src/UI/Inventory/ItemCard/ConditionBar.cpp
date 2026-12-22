@@ -200,7 +200,7 @@ namespace ItemCard
 		// point the fill runs at least 1 hole's width past the hole, or stops
 		// at least 1 faint line's width before the line, so the mark reads on
 		// either side.
-		bool Draw(Value& a_bar, const Room& a_room, const Meter& a_meter, std::uint32_t a_tenths, const Mark& a_mark, bool a_fromRight)
+		bool Draw(Value& a_bar, const Room& a_room, const Meter& a_meter, std::uint32_t a_percent, const Mark& a_mark, bool a_fromRight)
 		{
 			Value      graphics;
 			const auto rect = [&](double a_left, double a_top, double a_right, double a_bottom) {
@@ -221,8 +221,8 @@ namespace ItemCard
 			// Lengths along the fill's room from the end the fill starts at. A
 			// gun shown at the point counts as at it. The hole is the mark's
 			// width and the faint line half of it, 1 stage pixel at least.
-			auto filled = length * static_cast<double>(std::min(a_tenths, Condition::FULL_TENTHS)) / static_cast<double>(Condition::FULL_TENTHS);
-			const auto reached = a_mark.at != 0 && a_tenths >= static_cast<std::uint32_t>(a_mark.at) * Condition::TENTHS_PER_PERCENT;
+			auto filled = length * static_cast<double>(a_percent) / 100.0;
+			const auto reached = a_mark.at != 0 && a_percent >= static_cast<std::uint32_t>(a_mark.at);
 			const auto wide = reached ? std::max(a_mark.wide, a_room.pixel) : std::max(a_mark.wide / 2.0, a_room.pixel);
 			const auto point = length * static_cast<double>(a_mark.at) / 100.0;
 			const auto nearEdge = std::max(point - wide / 2.0, 0.0);
@@ -294,8 +294,10 @@ namespace ItemCard
 		const auto meter = Shape(*room);
 		const auto mark = a_reading.kind ? HudParts::Readout::PenaltyMark(*a_reading.kind, meter.bottom - meter.top, 2.0 * meter.part) : Mark{};
 		const auto rest = room->besideRate ? text.substr(text.find(WEAR_RATE_START) + 1) : std::string{};
+		// The same bar at every value of CND decimals, as NEC's other bars.
+		const auto percent = Condition::CardWhole(a_reading.tenths);
 		auto       bar = BarOf(a_movie, a_row);
-		if (!bar.IsDisplayObject() || !Draw(bar, *room, meter, a_reading.tenths, mark, fromRight) || !WriteKeepingLook(field, rest)) {
+		if (!bar.IsDisplayObject() || !Draw(bar, *room, meter, percent, mark, fromRight) || !WriteKeepingLook(field, rest)) {
 			if (bar.IsDisplayObject()) {
 				hxef::Flash::Set(bar, "visible"sv, Value(false));
 			}
@@ -305,7 +307,6 @@ namespace ItemCard
 		hxef::Flash::SetTint(bar, tint);
 		hxef::Flash::Set(bar, "visible"sv, Value(true));
 
-		const auto percent = a_reading.tenths / Condition::TENTHS_PER_PERCENT;
 		Trace::First("menu", "{:s} CND row drawn as a bar {:.1f} across at {:d}%{:s}, {:.1f} high with a frame of {:.1f}, filled from the {:s}{:s}", movie,
 			length, percent, room->besideRate ? " beside the rate"sv : ""sv, meter.bottom - meter.top, meter.frame, fromRight ? "right"sv : "left"sv,
 			mark.at != 0 ? std::format(", marked at {:d}%", mark.at) : std::string{});

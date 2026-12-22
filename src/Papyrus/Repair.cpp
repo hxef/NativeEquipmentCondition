@@ -36,8 +36,8 @@ namespace Papyrus
 		{
 			RE::TESBoundObject*                    base{ nullptr };
 			RE::BSTSmartPointer<RE::ExtraDataList> extra;
-			// The whole percent the scrap yields count from,
-			// and the number the card shows, see Condition::CardTenths.
+			// The whole percent the scrap yields count from, and the
+			// condition repairs count from, see Condition::CardTenths.
 			std::uint32_t                          percent{ Repair::FULL };
 			std::uint32_t                          tenths{ Condition::FULL_TENTHS };
 			std::uint32_t                          worth{ 0 };
@@ -154,8 +154,7 @@ namespace Papyrus
 	{
 		Log::Calling("GetFreeMendFrom");
 		Trace::Papyrus::Begin("CALL", "NEC.GetFreeMendFrom");
-		// The first whole percent a card reads from the point, 98 for 97.5
-		// at every CND decimals setting.
+		// The first whole percent from the point, 98 for 97.5.
 		return Result(static_cast<std::int32_t>(Repair::PercentFrom(Workbench::FreeFromTenths())));
 	}
 

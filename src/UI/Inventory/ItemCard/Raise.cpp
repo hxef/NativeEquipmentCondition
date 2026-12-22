@@ -82,9 +82,9 @@ namespace ItemCard
 			return number == static_cast<double>(Condition::Kind::kArmor) ? std::optional{ Condition::Kind::kArmor } : std::nullopt;
 		}
 
-		// The tenths a CND entry's value stands for. NEC fed it as
-		// Condition::CardValue, a hair above its tenth at most, so the nearest
-		// tenth is the one. Kept between 0 and 1000.
+		// The tenths a CND entry prints. NEC fed it as Condition::CardValue, a
+		// hair above what it prints at most, so the nearest tenth is the one,
+		// 970 for 97.6% at CND decimals Off. Kept between 0 and 1000.
 		std::uint32_t TenthsIn(const Value& a_entry)
 		{
 			const auto value = hxef::Flash::Number(a_entry, "value"sv);

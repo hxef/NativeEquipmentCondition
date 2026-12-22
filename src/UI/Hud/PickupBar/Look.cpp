@@ -10,7 +10,6 @@
 #include "hxef/Patch/Patch.h"
 
 #include <array>
-#include <cmath>
 #include <cstdint>
 #include <mutex>
 #include <optional>
@@ -43,8 +42,8 @@ namespace PickupBar
 		// What the prompt's item reads
 		// -------------------------------------------------------------------
 
-		// A whole percent and the card's tenths, whether the item still
-		// waits for its first roll, and its kind, empty for a food.
+		// The condition as Condition::CardWhole and in tenths, whether the
+		// item still waits for its first roll, and its kind, empty for a food.
 		struct Reading
 		{
 			std::int32_t                   percent{ 0 };
@@ -68,15 +67,13 @@ namespace PickupBar
 			}
 			std::optional<Reading> reading;
 			if (base->IsWeapon() || base->Is(RE::ENUM_FORM_ID::kARMO)) {
-				const auto percent = Condition::Percent(*base, extra);
-				const auto tenths = Condition::Tenths(*base, extra);
-				if (percent && tenths) {
+				if (const auto tenths = Condition::Tenths(*base, extra)) {
 					const auto kind = base->IsWeapon() ? Condition::Kind::kWeapon : Condition::Kind::kArmor;
-					reading = Reading{ static_cast<std::int32_t>(*percent), *tenths, extra && Condition::IsUnrolled(extra->GetHealthPerc()), kind };
+					reading = Reading{ static_cast<std::int32_t>(Condition::CardWhole(*tenths)), *tenths, extra && Condition::IsUnrolled(extra->GetHealthPerc()), kind };
 				}
 			} else if (const auto fresh = FoodSpoil::FreshnessOf(*base, extra)) {
-				reading = Reading{ static_cast<std::int32_t>(std::lround(*fresh * 100.0F)), Condition::CardTenths(*fresh, false), extra && FoodSpoil::Unrolled(*extra),
-					std::nullopt };
+				const auto tenths = Condition::CardTenths(*fresh, false);
+				reading = Reading{ static_cast<std::int32_t>(Condition::CardWhole(tenths)), tenths, extra && FoodSpoil::Unrolled(*extra), std::nullopt };
 			}
 			if (reading && reading->unrolled && Settings::bSpawnCondition.GetValue() && SpawnCondition::WaitsForTaker(a_ref)) {
 				return std::nullopt;

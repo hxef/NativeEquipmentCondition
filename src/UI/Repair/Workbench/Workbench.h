@@ -68,8 +68,8 @@ namespace Workbench
 	[[nodiscard]] bool BenchRepairs();
 
 	// The condition an item has to be at to be modified: iModdingFrom kept
-	// between 0 and 100, compared with the percent its card shows. At the
-	// default of 100 a gun that has fired one shot reads 99% and is kept out
+	// between 0 and 100, compared with its condition cut to a whole percent.
+	// At the default of 100 a gun that has fired one shot is at 99.9% and kept out
 	// of the mod slots until it is repaired, which stops a cheap mod swap
 	// before a repair. Below 100 the player has chosen to allow that, and at 0
 	// even broken gear can be modded.
@@ -80,35 +80,32 @@ namespace Workbench
 	// charging for that would make every shot cost components. It takes
 	// nothing off a real repair, since an item below it pays the whole way up
 	// to full.
-	// fFreeMendFrom in tenths of the number an item's card shows, 0 to 1000,
-	// see Repair::CardTenthsFrom, so 97.5 by default mends from a card reading
-	// 97.5%, or 98% at CND decimals Off. Worn gear reads 99.9% at most, or 99%
-	// at Off, so 100 makes nothing free, and 99.5 too at Off. 0 frees
-	// everything, broken gear included. A paid repair from fSuppliesOnlyFrom
-	// up takes only its supplies, see Supplies.h, so by default an item from
-	// 87.5% to 97.4% costs those.
+	// fFreeMendFrom in tenths, 0 to 1000, see Repair::CardTenthsFrom, so by
+	// default an item mends from 97.5%, also where its card shows 97%. Worn
+	// gear is at 99.9% at most, so 100 makes nothing free. 0 frees everything,
+	// broken gear included. A paid repair from fSuppliesOnlyFrom up takes only
+	// its supplies, see Supplies.h, so by default an item from 87.5% to 97.4%
+	// costs those.
 	[[nodiscard]] std::uint32_t FreeFromTenths();
 
 	// Whether any repair can take its supplies alone: while iRepairSupplies
 	// is above 0, repairs cost something, fSuppliesOnlyFrom comes before
-	// fFreeMendFrom on the card and the load order holds at least 1 supply.
+	// fFreeMendFrom and the load order holds at least 1 supply.
 	// SuppliesOnlyFromTenths and the loading screen's bench tip ask it.
 	[[nodiscard]] bool SuppliesAlone();
 
 	// The condition from which every paid repair takes only its supplies, at
-	// any perk rank, in tenths of the card's number: fSuppliesOnlyFrom while
-	// SuppliesAlone, else FreeFromTenths, since then no repair does. 875 by
-	// default, or 880 at CND decimals Off.
+	// any perk rank, in tenths: fSuppliesOnlyFrom while SuppliesAlone, else
+	// FreeFromTenths, since then no repair does. 875 by default.
 	[[nodiscard]] std::uint32_t SuppliesOnlyFromTenths();
 
 	// The components the bench would take from the player to bring a copy of
-	// a_object, whose list is a_extra, from a_tenths, the number its card
-	// shows in tenths, to a_to, a whole percent, as its confirmation lists
-	// them, supplies first. Empty for a repair it mends
-	// for nothing, nothing for one it would not make, such as one the repair
-	// lock holds back. Priced on the scrap lists as last read, see
-	// Materials::ReadScrapLists. Run it holding no inventory lock, with
-	// a_extra kept alive by the caller.
+	// a_object, whose list is a_extra, from a_tenths, its condition in
+	// tenths, to a_to, a whole percent, as its confirmation lists them,
+	// supplies first. Empty for a repair it mends for nothing, nothing for
+	// one it would not make, such as one the repair lock holds back. Priced
+	// on the scrap lists as last read, see Materials::ReadScrapLists. Run it
+	// holding no inventory lock, with a_extra kept alive by the caller.
 	[[nodiscard]] std::optional<std::vector<Materials::Part>> BillFor(RE::TESBoundObject& a_object, const RE::ExtraDataList* a_extra,
 		std::uint32_t a_tenths, std::uint32_t a_to);
 

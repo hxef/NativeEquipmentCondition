@@ -342,13 +342,10 @@ namespace Workbench
 		}
 
 		// As the settings stand at the start. The Settings line gives every
-		// change from the MCM page. Worn gear reads 99.9% at most, or 99% at
-		// CND decimals Off, so from 100 nothing is mended for free, and at Off
-		// from 99.5 too.
+		// change from the MCM page. Worn gear is at 99.9% at most, so from 100
+		// nothing is mended for free.
 		const auto freeFrom = FreeFromTenths();
-		const auto mends = Condition::Decimals() == Condition::CardDecimals::kOff ?
-		                       std::format("Condition from {:g}% is put right on the spot for nothing, so from {:d}% in whole numbers.", Settings::fFreeMendFrom.GetValue(), Repair::PercentFrom(freeFrom)) :
-		                       std::format("Condition from {:s}% is put right on the spot for nothing.", Condition::PointText(freeFrom));
+		const auto mends = std::format("Condition from {:s}% is put right on the spot for nothing.", Condition::PointText(freeFrom));
 		const auto mend = FreeRepairs()                     ? std::string{ "Every repair is put right on the spot for nothing, since fBenchCostMult is 0." } :
 		                  freeFrom < Condition::FULL_TENTHS ? mends :
 		                                                      std::format("MEND is off, since fFreeMendFrom is {:g}.", Settings::fFreeMendFrom.GetValue());

@@ -11,7 +11,7 @@
 // a caller includes Text.h.
 namespace Text
 {
-	// "Repair Combat Rifle from 62.4% condition to:", see Condition::CardText.
+	// "Repair Combat Rifle from 62.4% condition to:", see Condition::BoxText.
 	[[nodiscard]] std::string RepairQuestion(std::string_view a_name, std::string_view a_condition);
 
 	// "Repair 10mm Pistol to 70%?", the title of the bench's repair box.
@@ -59,8 +59,8 @@ namespace Text
 	// spare box.
 	[[nodiscard]] std::string SpareMark(bool a_equipped, bool a_favorite, bool a_legendary);
 
-	// "(60.4%)", a spare's own condition as its card writes it, and "+10.4%",
-	// what it restores, written the same way, the 2 columns after its name.
+	// "(60.4%)", a spare's own condition as Condition::BoxText writes it, and
+	// "+10.4%", what it restores, the 2 columns after its name.
 	[[nodiscard]] std::string SpareCondition(std::string_view a_condition);
 	[[nodiscard]] std::string SpareRestores(std::string_view a_gain);
 

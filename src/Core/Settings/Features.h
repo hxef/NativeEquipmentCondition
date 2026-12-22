@@ -126,7 +126,8 @@ namespace Settings
 
 	// How a card writes an item's condition: 0 whole numbers, 1 a tenth only
 	// when it is not 0, 2 always a tenth. Any other number reads as 2, see
-	// Condition::Decimals.
+	// Condition::Decimals. Display only: every repair, price and lock counts
+	// condition to the tenth at all 3.
 	inline Live<std::int32_t> iCndDecimals{ "Features", "iCndDecimals", 2 };
 
 	// A CND column in a UI replacer's item lists, read at each list's opening,

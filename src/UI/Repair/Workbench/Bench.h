@@ -27,9 +27,8 @@ namespace Workbench
 		// True for an item too worn for the bench to modify.
 		[[nodiscard]] bool TooWorn() const { return object && percent < ModifyFloor(); }
 
-		// True for an item worn so little that repairing it is free, its card
-		// from FreeFromTenths up, and for any worn item while repairs cost
-		// nothing.
+		// True for an item worn so little that repairing it is free, from
+		// FreeFromTenths up, and for any worn item while repairs cost nothing.
 		[[nodiscard]] bool Trifling() const { return Worn() && (FreeRepairs() || tenths >= FreeFromTenths()); }
 	};
 

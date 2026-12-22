@@ -14,10 +14,6 @@ namespace Repair
 		if (!(a_percent > 0.0F)) {
 			return 0;
 		}
-		if (Condition::Decimals() == Condition::CardDecimals::kOff) {
-			const auto half = std::round(std::min(a_percent, 100.0F) * 2.0F) / 2.0F;
-			return static_cast<std::uint32_t>(std::ceil(half)) * Condition::TENTHS_PER_PERCENT;
-		}
 		const auto half = std::round(std::min(a_percent, 100.0F) * 2.0F);
 		return static_cast<std::uint32_t>(half) * 5;
 	}

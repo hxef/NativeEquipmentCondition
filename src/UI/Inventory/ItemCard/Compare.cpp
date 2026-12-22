@@ -11,6 +11,7 @@
 #include "hxef/Patch/Patch.h"
 
 #include <atomic>
+#include <cmath>
 #include <cstdint>
 #include <optional>
 #include <string_view>
@@ -61,6 +62,7 @@ namespace ItemCard
 		{
 			RE::BSFixedString entries{ "itemCardInfoList" };
 			RE::BSFixedString text{ "text" };
+			RE::BSFixedString value{ "value" };
 			RE::BSFixedString difference{ "difference" };
 			RE::BSFixedString rating{ "diffRating" };
 			RE::BSFixedString precision{ "precision" };
@@ -100,7 +102,8 @@ namespace ItemCard
 		// and written again in every pass, as vanilla does its resistance
 		// rows, so it is resent each time. A change gets precision 1, as at
 		// the workbench, since vanilla draws a change only from 1 step of the
-		// precision up.
+		// precision up. Only a row at CND decimals Off had none, so it takes
+		// its whole number alone with it, see Condition::CardValue.
 		void WriteChange(RE::PipboyObject& a_entry, float a_change, std::int32_t a_rating)
 		{
 			auto* difference = MemberOf<Float>(a_entry, Names().difference);
@@ -119,6 +122,10 @@ namespace ItemCard
 			const auto& precision = Names().precision;
 			if (a_change != 0.0F && !a_entry.GetMember<RE::PipboyValue*>(precision)) {
 				a_entry.AddMember(&precision, new RE::PipboyPrimitiveValue<std::uint32_t>(1, &a_entry));
+				if (auto* value = MemberOf<Float>(a_entry, Names().value)) {
+					value->m_value = std::floor(value->m_value);
+					value->SetDirtyUpChain();
+				}
 			}
 		}
 

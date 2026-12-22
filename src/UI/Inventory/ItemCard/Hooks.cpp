@@ -84,7 +84,7 @@ namespace ItemCard
 			return Settings::iItemCardCnd.Form() != Settings::Cnd::kOff;
 		}
 
-		// The number on the CND row in tenths, see Condition::CardTenths: a
+		// What the CND row stands for in tenths, see Condition::CardTenths: a
 		// weapon's or armor's condition, or how fresh a food is.
 		std::optional<std::uint32_t> RowTenths(const RE::BGSInventoryItem& a_item, const RE::BGSInventoryItem::Stack* a_stack)
 		{
@@ -168,8 +168,9 @@ namespace ItemCard
 
 			// The engine's own entry builder, so the row carries every field
 			// the card reads. showAsPercent prints 91 as 91%, and precision 1
-			// prints 91.505 as 91.5.
-			const Value value{ Condition::CardValue(*tenths) };
+			// prints 91.505 as 91.5. At CND decimals Off only a row with a
+			// change gets it, and takes the whole number alone, see CardValue.
+			const Value value{ change != 0.0F && !PrintsTenth() ? static_cast<double>(Condition::CardWhole(*tenths)) : Condition::CardValue(*tenths) };
 			Value       entry;
 			if (change != 0.0F) {
 				// As vanilla adds Weight: the change is the printed rate of the

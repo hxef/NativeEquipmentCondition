@@ -205,7 +205,7 @@ namespace HudParts
 	{
 		namespace
 		{
-			// The latest condition as a whole percent and in tenths, and
+			// The latest condition as Condition::CardWhole and in tenths, and
 			// whether a weapon is drawn, written by the task and read by the
 			// HUD's frames. The 2 numbers come from 1 health read.
 			std::atomic<std::int32_t> g_percent{ NONE };
@@ -240,8 +240,9 @@ namespace HudParts
 				auto*      player = RE::PlayerCharacter::GetSingleton();
 				const auto health = Equipped::TryWeaponHealth(player);
 				if (health) {
-					g_percent = *health < 0.0F ? NONE : static_cast<std::int32_t>(Condition::WholePercent(*health));
-					g_tenths = *health < 0.0F ? NONE : static_cast<std::int32_t>(Condition::CardTenths(*health, true));
+					const auto tenths = Condition::CardTenths(*health, true);
+					g_percent = *health < 0.0F ? NONE : static_cast<std::int32_t>(Condition::CardWhole(tenths));
+					g_tenths = *health < 0.0F ? NONE : static_cast<std::int32_t>(tenths);
 				} else {
 					Trace::Once("menu", "HUD CND kept its last reading, another thread had the player's inventory");
 				}

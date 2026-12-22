@@ -252,7 +252,7 @@ namespace Workbench
 		std::string over;
 		const bool componentRepairs = !PipboyInspect(bench) || PipboyRepair() == 2;
 		if (const auto held = componentRepairs ? HeldBack(*item, a_priced) : std::nullopt) {
-			over = Text::RepairLocked(pricing.Name(), held->need, Condition::CardText(item->tenths), false, NAME_TRADER && Settings::bVendorRepair.GetValue());
+			over = Text::RepairLocked(pricing.Name(), held->need, Condition::BoxText(item->tenths), false, NAME_TRADER && Settings::bVendorRepair.GetValue());
 		}
 		if (!over.empty() && !perks.empty()) {
 			over += '\n';
@@ -274,7 +274,7 @@ namespace Workbench
 		// answer comes, in case anything moved in between. At Choose mods to
 		// use up or to keep a spare with a mod that comes off asks which mods
 		// to use up or keep first.
-		RepairPrompt::AskRows(over, Text::SpareQuestion(item->Name(), Condition::CardText(item->tenths)), std::move(rows),
+		RepairPrompt::AskRows(over, Text::SpareQuestion(item->Name(), Condition::BoxText(item->tenths)), std::move(rows),
 			[object = &a_object, a_extra, lists = std::move(lists), withMods = std::move(withMods), priced = a_priced](std::size_t a_row) {
 				const auto setting = KeepModsNow();
 				if (Settings::KeepSpareModsAsks(std::to_underlying(setting)) && withMods[a_row]) {

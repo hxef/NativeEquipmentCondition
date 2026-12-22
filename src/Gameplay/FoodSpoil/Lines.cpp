@@ -14,8 +14,8 @@ namespace FoodSpoil
 {
 	namespace
 	{
-		// The line health at CND 0.1, which only CND decimals shows. It stays
-		// above SPOILED_HEALTH, so the stack keeps off the spoiled line.
+		// The line health at CND 0.1. It stays above SPOILED_HEALTH, so the
+		// stack keeps off the spoiled line.
 		constexpr float LEAST_LINE = 0.0015F;
 
 		// What a walk changed on 1 food, printed once the lock is let go.
@@ -27,7 +27,7 @@ namespace FoodSpoil
 			bool                ordered;
 		};
 
-		// The line health of a stack whose card shows a_tenths of a percent:
+		// The line health of a stack at a_tenths of a percent:
 		// none at 1000, LEAST_LINE at 1, else a_tenths / 1000. The same
 		// number always gives the same float.
 		float LineHealth(std::uint32_t a_tenths)
@@ -48,7 +48,8 @@ namespace FoodSpoil
 			a_kind == Kind::kNever || !(a_freshness > 0.0F)) {
 			return Condition::INVALID_HEALTH;
 		}
-		// Read as the card reads it, see ItemCard::FoodTenths.
+		// To the tenth whatever iCndDecimals shows, since the line is stored
+		// with the save.
 		return LineHealth(Condition::CardTenths(a_freshness, false));
 	}
 

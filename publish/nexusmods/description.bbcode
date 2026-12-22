@@ -119,7 +119,7 @@ Your weapons and armor [b]wear down as you use them[/b], the way they did in Fal
 [spoiler]
 [list]
 [*]Food you or a companion carry, and food on the dead, spoils. Coolers and unbroken fridges slow it down and mark their food with a frost icon.
-[*]Fresh pieces of a food share 1 stack, which shows and eats the piece closest to spoiling first. [b]Food stacks[/b] on MCM's UI page can put the freshest on top or give each CND a stack of its own.
+[*]Fresh pieces of a food share 1 stack, which shows and eats the piece closest to spoiling first. [b]Food stacks[/b] on MCM's UI page can put the freshest on top or give each 0.1% of CND a stack of its own.
 [*]The card of a spoiled food shows its own healing and rads. Eating it heals only 10% as much and gives more rads, which Lead Belly cuts as it cuts the food's own. In Survival it heals nothing and fills hunger or thirst only a tenth as much as the fresh food would. Survival has a minimum that every meal fills, and spoiled food still gets that minimum.
 [*]In Survival, spoiled food is 5 times as likely to make you sick as the fresh food. Food that never makes you sick, such as cooked food, takes the smallest chance any food in your load order has.
 [*]With worn loot on, food you find is already partly spoiled, while food you buy, cook, harvest or get as a reward starts fresh.
@@ -257,7 +257,7 @@ A save made without any mod calling NEC's Papyrus API holds no trace of it. Once
 [*]NEC keeps condition in ExtraHealth on the item's inventory stack. Power armor keeps its health there too, and a fusion core its charge.
 [*]ExtraHealth 1.0 means new and 0 means broken. An item with no ExtraHealth counts as new.
 [*]Full is stored as 0.9999999, because setting ExtraHealth to 1.0 deletes it.
-[*]NEC stores the day food started to spoil in ExtraTimeLeft on its stack, which the game only uses for lights. Its ExtraHealth holds the CND its card shows while [b]Food stacks[/b] is at By CND, and sits just above 0 once spoiled, as the game won't let you use an item at 0.
+[*]NEC stores the day food started to spoil in ExtraTimeLeft on its stack, which the game only uses for lights. Its ExtraHealth holds its CND to 0.1% while [b]Food stacks[/b] is at By CND, and sits just above 0 once spoiled, as the game won't let you use an item at 0.
 [*]Papyrus reads condition with ObjectReference.GetItemHealthPercent. It only works on an item lying in the world, not in an inventory.
 [*]GetItemHealthPercent returns -1 for an item with no ExtraHealth. While Worn loot is on, it also returns -1 for loose loot that hasn't rolled its condition yet.
 [/list]

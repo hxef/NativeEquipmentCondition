@@ -46,7 +46,7 @@ namespace Workbench
 			return out.empty() ? std::string{ "no mod" } : out;
 		}
 
-		// The tenth a_worth reaches from a_item's card number on the curve in
+		// The tenth a_worth reaches from a_item's condition on the curve in
 		// Repair.h, rounded down and kept from a_low to a_low + 9. a_low is
 		// the whole steps a_worth pays, so its whole part is always theirs.
 		[[nodiscard]] std::uint32_t Reach(const Selection& a_item, const Priced& a_priced, std::uint32_t a_worth, std::uint32_t a_low)
@@ -67,8 +67,7 @@ namespace Workbench
 		[[nodiscard]] std::uint32_t Unmended(const Selection& a_item, const Priced& a_priced, std::uint32_t a_worth, std::uint32_t a_gain)
 		{
 			const auto steps = std::min(std::min(a_item.tenths, FULL_TENTHS) + a_gain * TENTHS_PER_PERCENT, FULL_TENTHS);
-			const bool tenth = steps < FULL_TENTHS && Condition::Decimals() != Condition::CardDecimals::kOff;
-			return tenth ? std::min(Reach(a_item, a_priced, a_worth, steps), MOST_WORN_TENTHS) : steps;
+			return steps < FULL_TENTHS ? std::min(Reach(a_item, a_priced, a_worth, steps), MOST_WORN_TENTHS) : steps;
 		}
 	}
 
@@ -129,21 +128,13 @@ namespace Workbench
 
 	void Land(Spare& a_spare, const Selection& a_item, const Priced& a_priced)
 	{
-		const auto raw = Unmended(a_item, a_priced, a_spare.worth, a_spare.gain);
-		a_spare.mended = Mends(raw);
-		a_spare.landing = a_spare.mended ? FULL_TENTHS : raw;
-		a_spare.shown = static_cast<std::int32_t>(raw);
-		if (raw < FULL_TENTHS && Condition::Decimals() == Condition::CardDecimals::kOff) {
-			const auto low = a_item.tenths + Covered(a_priced, a_item.tenths, a_spare.worth) * TENTHS_PER_PERCENT;
-			a_spare.shown = static_cast<std::int32_t>(Reach(a_item, a_priced, a_spare.worth, low));
-		}
+		a_spare.unmended = Unmended(a_item, a_priced, a_spare.worth, a_spare.gain);
+		a_spare.mended = Mends(a_spare.unmended);
+		a_spare.landing = a_spare.mended ? FULL_TENTHS : a_spare.unmended;
 	}
 
 	std::uint32_t RestoredTenths(const Selection& a_item, const Priced& a_priced, std::uint32_t a_worth, std::uint32_t a_gain)
 	{
-		if (Condition::Decimals() == Condition::CardDecimals::kOff) {
-			return a_gain * TENTHS_PER_PERCENT;
-		}
 		const auto raw = Unmended(a_item, a_priced, a_worth, a_gain);
 		return (Mends(raw) ? FULL_TENTHS : raw) - std::min(a_item.tenths, FULL_TENTHS);
 	}
@@ -163,15 +154,12 @@ namespace Workbench
 			std::ranges::reverse(order);
 		}
 
-		// The card after the box, so the plan lands where the whole spare
-		// does, which the box of spares showed. At CND decimals Off the
-		// landing is a whole step.
-		const auto level = [](const Spare& a_spare) { return a_spare.landing; };
-
+		// The plan lands where the whole spare does, which the box of spares
+		// showed.
 		std::vector<bool> usedUp(order.size(), false);
-		const auto        goal = level(a_whole);
+		const auto        goal = a_whole.landing;
 		auto              plan = SpareOn(a_item, a_priced, a_whole.extra, PlanOf(order, usedUp));
-		const auto        reached = [&] { return !plan || level(*plan) >= goal; };
+		const auto        reached = [&] { return !plan || plan->landing >= goal; };
 
 		// The frame alone first, then 1 mod at a time.
 		std::vector<std::size_t> taken;

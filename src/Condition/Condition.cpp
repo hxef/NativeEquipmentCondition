@@ -19,7 +19,7 @@ namespace Condition
 		// a_health, kept between 0 and 1, as a whole count of a_steps to full,
 		// rounded half up. An item under half a step still works, so any
 		// health above 0 reads 1 at least and only a broken item reads 0.
-		// WholePercent counts 100 steps and CardTenths 1000.
+		// Percent counts 100 steps and CardTenths 1000.
 		double Rounded(float a_health, double a_steps)
 		{
 			const auto steps = std::round(std::clamp(a_health, 0.0F, 1.0F) * a_steps);
@@ -105,28 +105,16 @@ namespace Condition
 			return std::nullopt;
 		}
 
-		return ShownPercent(HealthOf(a_extra));
-	}
-
-	double WholePercent(float a_health)
-	{
-		return Rounded(a_health, 100.0);
-	}
-
-	double ShownPercent(float a_health)
-	{
 		// Below 0, not at it. INVALID_HEALTH, -1, is a stack with no health
-		// extra data, which counts as new. 0 is broken and shows as 0%.
-		if (a_health < 0.0F) {
+		// extra data, which counts as new. 0 is broken.
+		const auto health = HealthOf(a_extra);
+		if (health < 0.0F) {
 			return 100.0;
 		}
 
-		// The bench and the traders decide from this number whether an item is
-		// worn. Rounding alone would show a gun fired a few times as 100, with
-		// no repair on offer and its mod slots open, so any wear reads 99 at
-		// most.
-		const auto percent = WholePercent(a_health);
-		return a_health < MAX_HEALTH ? std::min(percent, 99.0) : percent;
+		// Any wear gives 99 at most, so worn gear never scraps as new.
+		const auto percent = Rounded(health, 100.0);
+		return health < MAX_HEALTH ? std::min(percent, 99.0) : percent;
 	}
 
 	CardDecimals Decimals()
@@ -143,17 +131,21 @@ namespace Condition
 
 	std::uint32_t CardTenths(float a_health, bool a_wears)
 	{
-		if (Decimals() == CardDecimals::kOff) {
-			return static_cast<std::uint32_t>(a_wears ? ShownPercent(a_health) : WholePercent(a_health)) * TENTHS_PER_PERCENT;
-		}
-
-		// As ShownPercent: no health extra data counts as new, and any wear
-		// on gear reads 99.9 at most, so only an item at full reads 100.
+		// No health extra data counts as new. The bench and the traders decide
+		// from this number whether an item is worn. Rounding alone would read
+		// a gun fired a few times as 100, with no repair on offer and its mod
+		// slots open, so any wear on gear reads 99.9 at most.
 		if (a_health < 0.0F) {
 			return FULL_TENTHS;
 		}
 		const auto tenths = Rounded(a_health, static_cast<double>(FULL_TENTHS));
 		return static_cast<std::uint32_t>(a_wears && a_health < MAX_HEALTH ? std::min(tenths, static_cast<double>(MOST_WORN_TENTHS)) : tenths);
+	}
+
+	std::uint32_t CardWhole(std::uint32_t a_tenths)
+	{
+		const auto whole = std::min(a_tenths, FULL_TENTHS) / TENTHS_PER_PERCENT;
+		return a_tenths > 0 ? std::max(whole, 1U) : 0U;
 	}
 
 	std::optional<std::uint32_t> Tenths(const RE::BGSInventoryItem& a_item, const RE::BGSInventoryItem::Stack* a_stack)
@@ -173,7 +165,12 @@ namespace Condition
 	std::string CardText(std::uint32_t a_tenths)
 	{
 		const auto tenths = std::min(a_tenths, FULL_TENTHS);
-		return Written(tenths, WithTenth(tenths));
+		return Decimals() == CardDecimals::kOff ? std::format("{:d}", CardWhole(tenths)) : Written(tenths, WithTenth(tenths));
+	}
+
+	std::string BoxText(std::uint32_t a_tenths)
+	{
+		return Decimals() == CardDecimals::kOff ? TenthText(a_tenths) : CardText(a_tenths);
 	}
 
 	std::string PointText(std::uint32_t a_tenths)
@@ -188,9 +185,21 @@ namespace Condition
 
 	double CardValue(std::uint32_t a_tenths)
 	{
+		const auto tenths = std::min(a_tenths, FULL_TENTHS);
+		if (Decimals() == CardDecimals::kOff) {
+			const auto whole = CardWhole(tenths);
+			if (!Settings::bCndColumn.GetValue() || tenths == 0 || tenths == FULL_TENTHS) {
+				return whole;
+			}
+			// Each tenth adds 0.0002, since a UI replacer's sort takes 2 values
+			// less than 0.0001 apart as equal. That is 0.0036 at most, so a cut
+			// or a rounding after 0 or 2 decimals gives the whole percent. It
+			// is 0 at 1 tenth, which CardWhole writes as 1, so the tenths below
+			// 1% sort too.
+			return whole + (static_cast<double>(tenths) - whole * TENTHS_PER_PERCENT + 9.0) * 0.0002;
+		}
 		// A cut after 1 decimal or after 2, as a UI mod's list column cuts,
 		// still gives the tenth: 97.505 prints as 97.5 and 97.50.
-		const auto tenths = std::min(a_tenths, FULL_TENTHS);
 		const auto value = static_cast<double>(tenths) / static_cast<double>(TENTHS_PER_PERCENT);
 		return WithTenth(tenths) ? value + 0.005 : value;
 	}

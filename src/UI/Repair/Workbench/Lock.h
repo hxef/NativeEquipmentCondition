@@ -53,7 +53,7 @@ namespace Workbench
 	// What a perk page says of the lock for 1 rank of a perk of a_ranks: the
 	// condition from which a player holding a_rank can start a repair that
 	// takes components and asks the highest rank such a repair can ask, in
-	// tenths of the card's number, 0 for any. By its mods that rank is
+	// tenths, 0 for any. By its mods that rank is
 	// a_highest, the highest rank any recipe of the load order asks of the
 	// perk. Every item asks the last rank. Nothing while the lock holds
 	// nothing back: off, free repairs or iPerkLock 0. The number stops at

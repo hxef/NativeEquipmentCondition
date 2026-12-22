@@ -16,8 +16,7 @@
 // the Ripper, or when one of its mods is built from Circuitry or Nuclear
 // Material, such as a Heated Super Sledge. Private to this folder.
 //
-// From fSuppliesOnlyFrom, 87.5 by default, so from a card reading 87.5%, or
-// 88% at CND decimals Off, a repair takes the supplies alone.
+// From fSuppliesOnlyFrom, 87.5% by default, a repair takes the supplies alone.
 // Below it, it also takes the components for the stretch up to the first
 // whole percent of that condition, see BillOf in Cost.h. So a 10mm Pistol at
 // 90% costs 1 Oil and 1 Cloth, and at 40% the components from 40% to 88% as
@@ -33,16 +32,15 @@ namespace Workbench::Supplies
 	// components the item is built from, as before supplies.
 	[[nodiscard]] std::uint32_t Count();
 
-	// fSuppliesOnlyFrom in tenths of the number an item's card shows, 0 to
-	// 1000, see Repair::CardTenthsFrom: the condition from which a repair
-	// takes only its supplies. 875 by default, or 880 at CND decimals Off.
+	// fSuppliesOnlyFrom in tenths, 0 to 1000, see Repair::CardTenthsFrom: the
+	// condition from which a repair takes only its supplies. 875 by default.
 	[[nodiscard]] std::uint32_t FromTenths();
 
 	// Whether the load order holds at least 1 of the 3 supplies, so at least
 	// 1 set has something for Of to take. Workbench::SuppliesAlone asks it.
 	[[nodiscard]] bool AnyHeld();
 
-	// Whether a repair of a_item from its card's number takes components:
+	// Whether a repair of a_item from its condition now takes components:
 	// always while the supplies are off or the load order has none of
 	// a_item's, else only below FromTenths(). BillOf bills the same way. The
 	// repair lock holds back only such a repair, see Lock.h.

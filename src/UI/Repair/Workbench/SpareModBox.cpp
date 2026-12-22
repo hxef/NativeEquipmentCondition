@@ -36,17 +36,14 @@ namespace Workbench
 		// iSpareModRows at Result. Any other number is Change.
 		constexpr std::int32_t ROWS_RESULT = 1;
 
-		// a_tenths as the box writes it, "-" before a number below 0 and "+"
-		// before any other with a_plus. At CND decimals Off always with 1
-		// decimal, 60.5, 64.0 and 100.0, while the card shows the whole part.
-		// Else as the card writes it, see Condition::CardText, so the box and
-		// the card after it agree: 64.0 or 64, and 100.
-		[[nodiscard]] std::string Number(std::int32_t a_tenths, bool a_plus)
+		// The step from a_from to a_to as the box writes it, "-" before one
+		// down and "+" before any other with a_plus.
+		[[nodiscard]] std::string StepText(std::uint32_t a_from, std::uint32_t a_to, bool a_plus)
 		{
-			// Wide, so the sign comes off even the lowest number.
-			const auto  size = static_cast<std::uint32_t>(a_tenths < 0 ? -static_cast<std::int64_t>(a_tenths) : a_tenths);
-			std::string out{ a_tenths < 0 ? "-" : (a_plus ? "+" : "") };
-			return out + (Condition::Decimals() == Condition::CardDecimals::kOff ? Condition::TenthText(size) : Condition::CardText(size));
+			if (a_to < a_from) {
+				return "-" + Condition::BoxText(a_from - a_to);
+			}
+			return (a_plus ? "+" : "") + Condition::BoxText(a_to - a_from);
 		}
 
 		// The number a row of the box ends with, the row bringing the item
@@ -54,12 +51,9 @@ namespace Workbench
 		// +3.7% with a_plus, -4.2%, or 0.0% with no sign. At Result it is
 		// a_to, the condition the repair reaches, 64.2%. Both boxes write
 		// every row by it.
-		[[nodiscard]] std::string RowNumber(std::int32_t a_from, std::int32_t a_to, bool a_plus)
+		[[nodiscard]] std::string RowNumber(std::uint32_t a_from, std::uint32_t a_to, bool a_plus)
 		{
-			if (Settings::iSpareModRows.GetValue() == ROWS_RESULT) {
-				return Text::SpareModGain(Number(a_to, false));
-			}
-			return Text::SpareModGain(Number(a_to - a_from, a_plus));
+			return Text::SpareModGain(Settings::iSpareModRows.GetValue() == ROWS_RESULT ? Condition::BoxText(a_to) : StepText(a_from, a_to, a_plus));
 		}
 
 		// A mod row's answer: the mod, and where its pick brings the item.
@@ -67,7 +61,7 @@ namespace Workbench
 		{
 			std::uint32_t form{ 0 };
 			std::string   name;
-			std::int32_t  reached{ 0 };
+			std::uint32_t reached{ 0 };
 		};
 	}
 
@@ -127,7 +121,7 @@ namespace Workbench
 		// The title is where the plan brings the item, and each row the step
 		// 1 more pick makes from there: up by the mod's share as it is used
 		// up, down as it is kept, see SpareShares.h for when the rows add up.
-		const auto shown = [&](const std::vector<std::uint32_t>& a_plan) { return LandingOf(*shares, a_plan).shown; };
+		const auto shown = [&](const std::vector<std::uint32_t>& a_plan) { return LandingOf(*shares, a_plan).landing; };
 		const auto title = shown(keep ? useUpRest : keepRest);
 		Columns::Table table;
 		table.kept = ROW_CELLS;
@@ -152,10 +146,10 @@ namespace Workbench
 			listed.size(), AsPercent(title));
 
 		// Nothing is used before the box ends, so CANCEL drops the picks.
-		const bool full = title >= static_cast<std::int32_t>(Condition::FULL_TENTHS);
-		const auto question = keep ? Text::SpareModKeepQuestion(item->Name(), Number(title, false)) :
+		const bool full = title >= Condition::FULL_TENTHS;
+		const auto question = keep ? Text::SpareModKeepQuestion(item->Name(), Condition::BoxText(title)) :
 		                      full ? Text::SpareModFull(item->Name()) :
-		                             Text::SpareModQuestion(item->Name(), Number(title, false));
+		                             Text::SpareModQuestion(item->Name(), Condition::BoxText(title));
 		RepairPrompt::AskRows({}, question, std::move(rows),
 			[object = &a_object, a_item, a_spare, priced = a_priced, picks = std::move(a_picked), mods = std::move(mods), keepRest,
 				useUpRest, keep, a_setting](std::size_t a_row) {

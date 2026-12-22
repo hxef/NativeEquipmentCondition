@@ -20,9 +20,8 @@ namespace QuickContainer
 	// Patches the calls that build the rows. Returns whether both succeeded.
 	bool PatchRows();
 
-	// The condition behind a row: a whole percent, or NO_CONDITION, and the
-	// tenths its card writes, see Condition::CardTenths, 0 with no
-	// condition.
+	// The condition behind a row: Condition::CardWhole, or NO_CONDITION, and
+	// its tenths, see Condition::CardTenths, 0 with no condition.
 	struct Reading
 	{
 		std::int32_t  percent{ NO_CONDITION };

@@ -74,12 +74,12 @@ namespace HudParts
 		// since the HUD movie's frames come faster at a high frame rate.
 		inline constexpr std::chrono::milliseconds READING_EVERY{ 300 };
 
-		// The condition of the weapon in hand as a whole percent, or NONE
+		// The condition of the weapon in hand as Condition::CardWhole, or NONE
 		// while a_on, the asking place's stepper, is at Off or bNecOn is off.
 		[[nodiscard]] std::int32_t Percent(Settings::Gate a_on);
 
-		// The same condition in tenths, as the weapon's card writes it, see
-		// Condition::CardTenths, or nothing whenever Percent says NONE.
+		// The same condition in tenths, see Condition::CardTenths, or nothing
+		// whenever Percent says NONE.
 		[[nodiscard]] std::optional<std::uint32_t> Tenths(Settings::Gate a_on);
 
 		// Whether the player has a weapon drawn. A melee weapon hides the ammo

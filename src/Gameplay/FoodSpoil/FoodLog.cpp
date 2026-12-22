@@ -129,7 +129,7 @@ namespace FoodSpoil
 	{
 		Note(a_part, a_line);
 		// The list reader's 2 notes, a plugin file not in the load order and
-		// a file that is no .ini, stay at [I] as for the other list files.
+		// a file that is no .ini, stay at [I] as for the other .ini lists.
 		// Every other line it gives is a fault.
 		if (a_line.contains(" is not in the load order, so its ") || a_line.contains(" is not an .ini file, so ")) {
 			REX::INFO("{:s}", a_line);

@@ -68,7 +68,7 @@ namespace Text
 	// bRepairBoxGains, iWeaponCnd, iPowerArmorCnd, iQuickContainerCnd,
 	// iItemCardCnd, bCardWearRate, bPowerArmorCardCnd, iCndDecimals,
 	// bCndColumn, bFridgeIcon and bTraceLogs, in MenuSwitches.cpp,
-	// the 10 wear speeds, in MenuWear.cpp, the 3 Loot numbers, the 30
+	// the 10 wear speeds, in MenuWear.cpp, the 3 Loot numbers, the 31
 	// Balance numbers and the 3 Balance switches
 	// bFusionCorePricesFollowCharge, bPowerArmorPricesFollowCondition and
 	// bSuppliesCountAsComponents, in MenuNumbers.cpp, and the 17 HUD

@@ -45,7 +45,9 @@ namespace Workbench
 	struct Spare
 	{
 		// Its stack's list, by which it is found again, since a stack's
-		// number moves when a stack before it goes. Compared, never read.
+		// number moves when a stack before it goes. The spare does not keep
+		// the list alive, so it may be gone. Only ScrapWorth reads it, all
+		// else compares it.
 		const RE::ExtraDataList* extra{ nullptr };
 		std::string              name;
 		// The whole percent its scrap yields count from, and its condition in
@@ -109,7 +111,8 @@ namespace Workbench
 
 	// What a_spare's scrap is worth at fSpareWorthMult with the mods a_kept
 	// names left whole, and with a_scrapper false as for a player with no
-	// Scrapper rank.
+	// Scrapper rank. It reads a_spare.extra, so the caller keeps that list
+	// alive.
 	[[nodiscard]] std::uint32_t ScrapWorth(const Selection& a_item, const Spare& a_spare, bool a_scrapper, std::span<const std::uint32_t> a_kept);
 
 	// Every spare for a_item, 1 row per spare, the least restored first, then

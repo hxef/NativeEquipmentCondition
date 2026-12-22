@@ -19,9 +19,11 @@
 -- function with no line above it stops the document. A function with a body
 -- is listed by its signature alone.
 --
--- ${NEC_VERSION} and ${NEC_VERSION_NUMBER} in any line get the project's
--- version, from lib/hxefcore/xmake/version.lua as NEC.psc gets it, so no
--- release types a version here. Any other ${...} stops the document.
+-- The document never names what changes with a release, so a release that
+-- leaves the API alone leaves both files as they are and the Nexus article
+-- needs no new paste. The build fills ${NEC_VERSION} and
+-- ${NEC_VERSION_NUMBER} in NEC.psc, so any ${...} in a line the document
+-- shows stops it. Only a function's body may hold one.
 
 -- The files, from the project's root.
 local SOURCE = "publish/Scripts/Source/User/NEC.psc.in"
@@ -136,27 +138,22 @@ local function stripped(a_signature)
     return (a_signature:gsub("^%s+", ""))
 end
 
--- a_lines with each ${NAME} replaced from a_vars. Every line is filled, as
--- xmake fills NEC.psc, so the lead line and the signatures get it too.
-local function filled(a_lines, a_vars)
-    for i, line in ipairs(a_lines) do
-        line = line:gsub("%${([%w_]+)}", function (a_name)
-            return a_vars[a_name] ~= nil and tostring(a_vars[a_name]) or nil
-        end)
-        -- The name alone in the error, since raise reads ${...} as a color.
-        local left = line:match("%${([^}]*)")
-        if left then
-            fail(i, "\"%s\" is no name lib/hxefcore/xmake/version.lua fills", left)
-        end
-        a_lines[i] = line
+-- Line a_number of a_lines, which the document shows, nil past the end. A
+-- ${...} there stops the document, since the build fills it with the version
+-- and both files would then change with every release.
+local function shown(a_lines, a_number)
+    local line = a_lines[a_number]
+    -- The name alone in the error, since raise reads ${...} as a color.
+    local name = line and line:match("%${([^}]*)")
+    if name then
+        fail(a_number, "\"%s\" changes with every release, so the document never shows it", name)
     end
-    return a_lines
+    return line
 end
 
--- NEC.psc.in as its lead line and its sections and groups in order, every
--- line filled from a_vars.
-local function parse(a_file, a_vars)
-    local lines = filled(lines_of(a_file), a_vars)
+-- NEC.psc.in as its lead line and its sections and groups in order.
+local function parse(a_file)
+    local lines = lines_of(a_file)
     local doc = { blocks = {} }
     local current
     -- The comment lines read since the last code line, with their numbers.
@@ -195,7 +192,7 @@ local function parse(a_file, a_vars)
 
     local i = 1
     while i <= #lines do
-        local line = lines[i]
+        local line = shown(lines, i)
         local text = comment_of(line)
         if text then
             local section = text:match("^# (.+)$")
@@ -207,7 +204,7 @@ local function parse(a_file, a_vars)
                 -- A group's text is the comment right under its title.
                 if group then
                     i = i + 1
-                    while lines[i] and comment_of(lines[i]) and comment_of(lines[i]) ~= "" do
+                    while shown(lines, i) and comment_of(lines[i]) and comment_of(lines[i]) ~= "" do
                         table.insert(current.texts, comment_of(lines[i]))
                         table.insert(current.numbers, i)
                         i = i + 1
@@ -252,7 +249,7 @@ local function parse(a_file, a_vars)
                 if not lines[i] then
                     fail(i - 1, "a struct with no EndStruct")
                 end
-                table.insert(entry.signature, lines[i])
+                table.insert(entry.signature, shown(lines, i))
             until lines[i]:match("^EndStruct%s*$")
             table.insert(current.entries, entry)
         else
@@ -450,10 +447,8 @@ end
 -- Both files as this writes them, each with its path from the project's
 -- root.
 local function documents()
-    import("core.project.project")
-    import("version", { rootdir = path.join(os.projectdir(), "lib", "hxefcore", "xmake") })
     local root = os.projectdir()
-    local doc = parse(path.join(root, SOURCE), version.configvars(project.target("NEC"):version(), "NEC"))
+    local doc = parse(path.join(root, SOURCE))
     add_features(doc, path.join(root, FEATURES))
     return { { TEXT, as_text(doc) }, { ARTICLE, as_article(doc) } }
 end
@@ -466,13 +461,13 @@ function write()
             io.writefile(file, document[2], { encoding = "binary" })
             cprint("${bright green}wrote${clear} %s", document[1])
         else
-            cprint("%s is as NEC.psc.in and the version write it", document[1])
+            cprint("%s is as NEC.psc.in writes it", document[1])
         end
     end
 end
 
 -- What xmake release runs first: it stops when a committed copy differs from
--- what NEC.psc.in and the version write, naming its first line that does.
+-- what NEC.psc.in writes, naming its first line that does.
 function check()
     local differ = {}
     for _, document in ipairs(documents()) do
@@ -491,6 +486,6 @@ function check()
         end
     end
     if #differ > 0 then
-        raise("the API document differs from what NEC.psc.in and the version write, so run xmake apidoc and commit what it writes:\n  %s", table.concat(differ, "\n  "))
+        raise("the API document differs from what NEC.psc.in writes, so run xmake apidoc and commit what it writes:\n  %s", table.concat(differ, "\n  "))
     end
 end

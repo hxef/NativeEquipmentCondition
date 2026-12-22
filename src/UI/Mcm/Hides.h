@@ -103,7 +103,7 @@ namespace Mcm
 	// measured the bar, so the 2 sliders leave the Weapon CND block's grey
 	// note while their rows hide. MCM asking for it never put the highlight
 	// back, so it keeps no page. Nor does lists:Any, which shows the main
-	// page's line that counts the list files only while the last reads took
+	// page's line that counts the .ini lists only while the last reads took
 	// a line or left one out.
 	inline constexpr hxef::Mcm::Hide HIDES[]{
 		{ "fJamChance:Jams"sv, [] { return Settings::fJamChance.GetValue() > 0.0F; }, hxef::Mcm::HideRows<&Settings::fJamStart> },

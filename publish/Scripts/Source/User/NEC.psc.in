@@ -82,10 +82,10 @@ Scriptname NEC Native Hidden
 
 ; ## Version
 
-; The version of NEC.dll as 1 number, major times 10000 plus minor times 100 plus patch: ${NEC_VERSION_NUMBER} for ${NEC_VERSION}.
+; The version of NEC.dll as 1 number, major times 10000 plus minor times 100 plus patch, such as 10901 for 1.9.1.
 int Function GetVersion() global native
 
-; The version of NEC.dll as text: "${NEC_VERSION}".
+; The version of NEC.dll as text, such as "1.9.1".
 string Function GetVersionString() global native
 
 ; The version this NEC.pex belongs to, equal to GetVersion when the DLL and NEC.pex come from 1 release.

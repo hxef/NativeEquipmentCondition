@@ -113,10 +113,12 @@ REPAIR AT THE WORKBENCH
   wears at the same rate. Short of components, you get the power armor
   station's list of what the repair takes, with the ones you lack faded.
 * Carrying a spare of the same item? USE A SPARE in the repair box takes it
-  apart for the repair. It restores as much condition as its scrap is worth,
-  and the components left over go to your inventory. "Spare worth" sets how
-  much condition a spare restores and Scrapper raises it, but you never get
-  back more components than it holds.
+  apart for the repair. The more its scrap is worth, the more condition it
+  restores, and the components left over go to your inventory. "Spare worth"
+  sets how much condition a spare restores, but you never get back more
+  components than it holds. Rank 1 of the Scrapper perk also counts a spare's
+  uncommon components, rank 2 its rare ones, and Far Harbor's rank 3 counts
+  more of the uncommon ones.
 * "Keep spare mods" in MCM hands back the mods of a spare that a repair does
   not need as loose mods. By default you pick from a list which ones the
   repair uses up. You can pick the ones to keep instead, let the cheapest or
@@ -208,8 +210,10 @@ MAKE IT YOURS
   downloaded preset show as (Custom) and are kept for it alone, so picking
   another never loses them, and "Reset preset" drops them. "Save as new preset"
   makes a preset of your own to share, and "Delete preset" removes it.
-  "Reset preset" and "Delete preset" ask first. A preset leaves the UI page and
-  the log as you set them. Presets you download go in
+  "Reset preset" and "Delete preset" ask first. A preset changes only gameplay.
+  The UI page, the settings on other pages that only change what a menu shows,
+  the 2 price switches on the Loot page, "All NEC features" and the log stay as
+  you set them. Presets you download go in
   Data\F4SE\Plugins\NEC\Config\MCM_Presets, and a preset you save goes in its
   Custom folder.
 * "Lock settings" on NEC's main MCM page locks every setting but the 3 under
@@ -512,6 +516,7 @@ SOURCE CODE
 NEC is open source under the GPL 3.0 license. Browse the code, report a bug or
 send a fix on GitHub:
   https://github.com/hxef/NativeEquipmentCondition
+The license is in LICENSE and EXCEPTIONS, beside this readme.
 
 CREDITS
 * The F4SE Team, for the Fallout 4 Script Extender.

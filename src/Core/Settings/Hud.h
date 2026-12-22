@@ -159,9 +159,9 @@ namespace Settings
 
 	// How fresh food of the same kind stacks while food spoils, the value of
 	// the Food stacks stepper: 0 the stack closest to spoiling on top, 1 the
-	// freshest on top, 2 a line of its own for each CND shown. The top stack
-	// is the one a line shows and eats first, see FoodSpoil/Order.cpp and
-	// FoodSpoil/Lines.cpp.
+	// freshest on top, 2 a line of its own for each 0.1% of CND. The top
+	// stack is the one a line shows and eats first, see FoodSpoil/Order.cpp
+	// and FoodSpoil/Lines.cpp.
 	enum class FoodStacks
 	{
 		kSpoilingFirst,

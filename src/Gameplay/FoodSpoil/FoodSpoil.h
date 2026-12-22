@@ -21,7 +21,7 @@
 // it arrives anywhere, and in Sweep.cpp as a menu that lists it opens.
 // Order.cpp keeps the stack closest to spoiling first, or the freshest at
 // Freshest first, so it is the one a line shows and eats. At By CND
-// Lines.cpp gives each CND shown a line of its own. NameTag.cpp takes off a
+// Lines.cpp gives each 0.1% of CND a line of its own. NameTag.cpp takes off a
 // name tag that only repeats a food's own name, which vanilla may leave on
 // found food, so its stacks show as 1. Eat.cpp makes spoiled food heal
 // iSpoiledHealing %, nothing in Survival, and give more rads, which Rads.cpp

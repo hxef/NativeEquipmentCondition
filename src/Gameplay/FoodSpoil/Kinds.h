@@ -45,7 +45,7 @@ namespace FoodSpoil
 	};
 
 	// A food's kind, why it has it, and who did it, as NEC.food.log names
-	// them: the food list file that set it, or the plugin behind a rule. That
+	// them: the food .ini list that set it, or the plugin behind a rule. That
 	// plugin is the last to change the record the rule read: the recipe for
 	// cooked, the plant for harvested, the food itself for FruitOrVegetable
 	// or a disease risk.

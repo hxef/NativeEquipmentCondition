@@ -248,7 +248,7 @@ namespace FoodSpoil
 
 	// A line the list reader gives about a Food or Fridge file, into a_part
 	// and into NEC.log, which is written with food spoiling off too. A
-	// skipped line is a warning there, as for the other list files.
+	// skipped line is a warning there, as for the other .ini lists.
 	void SayListLine(LogPart a_part, const std::string& a_line);
 
 	// A file's summary into a_part, ahead of the lines Note gave it since

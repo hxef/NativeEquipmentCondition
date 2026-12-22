@@ -93,6 +93,7 @@ namespace Workbench
 	// included, less the condition now. While iKeepSpareMods opens the list of
 	// its mods, that is where USE UP THE REST lands there, so the 2 boxes
 	// agree, and the 2 numbers without a rank are the same list worked without
-	// it. In the other modes and with no mod listed it is the spare's own.
+	// it. In the other modes and with no mod listed it is the spare's own. The
+	// caller keeps a_spare.extra alive, see ScrapWorth.
 	void CountRestored(Spare& a_spare, const Selection& a_item, const Priced& a_priced);
 }

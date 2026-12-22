@@ -154,12 +154,12 @@ src/
       Kinds.h/.cpp           each food's kind from the game data: raw, crop, cooked or never spoils
       FoodList.cpp           the kinds a mod gives its own food, from NEC/Food, and every food as a line of that list
       FridgeList.cpp         the containers that keep food as a fridge does, from NEC/Fridge
-      FoodLog.cpp            NEC.food.log: the settings in force, what each list file does, and every food's kind
+      FoodLog.cpp            NEC.food.log: the settings in force, what each .ini list does, and every food's kind
       Fridge.cpp             food going into or out of a fridge keeps its days spent at the fridge speed
       FridgeSwitch.cpp       a script's fridge switch on 1 container, and whether a container is a fridge now
       Stamp.h/.cpp           the day food started to spoil, how fresh it is, found food's start, and the door that stamps it
       Order.cpp              the stack closest to spoiling first, or the freshest, as Food stacks says
-      Lines.cpp              a line of its own in the menus for each CND shown, as Food stacks says
+      Lines.cpp              a line of its own in the menus for each 0.1% of CND, as Food stacks says
       NameTag.cpp            a name tag that only repeats the food's name comes off, so its stacks show as 1
       Eat.cpp                spoiled food heals a tenth, nothing in Survival, and gives more rads
       Rads.cpp               the rads spoiled food adds, through the food's own rads effect
@@ -398,8 +398,8 @@ Weapons and armor are the 2 kinds of item that wear. Each kind is a folder
 under `src/Condition/`, one case in `Condition::WhyNoCondition`, a start in
 `Condition::Start`, a reader in `src/Condition/Equipped.h`, and its own
 Gameplay features, each a row in `src/Features.cpp`. The item cards, the
-Pip-Boy, the quick container and the price read `Condition::Percent` and
-`Condition::WearsOut`, the CND bars round with `Condition::WholePercent`, and
+Pip-Boy and the quick container read `Condition::Tenths`, the CND bars fill to
+`Condition::CardWhole`, a scrap yield counts from `Condition::Percent`, and
 none of them ask what kind of item it is. The repairs and the roll at the door
 ask it only where weapons and armor part ways, and a sentence that has to name
 the kind asks `Condition::KindOf`. Another kind would be the same again.

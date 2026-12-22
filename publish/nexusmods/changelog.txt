@@ -1,3 +1,16 @@
+2.1.2
+* 2 new MCM switches on the Loot page, "Fusion core prices follow charge" (bFusionCorePricesFollowCharge, on) and "Power armor prices follow condition" (bPowerArmorPricesFollowCondition, on), let a drained fusion core or a damaged power armor piece keep its full price when off. No preset changes them.
+* A new message box comes up before a repair with a spare brings an item to 100% and lists every mod you get back, with the "Keep spare mods" MCM stepper at "Choose mods to use up" or "Choose mods to keep". "CANCEL" uses up nothing.
+* A new MCM slider, "Spare minimum" (fSpareMinimum, 2), on the Repairs page sets the least condition a spare restores, from 0.1% to 20%.
+* When you pick which mods of a spare a repair uses up or keeps, the list now shows each mod's share of what they restore together. Each mod used up restores 0.1% at least, so none reads +0.0% anymore.
+* Each rank of the Scrapper perk now says on its perk page what it adds to a repair with spares. Rank 1 adds a spare's uncommon components, rank 2 adds its rare ones, and Far Harbor's rank 3 restores more for the uncommon ones.
+* The "CND decimals" MCM stepper (iCndDecimals, "Always") is now display only. It changes how condition is shown on screen and nothing in gameplay. Repairs, spares, locks and prices count condition to 0.1% at all 3 values. At "Off" the screen cuts the decimal off (97.5% shows as 97%), except in the repair boxes, which always show it.
+* The "Food stacks" MCM stepper at "By CND" now gives fresh food a stack for each 0.1% of CND at every "CND decimals" value.
+* CND bars and their penalty marks now go by the whole percent with the decimal cut off at every "CND decimals" value, so at 74.6% a bar fills to 74%.
+* "Bug report logs" write condition to 0.1% (60.4%), the same at every "CND decimals" value.
+* NEC's license files, LICENSE and EXCEPTIONS, now ship in the Data\F4SE\Plugins\NEC\Docs folder, as the GPL license asks for every copy of the mod.
+* Fixed the HUD showing 100% for a worn weapon until its condition changed, with the "Weapon CND" MCM stepper at "Percent".
+
 2.1.1
 * REPAIR and MEND at the weapons and armor workbench now have a key of their own, C (LB on a gamepad), so T (Y on a gamepad) renames any item, worn or not. A new MCM switch, REPAIR on the RENAME key (bRepairOnRenameKey, off), on the UI page puts them back on T as in 2.1.0.
 * A new MCM switch, Supplies count as components (bSuppliesCountAsComponents, on), on the Repairs page makes a workbench repair ask for a supply only as far as the components it takes do not already cover it. When off, supplies come on top of the components, as in 2.1.0.

@@ -10,7 +10,7 @@ end
 
 -- set project constants
 set_project("NativeEquipmentCondition")
-set_version("2.1.1")
+set_version("2.1.2")
 set_license("GPL-3.0")
 set_languages("c++23")
 set_warnings("allextra")
@@ -22,9 +22,9 @@ add_rules("plugin.vsxmake.autoupdate")
 -- NEC.ini is read through CommonLibF4's INI support, off unless asked for.
 set_config("commonlib_ini", true)
 
--- The folder that holds README.txt and NEC_Papyrus_API.txt, in every archive
--- and in what a build deploys, from the mod's root. The deploy and xmake
--- release read it as target:values("nec.docs").
+-- The folder that holds README.txt, NEC_Papyrus_API.txt, LICENSE and
+-- EXCEPTIONS, in every archive and in what a build deploys, from the mod's
+-- root. The deploy and xmake release read it as target:values("nec.docs").
 local DOCS = "F4SE/Plugins/NEC/Docs"
 
 -- The folder that holds NEC.ini, the player's NEC_custom.ini and MCM_Presets,
@@ -100,10 +100,10 @@ target("NEC")
     -- Translations there, see lib/hxefcore/xmake/texts.lua. The MCM page's
     -- config.json and NEC.ini are written there too, from
     -- publish/MCM/Config/NEC and publish with Hxef Core's rows and lines in
-    -- place of their @hxef lines. NEC.psc gets the
-    -- version as text, such as 1.9.1, and as 1 number, such as 10901, in its
-    -- comments and in what GetScriptVersion returns.
-    -- lib/hxefcore/xmake/version.lua makes both, for xmake apidoc too.
+    -- place of their @hxef lines. NEC.psc gets the version as 1 number, such
+    -- as 10901 for 1.9.1, in what GetScriptVersion returns, from
+    -- lib/hxefcore/xmake/version.lua. Its comments never name the version,
+    -- since they are the API's document, see xmake/apidoc.lua.
     add_configfiles("publish/Scripts/Source/User/NEC.psc.in", { prefixdir = "papyrus" })
     on_config(function (target)
         target:add("includedirs", target:autogendir())
@@ -143,13 +143,17 @@ target("NEC")
     -- NEC_Papyrus_API.txt in DOCS, the vanilla fridge list in NEC/Fridge, and
     -- an example file in NEC/Exclude, NEC/Food, NEC/Fridge, NEC/Traders and
     -- NEC/Wear, all
-    -- kept in publish with the rest of what the archive carries.
+    -- kept in publish with the rest of what the archive carries. LICENSE, the
+    -- GPL 3.0, and CommonLibF4's EXCEPTIONS to it go in DOCS too, since the
+    -- GPL asks for its text beside every copy of the DLL.
     -- NEC_custom.ini is the player's own, and NEC makes it in CONFIG and writes
     -- a key there only when the MCM page changes it. No Custom folder ships in
     -- CONFIG/MCM_Presets, since NEC makes it for what the player changes or
     -- saves there.
     add_installfiles("publish/README.txt", { prefixdir = DOCS })
     add_installfiles("publish/NEC_Papyrus_API.txt", { prefixdir = DOCS })
+    add_installfiles("LICENSE", { prefixdir = DOCS })
+    add_installfiles("lib/commonlibf4/EXCEPTIONS", { prefixdir = DOCS })
     set_values("nec.docs", DOCS)
     set_values("nec.config", CONFIG)
     set_values("nec.plugin", PLUGIN)
@@ -198,6 +202,8 @@ target("NEC")
             { path.join(target:autogendir(), "Config", "NEC.ini"), config },
             { path.join(publish, "README.txt"), docs },
             { path.join(publish, "NEC_Papyrus_API.txt"), docs },
+            { path.join(os.projectdir(), "LICENSE"), docs },
+            { path.join(os.projectdir(), "lib", "commonlibf4", "EXCEPTIONS"), docs },
             { path.join(target:autogendir(), "MCM", "config.json"), mcm },
         }
         for _, file in ipairs(os.files(path.join(target:autogendir(), "Translations", "*.ini"))) do
@@ -219,7 +225,8 @@ target("NEC")
 -- last build. The archive holds F4SE/Plugins with NEC.dll and NEC.pdb,
 -- the Config folder (CONFIG at the top) with NEC.ini and the presets in
 -- MCM_Presets, F4SE/Plugins/NEC/Translations with the 12 language files,
--- the Docs folder (DOCS at the top) with README.txt and NEC_Papyrus_API.txt,
+-- the Docs folder (DOCS at the top) with README.txt, NEC_Papyrus_API.txt,
+-- LICENSE and EXCEPTIONS,
 -- F4SE/Plugins/NEC/Fridge with the vanilla fridge list, an example file in
 -- F4SE/Plugins/NEC/Exclude, NEC/Food, NEC/Fridge, NEC/Traders and NEC/Wear,
 -- MCM/Config/NEC with the MCM page's config.json, Scripts with NEC.pex and
@@ -304,6 +311,8 @@ task("release")
         release.presets(settings)
         os.cp(path.join(os.projectdir(), "publish", "README.txt"), docs)
         os.cp(path.join(os.projectdir(), "publish", "NEC_Papyrus_API.txt"), docs)
+        os.cp(path.join(os.projectdir(), "LICENSE"), docs)
+        os.cp(path.join(os.projectdir(), "lib", "commonlibf4", "EXCEPTIONS"), docs)
         -- Joined fresh from the sources by the same function the build uses
         -- for the generated folder, since the record of the last build does
         -- not cover the translations, config.json or NEC.ini, and a later
@@ -333,8 +342,9 @@ task_end()
 -- Writes the Papyrus API's document from the comments of NEC.psc.in into
 -- publish/NEC_Papyrus_API.txt and publish/nexusmods/article_api.bbcode, see
 -- xmake/apidoc.lua. Commit both with the change to NEC.psc.in or to the
--- version, since xmake release stops when either differs from what this
--- writes.
+-- feature rows of src/Features.cpp, since xmake release stops when either
+-- differs from what this writes. Neither names the version, so a release
+-- that leaves the API alone leaves both as they are.
 --
 --     xmake apidoc
 --

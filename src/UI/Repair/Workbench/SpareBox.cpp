@@ -116,16 +116,18 @@ namespace Workbench
 		}
 
 		// The spare is worked out for its plan here, before anything
-		// moves. Off keeps nothing, so it stays the whole spare. A plan
-		// picked in a box lands by the mods' shares, as the box showed it,
-		// and one of Cheapest or Priciest by its own worth.
+		// moves. A plan picked in a box lands by the mods' shares, as the box
+		// showed it, also one that keeps no mod. One of Cheapest or Priciest
+		// lands by its own worth, and Off keeps nothing, so it stays the
+		// whole spare.
 		const auto item = Held(a_object, a_item);
 		auto       spare = item && item->Worn() ? SpareOn(*item, a_priced, a_spare) : std::nullopt;
 		if (spare) {
 			TraceSplit(*spare);
-			const auto plan = a_plan ? *a_plan : AutoKept(*item, a_priced, *spare, KeepModsNow());
-			if (!plan.empty()) {
-				spare = a_plan ? PlanOn(*item, a_priced, *spare, plan) : SpareOn(*item, a_priced, a_spare, plan);
+			if (a_plan) {
+				spare = PlanOn(*item, a_priced, *spare, *a_plan);
+			} else if (const auto plan = AutoKept(*item, a_priced, *spare, KeepModsNow()); !plan.empty()) {
+				spare = SpareOn(*item, a_priced, a_spare, plan);
 			}
 		}
 		if (!spare) {

@@ -25,14 +25,17 @@
 // no perk rank, better spare or Scrapper rank ever lowers what a spare
 // restores. The price is paid from the spare's components, the cheapest
 // first, and the rest goes to the player, never more than the spare holds
-// at 1. With bSpareRepair off no box asks, see CarriesSpare.
+// at 1. A spare worth little restores fSpareMinimum all the same. With
+// bSpareRepair off no box asks, see CarriesSpare.
 // SpareBox.h asks which spare to use, and SpareMods.h which of its mods
-// come back. A plan picked in a box restores the spare with every mod kept
-// plus the shares of the mods it uses up, see SpareShares.h.
+// come back. A plan picked in a box restores what the spare restores with
+// every mod kept plus the shares of the mods it uses up, 0.1% each at least,
+// see SpareShares.h.
 namespace Workbench
 {
-	// The least a spare restores, even one that scraps into nothing.
-	inline constexpr std::uint32_t LEAST_GAIN = 2;
+	// The least a spare restores, even one that scraps into nothing, in
+	// tenths: fSpareMinimum to its step of 0.1, so 1 to 200.
+	[[nodiscard]] std::uint32_t LeastTenths();
 
 	// The most spares 1 box lists. The box answers with 1 byte, and CANCEL
 	// takes the last number.
@@ -60,10 +63,8 @@ namespace Workbench
 		// comes. The same as scrap at 1 and below.
 		std::vector<Materials::Part> held;
 		std::uint32_t                worth{ 0 };
-		// The whole steps it pays for, and what it restores in tenths as the
-		// box writes it, see RestoredTenths in SpareMods.h.
+		// The whole steps it pays for.
 		std::uint32_t                gain{ 0 };
-		std::uint32_t                restores{ 0 };
 		// Where it brings the item worked alone, in tenths, see Land in
 		// SpareMods.h. The landing is what the repair writes: the tenth its
 		// worth reaches, from 60.4% with a gain of 10 on 70.4% to 71.3%, and
@@ -75,11 +76,11 @@ namespace Workbench
 		// That tenth before a free mend, which the 2 boxes of Keep spare mods
 		// count from.
 		std::uint32_t                unmended{ 0 };
-		// What it would restore with no Scrapper rank, in tenths too, worked
-		// out only for a player who holds one, and restores otherwise.
+		// What the box of spares says it restores, in tenths, and what that
+		// would be with no Scrapper rank and with no rank of the perk pricing
+		// the item. Only CountRestored in SpareShares.h fills the 3.
+		std::uint32_t                restores{ 0 };
 		std::uint32_t                unranked{ 0 };
-		// What it would restore with no rank of the perk pricing the item,
-		// worked out the same way.
 		std::uint32_t                unpriced{ 0 };
 		// Every mod that comes off as a loose mod, the cheapest first by its
 		// value, then by name and form ID, as the bench orders mods.
@@ -106,6 +107,11 @@ namespace Workbench
 	// the SCRAP button refuses while iUnscrappableSpares keeps such spares out.
 	[[nodiscard]] bool SpareCanExist(const Selection& a_item);
 
+	// What a_spare's scrap is worth at fSpareWorthMult with the mods a_kept
+	// names left whole, and with a_scrapper false as for a player with no
+	// Scrapper rank.
+	[[nodiscard]] std::uint32_t ScrapWorth(const Selection& a_item, const Spare& a_spare, bool a_scrapper, std::span<const std::uint32_t> a_kept);
+
 	// Every spare for a_item, 1 row per spare, the least restored first, then
 	// the lower condition, then the name, MOST_SPARES at most. Another of the
 	// same weapon or armor in the player's inventory counts, with any mods,
@@ -128,8 +134,13 @@ namespace Workbench
 
 	// The most whole steps a_worth pays for from a_from, the item's condition
 	// in tenths, never past full, the last 1 short where a_from has a tenth:
-	// 40 at most from 60.4%. A spare pays for that, but LEAST_GAIN at least.
+	// 40 at most from 60.4%.
 	[[nodiscard]] std::uint32_t Covered(const Priced& a_priced, std::uint32_t a_from, std::uint32_t a_worth);
+
+	// The whole steps a spare worth a_worth pays for from a_from: Covered,
+	// but those of LeastTenths and 1 at least, and never past full. So a spare
+	// under the minimum is charged for it, and pays with what scrap it has.
+	[[nodiscard]] std::uint32_t GainOf(const Priced& a_priced, std::uint32_t a_from, std::uint32_t a_worth);
 
 	// The price of a repair from a_from, in tenths, up by a_gain whole steps
 	// and never past full, in worth.

@@ -20,8 +20,8 @@
 // SpareOn, pays for the repair with the rest. Off keeps nothing, so the spare
 // repairs and salvages exactly as when it is used up whole. Cheapest and
 // Priciest work each plan alone. The 2 boxes that pick the mods are in
-// SpareModBox.h, and a plan picked there restores by the mods' shares, see
-// SpareShares.h.
+// SpareModBox.h, and a plan picked there restores by the mods' shares, 0.1%
+// for each mod it uses up at least, see SpareShares.h.
 namespace Workbench
 {
 	// The settings of iKeepSpareMods, by their number.
@@ -48,18 +48,18 @@ namespace Workbench
 	// IDs, the plan as Materials::Yield takes it.
 	std::vector<std::uint32_t> ReadMods(Spare& a_spare, const RE::ExtraDataList* a_extra, std::span<const std::uint32_t> a_kept);
 
-	// Fills a_spare's landing, mended and unmended for a_item from its worth
-	// and gain, the spare worked alone, see those fields in Spares.h.
+	// The tenth a_worth brings a_item to by itself, before a free mend: the
+	// tenth it reaches on the curve in Repair.h, 99.9% at most short of full,
+	// but LeastTenths above the condition now at least.
+	[[nodiscard]] std::uint32_t Unmended(const Selection& a_item, const Priced& a_priced, std::uint32_t a_worth);
+
+	// Fills a_spare's landing, mended and unmended for a_item from its worth,
+	// the spare worked alone, see those fields in Spares.h.
 	void Land(Spare& a_spare, const Selection& a_item, const Priced& a_priced);
 
 	// Whether a repair that lands on a_tenths mends the rest for free: from
 	// FreeFromTenths up, short of full.
 	[[nodiscard]] bool Mends(std::uint32_t a_tenths);
-
-	// What a_worth, paying a_gain whole steps, restores to a_item in tenths,
-	// as the box of spares writes it: the landing less the condition now,
-	// +10.4% from 60.4% to 70.8%.
-	[[nodiscard]] std::uint32_t RestoredTenths(const Selection& a_item, const Priced& a_priced, std::uint32_t a_worth, std::uint32_t a_gain);
 
 	// The plan of Cheapest and Priciest used up first for a_whole, the spare
 	// worked with nothing kept: the frame first, then 1 mod at a time, the
@@ -75,6 +75,10 @@ namespace Workbench
 	// the loose mods a_used handed back, nothing for none.
 	void TraceSplit(const Spare& a_whole);
 	void TraceHandedBack(const Spare& a_used);
+
+	// a_mods with the priciest first, then by name and form ID, the order
+	// every text that names the mods handed back lists them in.
+	[[nodiscard]] std::vector<const Materials::LooseMod*> PriciestFirst(std::span<const Materials::LooseMod> a_mods);
 
 	// "Kept Long Ported Barrel, Suppressor and Standard Sights.", the corner
 	// line for the mods a spare handed back, the priciest first, or empty for

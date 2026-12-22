@@ -15,8 +15,13 @@
 // its share of what the mods restore together, and SpareShares.h says when
 // a row keeps its number after a pick and the rows add up to USE UP THE
 // REST. A pick asks again, and nothing is used before the box ends, so
-// CANCEL drops the picks and goes back to the box of spares. Private to this
-// folder.
+// CANCEL drops the picks and goes back to the box of spares.
+//
+// Once the spare repairs the item to 100% with every listed mod kept, by its
+// frame alone or by the picks so far, no more pick can add anything. A
+// closing box then takes the list's place. It names the mods that come back,
+// REPAIR does the repair, and CANCEL goes back as the list's does. Private to
+// this folder.
 namespace Workbench
 {
 	// The box for the player's copy of a_object on the stack with a_item and

@@ -61,14 +61,6 @@ namespace Workbench
 			const auto tenths = std::floor(static_cast<double>(reached) * TENTHS_PER_PERCENT);
 			return static_cast<std::uint32_t>(std::clamp(tenths, static_cast<double>(a_low), static_cast<double>(a_low + TENTHS_PER_PERCENT - 1)));
 		}
-
-		// The landing of Land for a_worth paying a_gain whole steps, before a
-		// free mend.
-		[[nodiscard]] std::uint32_t Unmended(const Selection& a_item, const Priced& a_priced, std::uint32_t a_worth, std::uint32_t a_gain)
-		{
-			const auto steps = std::min(std::min(a_item.tenths, FULL_TENTHS) + a_gain * TENTHS_PER_PERCENT, FULL_TENTHS);
-			return steps < FULL_TENTHS ? std::min(Reach(a_item, a_priced, a_worth, steps), MOST_WORN_TENTHS) : steps;
-		}
 	}
 
 	// -----------------------------------------------------------------------
@@ -126,17 +118,19 @@ namespace Workbench
 		return a_tenths < FULL_TENTHS && a_tenths >= FreeFromTenths();
 	}
 
-	void Land(Spare& a_spare, const Selection& a_item, const Priced& a_priced)
+	std::uint32_t Unmended(const Selection& a_item, const Priced& a_priced, std::uint32_t a_worth)
 	{
-		a_spare.unmended = Unmended(a_item, a_priced, a_spare.worth, a_spare.gain);
-		a_spare.mended = Mends(a_spare.unmended);
-		a_spare.landing = a_spare.mended ? FULL_TENTHS : a_spare.unmended;
+		const auto from = std::min(a_item.tenths, FULL_TENTHS);
+		const auto steps = from + Covered(a_priced, from, a_worth) * TENTHS_PER_PERCENT;
+		const auto reached = steps < FULL_TENTHS ? std::min(Reach(a_item, a_priced, a_worth, steps), MOST_WORN_TENTHS) : FULL_TENTHS;
+		return std::min(std::max(reached, from + LeastTenths()), FULL_TENTHS);
 	}
 
-	std::uint32_t RestoredTenths(const Selection& a_item, const Priced& a_priced, std::uint32_t a_worth, std::uint32_t a_gain)
+	void Land(Spare& a_spare, const Selection& a_item, const Priced& a_priced)
 	{
-		const auto raw = Unmended(a_item, a_priced, a_worth, a_gain);
-		return (Mends(raw) ? FULL_TENTHS : raw) - std::min(a_item.tenths, FULL_TENTHS);
+		a_spare.unmended = Unmended(a_item, a_priced, a_spare.worth);
+		a_spare.mended = Mends(a_spare.unmended);
+		a_spare.landing = a_spare.mended ? FULL_TENTHS : a_spare.unmended;
 	}
 
 	// -----------------------------------------------------------------------
@@ -231,19 +225,24 @@ namespace Workbench
 		Trace::Line("menu", "Workbench handed back {:d} loose mods from {:s}: {:s}", a_used.kept.size(), a_used.name, Names(items));
 	}
 
-	std::string KeptLine(std::span<const Materials::LooseMod> a_kept)
+	std::vector<const Materials::LooseMod*> PriciestFirst(std::span<const Materials::LooseMod> a_mods)
 	{
-		std::vector<const Materials::LooseMod*> priciest;
-		for (const auto& mod : a_kept) {
-			priciest.push_back(&mod);
+		std::vector<const Materials::LooseMod*> out;
+		for (const auto& mod : a_mods) {
+			out.push_back(&mod);
 		}
-		std::ranges::stable_sort(priciest, [](const Materials::LooseMod* a_left, const Materials::LooseMod* a_right) {
+		std::ranges::stable_sort(out, [](const Materials::LooseMod* a_left, const Materials::LooseMod* a_right) {
 			if (a_left->caps != a_right->caps) {
 				return a_left->caps > a_right->caps;
 			}
 			return a_left->name != a_right->name ? a_left->name < a_right->name : a_left->FormID() < a_right->FormID();
 		});
+		return out;
+	}
 
+	std::string KeptLine(std::span<const Materials::LooseMod> a_kept)
+	{
+		const auto               priciest = PriciestFirst(a_kept);
 		std::vector<std::string> names;
 		for (std::size_t i = 0; i < priciest.size() && i < NAMED_KEPT; i++) {
 			names.push_back(priciest[i]->name);

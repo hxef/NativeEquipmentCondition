@@ -120,6 +120,10 @@ namespace Settings
 	// see Workbench/Spares.h. Counts as 0.5 to 2, NaN as 0.5.
 	inline Live<float> fSpareWorthMult{ "Balance", "fSpareWorthMult", 1.0F, { .low = 0.5F, .high = 2.0F, .nan = 0.5F } };
 
+	// The least condition a spare restores, a percent in steps of 0.1, see
+	// LeastTenths in Workbench/Spares.h. Counts as 0.1 to 20, NaN as 0.1.
+	inline Live<float> fSpareMinimum{ "Balance", "fSpareMinimum", 2.0F, { .low = 0.1F, .high = 20.0F, .nan = 0.1F } };
+
 	// The condition from which a workbench mends an item for nothing, a
 	// percent in steps of 0.5, compared with an item's condition to the tenth,
 	// see Repair::CardTenthsFrom and Workbench/Bench.h.

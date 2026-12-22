@@ -1,8 +1,10 @@
 #include "UI/Repair/Workbench/SpareShares.h"
 
 #include "Condition/Condition.h"
+#include "Condition/CraftingPerks/CraftingPerks.h"
 #include "Condition/Materials/Yield.h"
 #include "Condition/Repair.h"
+#include "Core/Settings/Settings.h"
 #include "Core/TraceLog/TraceLog.h"
 #include "UI/Repair/Workbench/SpareMods.h"
 
@@ -13,6 +15,8 @@
 #include <format>
 #include <numeric>
 #include <string>
+#include <tuple>
+#include <utility>
 
 namespace Workbench
 {
@@ -20,6 +24,9 @@ namespace Workbench
 	{
 		using Condition::FULL_TENTHS;
 		using Condition::TENTHS_PER_PERCENT;
+
+		// The least a listed mod restores when it is used up: 0.1%.
+		constexpr std::uint32_t LEAST_SHARE = 1;
 
 		// a_total shared out by a_weights, each share rounded down, then 1
 		// more to the biggest remainders until the shares add up to a_total,
@@ -48,14 +55,60 @@ namespace Workbench
 			return out;
 		}
 
-		// An end, the spare worked alone, as LandingOf gives it.
-		[[nodiscard]] Landing EndOf(const Spare& a_spare)
+		// ShareOut with LEAST_SHARE for every weight: one whose share comes to
+		// 0 gets it, and the others share the rest by their weights again. 7
+		// by 5, 1 and 0 gives 5, 1 and 1. a_total is LEAST_SHARE for each
+		// weight at least.
+		[[nodiscard]] std::vector<std::uint64_t> ShareOutToAll(std::uint64_t a_total, std::span<const std::uint64_t> a_weights)
 		{
-			Landing out;
-			out.before = a_spare.unmended;
-			out.landing = a_spare.landing;
-			out.mended = a_spare.mended;
-			out.steps = a_spare.gain;
+			std::vector<std::uint64_t> weights{ a_weights.begin(), a_weights.end() };
+			std::vector<bool>          least(weights.size(), false);
+			for (;;) {
+				const auto lifted = static_cast<std::uint64_t>(std::ranges::count(least, true));
+				// The mods left can all weigh 0. Then they share alike.
+				if (std::ranges::all_of(weights, [](std::uint64_t a_weight) { return a_weight == 0; })) {
+					for (std::size_t i = 0; i < weights.size(); i++) {
+						weights[i] = least[i] ? 0 : 1;
+					}
+				}
+				auto out = ShareOut(a_total - lifted * LEAST_SHARE, weights);
+				bool again = false;
+				for (std::size_t i = 0; i < out.size(); i++) {
+					if (!least[i] && out[i] == 0) {
+						least[i] = true;
+						weights[i] = 0;
+						again = true;
+					}
+				}
+				if (again) {
+					continue;
+				}
+				for (std::size_t i = 0; i < out.size(); i++) {
+					if (least[i]) {
+						out[i] = LEAST_SHARE;
+					}
+				}
+				return out;
+			}
+		}
+
+		// Where a list's USE UP THE REST lands, before a free mend: where the
+		// whole spare does by itself, but LEAST_SHARE for each of a_mods mods
+		// over a_keptAll at least, so each has its share to give. Never past
+		// full.
+		[[nodiscard]] std::uint32_t WholeEnd(std::uint32_t a_alone, std::uint32_t a_keptAll, std::size_t a_mods)
+		{
+			return std::min(std::max(a_alone, a_keptAll + static_cast<std::uint32_t>(a_mods) * LEAST_SHARE), FULL_TENTHS);
+		}
+
+		// The form IDs of every mod of a_spare that comes off, the plan that
+		// keeps them all.
+		[[nodiscard]] std::vector<std::uint32_t> EveryMod(const Spare& a_spare)
+		{
+			std::vector<std::uint32_t> out;
+			for (const auto& mod : a_spare.mods) {
+				out.push_back(mod.FormID());
+			}
 			return out;
 		}
 	}
@@ -66,10 +119,7 @@ namespace Workbench
 
 	std::optional<Shares> SharesOf(const Selection& a_item, const Priced& a_priced, const Spare& a_whole)
 	{
-		std::vector<std::uint32_t> every;
-		for (const auto& mod : a_whole.mods) {
-			every.push_back(mod.FormID());
-		}
+		auto       every = EveryMod(a_whole);
 		const auto keptAll = SpareOn(a_item, a_priced, a_whole.extra, every);
 		if (!keptAll) {
 			return std::nullopt;
@@ -77,19 +127,25 @@ namespace Workbench
 
 		Shares out;
 		out.from = std::min(a_item.tenths, FULL_TENTHS);
-		out.keptAll = EndOf(*keptAll);
-		out.whole = EndOf(a_whole);
+		out.keptAll = keptAll->unmended;
+		out.whole = WholeEnd(a_whole.unmended, keptAll->unmended, every.size());
+		std::tie(out.fewest, out.most) = std::minmax(keptAll->gain, a_whole.gain);
 		out.mods = std::move(every);
 
-		// What the mods add together. When the whole spare pays for more than
-		// the item misses, the part of the mods' worth the item needs fills it.
-		const auto added = std::uint64_t{ std::max(out.whole.before, out.keptAll.before) - out.keptAll.before };
-		auto       total = added;
-		const auto full = PriceOfSteps(a_priced, out.from, Repair::PercentFrom(FULL_TENTHS - out.from));
-		if (added > 0 && a_whole.worth > keptAll->worth && a_whole.worth > full) {
-			const auto need = std::max(full - keptAll->worth, 1.0);
-			const auto more = std::ceil(static_cast<double>(added * (a_whole.worth - keptAll->worth)) / need);
-			total = std::max(added, static_cast<std::uint64_t>(more));
+		// What the mods add together, 0 only when the kept-all spare fills the
+		// item. When the whole spare pays for more than the item misses, the
+		// part of the mods' worth the item needs fills it. Where the room to
+		// full is under LEAST_SHARE for each mod, that much is handed out
+		// still, and the first mods picked fill the item.
+		const std::uint64_t added = out.whole - out.keptAll;
+		auto                total = added;
+		if (added > 0) {
+			const auto full = PriceOfSteps(a_priced, out.from, Repair::PercentFrom(FULL_TENTHS - out.from));
+			if (a_whole.worth > keptAll->worth && a_whole.worth > full) {
+				const auto need = std::max(full - keptAll->worth, 1.0);
+				total = std::max(added, static_cast<std::uint64_t>(std::ceil(static_cast<double>(added * (a_whole.worth - keptAll->worth)) / need)));
+			}
+			total = std::max(total, std::uint64_t{ out.mods.size() } * LEAST_SHARE);
 		}
 
 		auto weights = Materials::Weights(a_whole.mods);
@@ -101,8 +157,9 @@ namespace Workbench
 			only = a_whole.scrap.front().component;
 			weights = Materials::Weights(a_whole.mods, only);
 		}
-		for (const auto share : ShareOut(total, weights)) {
-			out.shares.push_back(static_cast<std::uint32_t>(share));
+		out.shares.assign(weights.size(), 0);
+		if (total > 0) {
+			std::ranges::transform(ShareOutToAll(total, weights), out.shares.begin(), [](std::uint64_t a_share) { return static_cast<std::uint32_t>(a_share); });
 		}
 
 		if (Trace::IsOpen()) {
@@ -112,7 +169,7 @@ namespace Workbench
 			}
 			Trace::Line("menu", "Workbench shares {:.1f}% among {:d} mods of {:s}, handing out {:.1f}%, from {:.1f}% to {:.1f}%{:s}{:s}",
 				AsPercent(added), a_whole.mods.size(), a_whole.name, AsPercent(total),
-				AsPercent(out.keptAll.before), AsPercent(out.whole.before), listed,
+				AsPercent(out.keptAll), AsPercent(out.whole), listed,
 				only ? std::format(", by their count of {:s}", RE::TESFullName::GetFullName(*only)) : std::string{});
 		}
 		return out;
@@ -133,28 +190,21 @@ namespace Workbench
 				}
 			}
 		}
-		const auto usedUp = static_cast<std::size_t>(std::ranges::count(kept, false));
-		if (usedUp == 0) {
-			return a_shares.keptAll;
-		}
-		if (usedUp == kept.size()) {
-			return a_shares.whole;
-		}
-		std::uint32_t shared = 0;
+		// With none kept the shares add up to the whole end or more, which
+		// the cap brings back to it.
+		auto reached = a_shares.keptAll;
 		for (std::size_t i = 0; i < kept.size(); i++) {
-			shared += kept[i] ? 0 : a_shares.shares[i];
+			reached += kept[i] ? 0 : a_shares.shares[i];
 		}
+		reached = std::min(reached, a_shares.whole);
 
 		Landing out;
-		out.before = std::min(a_shares.keptAll.before + shared, std::max(a_shares.whole.before, a_shares.keptAll.before));
 		// A plan that fills the item pays the steps to full, rounded up as
 		// GainOf counts them, 5 from 95.5%.
-		const auto steps = out.before >= FULL_TENTHS ? Repair::PercentFrom(FULL_TENTHS - a_shares.from) :
-		                                               (out.before - std::min(out.before, a_shares.from)) / TENTHS_PER_PERCENT;
-		const auto [least, most] = std::minmax(a_shares.keptAll.steps, a_shares.whole.steps);
-		out.steps = std::clamp(steps, least, most);
-		out.mended = Mends(out.before);
-		out.landing = out.mended ? FULL_TENTHS : out.before;
+		const auto steps = reached >= FULL_TENTHS ? Repair::PercentFrom(FULL_TENTHS - a_shares.from) : (reached - a_shares.from) / TENTHS_PER_PERCENT;
+		out.steps = std::clamp(steps, a_shares.fewest, a_shares.most);
+		out.mended = Mends(reached);
+		out.landing = out.mended ? FULL_TENTHS : reached;
 		return out;
 	}
 
@@ -170,5 +220,26 @@ namespace Workbench
 		plan->landing = landing.landing;
 		plan->mended = landing.mended;
 		return plan;
+	}
+
+	void CountRestored(Spare& a_spare, const Selection& a_item, const Priced& a_priced)
+	{
+		const auto mods = Settings::KeepSpareModsAsks(std::to_underlying(KeepModsNow())) ? EveryMod(a_spare) : std::vector<std::uint32_t>{};
+		const auto restored = [&](const Priced& a_at, bool a_scrapper) {
+			auto reached = Unmended(a_item, a_at, ScrapWorth(a_item, a_spare, a_scrapper, {}));
+			if (!mods.empty()) {
+				reached = WholeEnd(reached, Unmended(a_item, a_at, ScrapWorth(a_item, a_spare, a_scrapper, mods)), mods.size());
+			}
+			return (Mends(reached) ? FULL_TENTHS : reached) - std::min(a_item.tenths, FULL_TENTHS);
+		};
+		a_spare.restores = restored(a_priced, true);
+		a_spare.unranked = CraftingPerks::Scrapper().rank > 0 ? restored(a_priced, false) : a_spare.restores;
+		a_spare.unpriced = a_spare.restores;
+		if (a_priced.standing.rank > 0) {
+			auto unskilled = a_priced;
+			unskilled.standing.rank = 0;
+			unskilled.multiple = MultipleOf(unskilled.standing);
+			a_spare.unpriced = restored(unskilled, true);
+		}
 	}
 }

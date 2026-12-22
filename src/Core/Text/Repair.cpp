@@ -126,11 +126,6 @@ namespace Text
 		return Say(SPARE_MOD_QUESTION, a_name, a_from);
 	}
 
-	std::string SpareModFull(std::string_view a_name)
-	{
-		return Say(SPARE_MOD_FULL, a_name);
-	}
-
 	std::string SpareModKeepQuestion(std::string_view a_name, std::string_view a_to)
 	{
 		return Say(SPARE_MOD_KEEP_QUESTION, a_name, a_to);
@@ -150,6 +145,22 @@ namespace Text
 	{
 		const auto caps = RepairCaps(a_caps);
 		return Say(SPARE_MOD_VALUE, caps);
+	}
+
+	std::string SpareModDone(std::string_view a_name)
+	{
+		return Say(SPARE_MOD_DONE, a_name);
+	}
+
+	std::string SpareModBack(std::string_view a_mod, std::uint32_t a_caps)
+	{
+		const auto value = SpareModValue(a_caps);
+		return Say(SPARE_MOD_BACK, a_mod, value);
+	}
+
+	std::string SpareModBackMore(std::size_t a_more)
+	{
+		return Say(SPARE_MOD_BACK_MORE, a_more);
 	}
 
 	std::string SpareModGain(std::string_view a_number)

@@ -47,7 +47,7 @@ namespace PaperDoll
 	// it always is while bNecOn is off.
 	[[nodiscard]] std::int32_t LowestPercent(std::size_t a_region);
 
-	// The same in tenths, as the piece's card writes it, see
-	// Condition::CardTenths, or NONE whenever LowestPercent is.
+	// The same in tenths, see Condition::CardTenths, or NONE whenever
+	// LowestPercent is.
 	[[nodiscard]] std::int32_t LowestTenths(std::size_t a_region);
 }

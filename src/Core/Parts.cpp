@@ -186,6 +186,7 @@ namespace
 		{ &Settings::fBenchCostMult, nullptr, BENCH, {}, BENCH_EXCEPTIONS },
 		{ &Settings::iPerkComponentDiscount, &Settings::fBenchCostMult, BENCH, PERK_PAGES },
 		{ &Settings::fSpareWorthMult, &Settings::fBenchCostMult, BENCH },
+		{ &Settings::fSpareMinimum, &Settings::fBenchCostMult, BENCH },
 		{ &Settings::fFreeMendFrom, &Settings::fBenchCostMult, BENCH },
 		{ &Settings::iRepairSupplies, &Settings::fBenchCostMult, BENCH },
 		{ &Settings::bSuppliesCountAsComponents, &Settings::fBenchCostMult, BENCH },

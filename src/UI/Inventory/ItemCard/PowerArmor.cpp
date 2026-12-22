@@ -32,7 +32,7 @@ namespace ItemCard
 		// The number
 		// -------------------------------------------------------------------
 
-		// The number the row shows for a_stack of a_item, in tenths, see
+		// The condition the row stands for, in tenths, see
 		// Condition::CardTenths. Nothing while the switch is off, at Item
 		// card CND Off or for anything but a power armor piece, which keeps
 		// the card exactly as the game builds it. The game wears and repairs

@@ -110,7 +110,7 @@ namespace Mcm
 		{ "bWorkbenchRepair:Levels"sv, [] { return Settings::bWorkbenchRepair.GetValue() || Settings::iPipboyRepair.GetValue() == 2; },
 			hxef::Mcm::HideRows<&Settings::iRepairBoxRow> },
 		{ "bWorkbenchRepair:Repairs"sv, BenchWayRepairs,
-			hxef::Mcm::HideRows<&Settings::fBenchCostMult, &Settings::bSpareRepair, &Settings::fSpareWorthMult, &Settings::iUnscrappableSpares, &Settings::iKeepSpareMods, &Settings::iSpareModRows> },
+			hxef::Mcm::HideRows<&Settings::fBenchCostMult, &Settings::bSpareRepair, &Settings::fSpareWorthMult, &Settings::fSpareMinimum, &Settings::iUnscrappableSpares, &Settings::iKeepSpareMods, &Settings::iSpareModRows> },
 		{ "iKeepSpareMods:Choose"sv, [] { return Settings::KeepSpareModsAsks(Settings::iKeepSpareMods.GetValue()); },
 			hxef::Mcm::HideRows<&Settings::iSpareModRows> },
 		{ "fBenchCostMult:Paid"sv, [] { return Settings::fBenchCostMult.Held() > 0.0F && BenchWayRepairs(); },

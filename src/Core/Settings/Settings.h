@@ -135,10 +135,10 @@ namespace Settings
 	using hxef::Settings::sPreset;
 
 	// The 7 switches and 2 CND steppers a row of Features.cpp turns on with,
-	// and every switch and number in NEC.ini's order, the 37 switches and the
-	// 74 numbers, the 6 CND steppers among them. Hxef Core's hooks of the same
-	// names answer with these lists, see Hooks.cpp, and its Numbers and
-	// EverySwitch are their numbers and switches, in that order.
+	// and every switch and number in NEC.ini's order, the 6 CND steppers among
+	// them. Hxef Core's hooks of the same names answer with these lists, see
+	// Hooks.cpp, and its Numbers and EverySwitch are their numbers and
+	// switches, in that order.
 	[[nodiscard]] std::span<const Gate>                    Gates();
 	[[nodiscard]] std::span<const hxef::Settings::Setting> EverySetting();
 }

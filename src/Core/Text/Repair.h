@@ -80,11 +80,8 @@ namespace Text
 	[[nodiscard]] std::string SpareKept(std::span<const std::string> a_mods, std::size_t a_more);
 
 	// "Use up a mod to repair Combat Rifle from 60.5% condition:", the
-	// question of the box that picks a spare's mods, a_from "60.5". Once the
-	// mods picked fill the item: "Use up a mod or keep the rest, repairing
-	// Combat Rifle to 100% condition:"
+	// question of the box that picks a spare's mods, a_from "60.5".
 	[[nodiscard]] std::string SpareModQuestion(std::string_view a_name, std::string_view a_from);
-	[[nodiscard]] std::string SpareModFull(std::string_view a_name);
 
 	// "Keep a mod, or use up the rest to repair Combat Rifle to 100%
 	// condition:", the question of the box that picks the mods to keep,
@@ -98,6 +95,13 @@ namespace Text
 
 	// "(30 caps)", a mod's value as a loose mod, in the words of RepairCaps.
 	[[nodiscard]] std::string SpareModValue(std::uint32_t a_caps);
+
+	// "Combat Rifle is repaired to 100% condition. You get back:", the closing
+	// box in that box's place, "Suppressor (33 caps)", its line for a mod that
+	// comes back, and "and 2 more", its last line with a_more not named.
+	[[nodiscard]] std::string SpareModDone(std::string_view a_name);
+	[[nodiscard]] std::string SpareModBack(std::string_view a_mod, std::uint32_t a_caps);
+	[[nodiscard]] std::string SpareModBackMore(std::size_t a_more);
 
 	// "+3.7%", "-4.2%", "0.0%" or "64.2%", the number a row of that box ends
 	// with, a_number "+3.7", "-4.2", "0.0" and "64.2".

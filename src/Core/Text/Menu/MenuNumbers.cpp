@@ -27,6 +27,7 @@ namespace Text
 			{ &Settings::fBenchCostMult, BENCH_COST_NAME, BENCH_COST_HELP },
 			{ &Settings::iPerkComponentDiscount, PERK_COMPONENT_DISCOUNT_NAME, PERK_COMPONENT_DISCOUNT_HELP },
 			{ &Settings::fSpareWorthMult, SPARE_WORTH_NAME, SPARE_WORTH_HELP },
+			{ &Settings::fSpareMinimum, SPARE_MINIMUM_NAME, SPARE_MINIMUM_HELP },
 			{ &Settings::fFreeMendFrom, FREE_MEND_NAME, FREE_MEND_HELP },
 			{ &Settings::iRepairSupplies, REPAIR_SUPPLIES_NAME, REPAIR_SUPPLIES_HELP },
 			{ &Settings::bSuppliesCountAsComponents, SUPPLIES_COUNT_NAME, SUPPLIES_COUNT_HELP },

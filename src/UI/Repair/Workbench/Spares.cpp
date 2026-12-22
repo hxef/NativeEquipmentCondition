@@ -1,7 +1,6 @@
 #include "UI/Repair/Workbench/Spares.h"
 
 #include "Condition/Condition.h"
-#include "Condition/CraftingPerks/CraftingPerks.h"
 #include "Condition/Materials/Yield.h"
 #include "Condition/Repair.h"
 #include "Core/Settings/Settings.h"
@@ -9,6 +8,7 @@
 #include "Core/TraceLog/TraceLog.h"
 #include "UI/Repair/Workbench/Lock.h"
 #include "UI/Repair/Workbench/SpareMods.h"
+#include "UI/Repair/Workbench/SpareShares.h"
 
 #include "hxef/Forms.h"
 #include "hxef/Items.h"
@@ -138,12 +138,6 @@ namespace Workbench
 			return worth;
 		}
 
-		// Covered, but LEAST_GAIN at least and never past full.
-		[[nodiscard]] std::uint32_t GainOf(const Priced& a_priced, std::uint32_t a_from, std::uint32_t a_worth)
-		{
-			return std::min(std::max(Covered(a_priced, a_from, a_worth), LEAST_GAIN), Repair::PercentFrom(FULL_TENTHS - std::min(a_from, FULL_TENTHS)));
-		}
-
 		// a_copy as a spare for a_item, or nothing for a stack that never is
 		// one, with the mods the plan a_kept keeps left whole.
 		[[nodiscard]] std::optional<Spare> Worked(const Copy& a_copy, const Selection& a_item, const Priced& a_priced,
@@ -170,20 +164,6 @@ namespace Workbench
 			spare.worth = WorthOf(spare.scrap);
 			spare.gain = GainOf(a_priced, a_item.tenths, spare.worth);
 			Land(spare, a_item, a_priced);
-			const auto restores = [&a_item](const Priced& a_at, std::uint32_t a_worth) {
-				return RestoredTenths(a_item, a_at, a_worth, GainOf(a_at, a_item.tenths, a_worth));
-			};
-			spare.restores = restores(a_priced, spare.worth);
-			const auto ranked = CraftingPerks::Scrapper().rank > 0;
-			spare.unranked = ranked ? restores(a_priced, WorthOf(Materials::Yield(*a_item.object, extra, a_copy.percent, tenths, false, kept))) :
-			                          spare.restores;
-			spare.unpriced = spare.restores;
-			if (a_priced.standing.rank > 0) {
-				auto unskilled = a_priced;
-				unskilled.standing.rank = 0;
-				unskilled.multiple = MultipleOf(unskilled.standing);
-				spare.unpriced = restores(unskilled, spare.worth);
-			}
 			return spare;
 		}
 
@@ -193,6 +173,11 @@ namespace Workbench
 		{
 			return a_copy.withItem ? a_copy.count - std::min(a_copy.count, 1U) : a_copy.count;
 		}
+	}
+
+	std::uint32_t LeastTenths()
+	{
+		return static_cast<std::uint32_t>(std::lround(Settings::fSpareMinimum.Held() * 10.0));
 	}
 
 	double BillWorth(const Priced& a_priced)
@@ -218,6 +203,17 @@ namespace Workbench
 			covered++;
 		}
 		return covered;
+	}
+
+	std::uint32_t GainOf(const Priced& a_priced, std::uint32_t a_from, std::uint32_t a_worth)
+	{
+		const auto least = std::max(LeastTenths() / TENTHS_PER_PERCENT, 1U);
+		return std::min(std::max(Covered(a_priced, a_from, a_worth), least), Repair::PercentFrom(FULL_TENTHS - std::min(a_from, FULL_TENTHS)));
+	}
+
+	std::uint32_t ScrapWorth(const Selection& a_item, const Spare& a_spare, bool a_scrapper, std::span<const std::uint32_t> a_kept)
+	{
+		return WorthOf(Materials::Yield(*a_item.object, a_spare.extra, a_spare.percent, WorthTenths(), a_scrapper, a_kept));
 	}
 
 	std::optional<Selection> Held(const RE::TESBoundObject& a_object, const RE::ExtraDataList* a_extra)
@@ -285,10 +281,11 @@ namespace Workbench
 
 		for (const auto& copy : Copies(a_item)) {
 			const auto copies = SparesIn(copy);
-			const auto spare = copies > 0 ? Worked(copy, a_item, a_priced, {}) : std::nullopt;
+			auto       spare = copies > 0 ? Worked(copy, a_item, a_priced, {}) : std::nullopt;
 			if (!spare) {
 				continue;
 			}
+			CountRestored(*spare, a_item, a_priced);
 			Trace::Line("menu", "Workbench lists {:d} of {:s} at {:s}% as {:s} for {:s} at {:s}%: it scraps into {:s}, worth {:d}, for +{:s}%",
 				copies, spare->name, Condition::CardText(spare->tenths), copies == 1 ? "a spare" : "spares", a_item.Name(), Condition::CardText(a_item.tenths),
 				Spell(spare->scrap), spare->worth, Condition::BoxText(spare->restores));
@@ -339,8 +336,12 @@ namespace Workbench
 		if (Settings::bLockSpares.GetValue() && HeldBack(*item, priced)) {
 			return std::nullopt;
 		}
-		const auto spare = priced.units > 0 ? SpareOn(*item, priced, a_spare) : std::nullopt;
-		return spare ? std::optional{ spare->restores / TENTHS_PER_PERCENT } : std::nullopt;
+		auto spare = priced.units > 0 ? SpareOn(*item, priced, a_spare) : std::nullopt;
+		if (!spare) {
+			return std::nullopt;
+		}
+		CountRestored(*spare, *item, priced);
+		return spare->restores / TENTHS_PER_PERCENT;
 	}
 
 	Payment Pay(const Spare& a_spare, const Selection& a_item, const Priced& a_priced)

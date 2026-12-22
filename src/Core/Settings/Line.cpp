@@ -85,6 +85,7 @@ namespace Settings
 			&fBenchCostMult,
 			&iPerkComponentDiscount,
 			&fSpareWorthMult,
+			&fSpareMinimum,
 			&fFreeMendFrom,
 			&iRepairSupplies,
 			&bSuppliesCountAsComponents,

@@ -79,6 +79,13 @@ namespace Settings
 	// sell for more than a new one and a broken one for minus 2 billion caps.
 	inline Live<float> fValueExponent{ "Balance", "fValueExponent", 1.5F, { .low = 0.0F, .nan = 0.0F } };
 
+	// Whether a fusion core's price follows its charge, and a power armor
+	// piece's its condition, by fValueExponent's curve. When off, that kind
+	// keeps the full price, see ItemValue.cpp. No preset holds them, see
+	// NOT_HELD in main.cpp.
+	inline Live<bool> bFusionCorePricesFollowCharge{ "Balance", "bFusionCorePricesFollowCharge", true };
+	inline Live<bool> bPowerArmorPricesFollowCondition{ "Balance", "bPowerArmorPricesFollowCondition", true };
+
 	// How fast an automatic weapon at nothing fires, as a share of its own
 	// rate, see FireRate.cpp. Counts as 0.1 to 1, NaN as 0.1.
 	inline Live<float> fFireRateFloor{ "Balance", "fFireRateFloor", 0.75F, { .low = 0.1F, .high = 1.0F, .nan = 0.1F } };

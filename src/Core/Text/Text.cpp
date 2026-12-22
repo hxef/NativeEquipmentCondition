@@ -35,6 +35,8 @@ namespace Text
 			{ "Wear", WEAR_TITLE },
 			{ "Penalties", PENALTIES_TITLE },
 			{ "Jams", JAMS_TITLE },
+			// The Loot page's price block takes its part's name as its title.
+			{ "Prices", PART_PRICES },
 			{ "BenchRepairs", BENCH_REPAIRS_TITLE },
 			{ "Maintenance", MAINTENANCE_TITLE },
 			{ "SpareRepairs", SPARE_REPAIRS_TITLE },

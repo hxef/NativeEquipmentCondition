@@ -76,6 +76,8 @@ namespace Settings
 			&fArmorFloor,
 			&fArmorPenaltyStart,
 			&fValueExponent,
+			&bFusionCorePricesFollowCharge,
+			&bPowerArmorPricesFollowCondition,
 			&fFireRateFloor,
 			&fCritMeterFloor,
 			&fAccuracyFloor,

@@ -177,6 +177,10 @@ namespace
 		{ &Settings::iLootSurpriseOdds, &Settings::bSpawnCondition, WORN_LOOT },
 		{ &Settings::fLootAreaEffect, &Settings::bSpawnCondition, LOOT_BY_AREA },
 		{ &Settings::fValueExponent, nullptr, PRICES },
+		// The 2 price switches only keep a kind at its full price inside the
+		// slider's hooks, so they sit in its block.
+		{ &Settings::bFusionCorePricesFollowCharge, &Settings::fValueExponent, PRICES },
+		{ &Settings::bPowerArmorPricesFollowCondition, &Settings::fValueExponent, PRICES },
 		{ &Settings::fFireRateFloor, nullptr, FIRE_RATE, FIRE_RATE_SIDE },
 		{ &Settings::fCritMeterFloor, nullptr, CRIT_METER },
 		{ &Settings::fAccuracyFloor, nullptr, ACCURACY, ACCURACY_SIDE },

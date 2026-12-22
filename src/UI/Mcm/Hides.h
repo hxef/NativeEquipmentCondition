@@ -57,10 +57,12 @@ namespace Mcm
 		});
 	}
 
-	// Jams start at shows while the jam chance is above 0, Perk lock and Lock
-	// spares too while Lock repairs is not Off, and Supplies only from and
-	// Supplies count as components while Servicing supplies is above 0. An
-	// iRepairLock of 3 or -1 locks as By its mods does, so only 0 hides them.
+	// Jams start at shows while the jam chance is above 0, the 2 price
+	// switches while Price drop when worn is above 0, since at 0 every item
+	// keeps its full price, Perk lock and Lock spares too while Lock repairs
+	// is not Off, and Supplies only from and Supplies count as components
+	// while Servicing supplies is above 0. An iRepairLock of 3 or -1 locks
+	// as By its mods does, so only 0 hides them.
 	// The 9 rows that tune paid repairs show while Workbench repair cost is
 	// above 0, since at 0 every repair is a free MEND and no repair box
 	// opens, see FreeRepairs in
@@ -105,6 +107,8 @@ namespace Mcm
 	// a line or left one out.
 	inline constexpr hxef::Mcm::Hide HIDES[]{
 		{ "fJamChance:Jams"sv, [] { return Settings::fJamChance.GetValue() > 0.0F; }, hxef::Mcm::HideRows<&Settings::fJamStart> },
+		{ "fValueExponent:Prices"sv, [] { return Settings::fValueExponent.Held() > 0.0F; },
+			hxef::Mcm::HideRows<&Settings::bFusionCorePricesFollowCharge, &Settings::bPowerArmorPricesFollowCondition> },
 		{ "iRepairLock:Lock"sv, [] { return Settings::iRepairLock.GetValue() != 0; }, hxef::Mcm::HideRows<&Settings::iPerkLock, &Settings::bLockSpares> },
 		{ "iRepairSupplies:Supplies"sv, [] { return Settings::iRepairSupplies.GetValue() > 0; }, hxef::Mcm::HideRows<&Settings::fSuppliesOnlyFrom, &Settings::bSuppliesCountAsComponents> },
 		{ "bWorkbenchRepair:Levels"sv, [] { return Settings::bWorkbenchRepair.GetValue() || Settings::iPipboyRepair.GetValue() == 2; },

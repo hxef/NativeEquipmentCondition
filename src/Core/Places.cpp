@@ -86,9 +86,10 @@ namespace
 		// ItemValue
 		{ "value health", { kPrices } },
 		{ "value", { kPrices } },
-		// Only items on a list in NEC/Exclude read this place. Losing it sends
-		// them back to selling by a health they carry, and every other price
-		// works.
+		// Only items on a list in NEC/Exclude, and a fusion core or a power
+		// armor piece while its price switch is off, read this place. Losing
+		// it sends them back to selling by a health they carry, and every
+		// other price works.
 		{ "value form", {} },
 		// Scrapping
 		{ "bench scrap list", { kScrapBench } },

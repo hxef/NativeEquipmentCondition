@@ -1,5 +1,6 @@
 #include "Gameplay/ItemValue.h"
 
+#include "Condition/ArmorWear/ArmorWear.h"
 #include "Condition/Condition.h"
 #include "Condition/Excluded.h"
 #include "Core/Settings/Settings.h"
@@ -119,13 +120,43 @@ namespace ItemValue
 			return health;
 		}
 
+		// The price switch that is off for a_form's kind, or nothing. A fusion
+		// core is any ammo with a charge of its own, the only ammo the engine
+		// writes a charge on, so a mod's core counts. A power armor piece
+		// carries the keyword the engine finds power armor by.
+		const hxef::Settings::Named* OffSwitchFor(const RE::TESForm& a_form)
+		{
+			if (!Settings::bFusionCorePricesFollowCharge.GetValue()) {
+				if (const auto* ammo = a_form.As<RE::TESAmmo>(); ammo && ammo->data.health > 0) {
+					return &Settings::bFusionCorePricesFollowCharge;
+				}
+			}
+			if (!Settings::bPowerArmorPricesFollowCondition.GetValue()) {
+				if (const auto* armor = a_form.As<RE::TESObjectARMO>(); armor && ArmorWear::IsPowerArmor(*armor)) {
+					return &Settings::bPowerArmorPricesFollowCondition;
+				}
+			}
+			return nullptr;
+		}
+
 		// Forgets the health ValueHealthHk recorded for an item on a list in
-		// NEC/Exclude, so it sells at the vanilla price whatever health it
-		// carries.
+		// NEC/Exclude, and for a fusion core or a power armor piece while its
+		// price switch is off, so it sells at the vanilla price whatever
+		// health it carries. The kind is only asked for a switch that is off
+		// and an item with a health below full, so with both switches on this
+		// costs nothing.
 		std::uint32_t ValueFormHk(const RE::TESForm* a_form, const RE::TBO_InstanceData* a_data)
 		{
-			if (a_form && g_valueFormLink.Live() && Excluded::Has(*a_form)) {
-				t_valueHealth = Condition::INVALID_HEALTH;
+			if (a_form && g_valueFormLink.Live()) {
+				if (Excluded::Has(*a_form)) {
+					t_valueHealth = Condition::INVALID_HEALTH;
+				} else if (t_valueHealth >= 0.0F && t_valueHealth < Condition::MAX_HEALTH) {
+					if (const auto* off = OffSwitchFor(*a_form)) {
+						Trace::Line("price", "{:08X} at health {:.6f} keeps its full price, since {} is false",
+							a_form->GetFormID(), t_valueHealth, off->key);
+						t_valueHealth = Condition::INVALID_HEALTH;
+					}
+				}
 			}
 			return g_valueFormLink(a_form, a_data);
 		}
@@ -173,8 +204,9 @@ namespace ItemValue
 		if (!g_held) {
 			REX::WARN("A worn item will keep selling for the price of a new one.");
 		} else {
-			// Without it a listed item sells by a health it carries, and every
-			// other price works.
+			// Without it a listed item, and a fusion core or a power armor
+			// piece whose price switch is off, sells by a health it carries,
+			// and every other price works.
 			hxef::Patch::PatchCall(VALUE_FORM_SITE, RE::ID::TESValueForm::GetFormValue, reinterpret_cast<std::uintptr_t>(&ValueFormHk), g_valueFormLink);
 			REX::INFO("Item value falls with condition, everywhere the game prints a price.");
 			const auto exponent = Exponent();

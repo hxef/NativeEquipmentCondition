@@ -45,8 +45,10 @@ namespace
 	// What a preset does not hold: a setting that only changes what a menu or
 	// the HUD shows, so it stays the player's own whatever is picked. Every
 	// gameplay rule is held, so a setting added later is held unless it is
-	// named here. Each bar's flip is in [HUD]. The list points at the
-	// settings, so renaming one fails to build instead of making it held.
+	// named here. Each bar's flip is in [HUD]. The 2 price switches are rules
+	// kept out on purpose, so a pick never turns one back on. The list points
+	// at the settings, so renaming one fails to build instead of making it
+	// held.
 	constexpr std::string_view NOT_HELD_SECTIONS[]{ "HUD" };
 	constexpr const hxef::Settings::Named* NOT_HELD[]{
 		&Settings::iWeaponCnd,
@@ -66,6 +68,8 @@ namespace
 		&Settings::bLoadingTips,
 		&Settings::bConfirmScroll,
 		&Settings::bInspectPrice,
+		&Settings::bFusionCorePricesFollowCharge,
+		&Settings::bPowerArmorPricesFollowCondition,
 	};
 
 	constexpr hxef::Options OPTIONS{

@@ -3,8 +3,9 @@
 #include "Core/Settings/Settings.h"
 
 // The names and help lines of the numbers on the MCM page other than the
-// wear speeds, which are in MenuWear.cpp, and of the 1 switch under
-// [Balance], Supplies count as components, see MenuLine in Text.h.
+// wear speeds, which are in MenuWear.cpp, and of the 3 switches under
+// [Balance], the 2 price switches and Supplies count as components, see
+// MenuLine in Text.h.
 namespace Text
 {
 	namespace
@@ -18,6 +19,8 @@ namespace Text
 			{ &Settings::iLootSurpriseOdds, LOOT_SURPRISE_NAME, LOOT_SURPRISE_HELP },
 			{ &Settings::fLootAreaEffect, LOOT_AREA_NAME, LOOT_AREA_HELP },
 			{ &Settings::fValueExponent, VALUE_EXPONENT_NAME, VALUE_EXPONENT_HELP },
+			{ &Settings::bFusionCorePricesFollowCharge, CORE_PRICE_NAME, CORE_PRICE_HELP },
+			{ &Settings::bPowerArmorPricesFollowCondition, POWER_ARMOR_PRICE_NAME, POWER_ARMOR_PRICE_HELP },
 			{ &Settings::fFireRateFloor, FIRE_RATE_FLOOR_NAME, FIRE_RATE_FLOOR_HELP },
 			{ &Settings::fCritMeterFloor, CRIT_METER_FLOOR_NAME, CRIT_METER_FLOOR_HELP },
 			{ &Settings::fAccuracyFloor, ACCURACY_FLOOR_NAME, ACCURACY_FLOOR_HELP },

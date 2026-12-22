@@ -34,8 +34,10 @@ namespace Mcm
 		};
 
 		constexpr Owes OWES[]{
-			// bNecOn changes every card, resistance and perk line NEC adds.
+			// bNecOn changes every card, resistance and perk line NEC adds,
+			// and a fusion core's price.
 			{ &Settings::bNecOn, FollowUp::kCards },
+			{ &Settings::bNecOn, FollowUp::kAmmoCards },
 			{ &Settings::bNecOn, FollowUp::kResistances },
 			{ &Settings::bNecOn, FollowUp::kPerks },
 			{ &Settings::bNecOn, FollowUp::kFoodCards },
@@ -47,6 +49,11 @@ namespace Mcm
 			{ &Settings::fArmorPenaltyStart, FollowUp::kCards },
 			{ &Settings::fArmorPenaltyStart, FollowUp::kResistances },
 			{ &Settings::fValueExponent, FollowUp::kCards },
+			{ &Settings::fValueExponent, FollowUp::kAmmoCards },
+			// A fusion core's card is an Ammo card, a power armor piece's an
+			// Apparel card.
+			{ &Settings::bFusionCorePricesFollowCharge, FollowUp::kAmmoCards },
+			{ &Settings::bPowerArmorPricesFollowCondition, FollowUp::kCards },
 			{ &Settings::fFireRateFloor, FollowUp::kCards },
 			{ &Settings::fAccuracyFloor, FollowUp::kCards },
 			{ &Settings::fRangeFloor, FollowUp::kCards },
@@ -104,6 +111,9 @@ namespace Mcm
 			}
 			if (Take(FollowUp::kFoodCards)) {
 				ItemCards::Refresh(RE::ENUM_FORM_ID::kALCH);
+			}
+			if (Take(FollowUp::kAmmoCards)) {
+				ItemCards::Refresh(RE::ENUM_FORM_ID::kAMMO);
 			}
 			if (Take(FollowUp::kResistances)) {
 				if (auto* player = RE::PlayerCharacter::GetSingleton()) {

@@ -147,7 +147,7 @@ namespace Workbench
 		                      std::string{};
 		if (standing.perk && off > 0 && onlySupplies) {
 			Trace::Line("menu", "Workbench left the perk line off for {:s}, at {:s}% its repair takes only supplies",
-				a_selection.Name(), Condition::CardText(a_selection.tenths));
+				a_selection.Name(), Condition::TenthText(a_selection.tenths));
 		}
 
 		// Each level's row ends with what the item's card gains there.
@@ -167,7 +167,7 @@ namespace Workbench
 		                        std::string{ "nobody" };
 		Trace::Line("menu",
 			"Workbench asks how far to repair {:s} at {:s}%, offering {:s}{:s}, crediting {:s}",
-			a_selection.Name(), Condition::CardText(a_selection.tenths), spelled, a_spare ? " under USE A SPARE" : "", credit);
+			a_selection.Name(), Condition::TenthText(a_selection.tenths), spelled, a_spare ? " under USE A SPARE" : "", credit);
 
 		// The item is found again by its stack's list, which keeps no
 		// number that moves.
@@ -230,7 +230,7 @@ namespace Workbench
 
 		if (Supplies::Count() > 0) {
 			Trace::Line("menu", "Workbench adds the supplies {:s} to the repair of {:s}, the supplies alone from {:s}% up, {:s}",
-				Spell(Supplies::Of(selection)), selection.Name(), Condition::PointText(Supplies::FromTenths()), Supplies::HowJoined());
+				Spell(Supplies::Of(selection)), selection.Name(), Condition::TenthText(Supplies::FromTenths()), Supplies::HowJoined());
 		}
 
 		auto& job = InHand();
@@ -243,7 +243,7 @@ namespace Workbench
 
 		Trace::Line("menu",
 			"Workbench priced {:s} from {:s}% to {:d}% at {:s}, {:.2f} of what it is built from",
-			selection.Name(), Condition::CardText(selection.tenths), a_level, Spell(bill),
+			selection.Name(), Condition::TenthText(selection.tenths), a_level, Spell(bill),
 			Repair::DebtTenths(selection.tenths, a_priced.multiple) - Debt(a_level, a_priced.multiple));
 
 		// A repair the bench cannot pay for shows what it lacks, see Missing.h.
@@ -306,7 +306,7 @@ namespace Workbench
 
 		Trace::Line("menu",
 			"Workbench repaired {:s} from {:s}% to {:d}%, one of a stack of {:d}, worth {:d} for {:g} experience before Intelligence and perks",
-			name, Condition::CardText(selection.tenths), level, selection.count, paid.worth, paid.experience);
+			name, Condition::TenthText(selection.tenths), level, selection.count, paid.worth, paid.experience);
 
 		Drop();
 		if (inspect) {
@@ -371,7 +371,7 @@ namespace Workbench
 		// row the list is left on holds one of the two.
 		if (Trace::IsOpen() && after.object) {
 			Trace::Line("menu", "Workbench now shows {:s} at {:s}%, a stack of {:d}",
-				after.Name(), Condition::CardText(after.tenths), after.count);
+				after.Name(), Condition::TenthText(after.tenths), after.count);
 		}
 
 		// The Pip-Boy lists the repaired item again by itself, see
@@ -393,7 +393,7 @@ namespace Workbench
 			Trace::Line("menu", "Workbench mended {:s} for nothing, fBenchCostMult is 0", Repairing(a_menu).Name());
 		} else {
 			Trace::Line("menu", "Workbench mended {:s} for nothing, from {:s}% up",
-				Repairing(a_menu).Name(), Condition::PointText(FreeFromTenths()));
+				Repairing(a_menu).Name(), Condition::TenthText(FreeFromTenths()));
 		}
 		Finish(a_menu);
 	}

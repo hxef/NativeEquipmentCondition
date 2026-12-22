@@ -173,7 +173,11 @@ namespace Condition
 	[[nodiscard]] std::string PointText(std::uint32_t a_tenths);
 
 	// a_tenths always with its tenth, "98.0", "97.5" and "100.0", in every
-	// setting.
+	// setting. The trace log writes a condition this way, so it shows the
+	// number a repair, lock or price counted from. It writes a whole percent
+	// only for what is whole in itself: a repair level, a bar's fill and
+	// penalty mark, and a scrapped item, whose yield counts from Percent.
+	// A line that quotes a card, a box or the HUD keeps the text as drawn.
 	[[nodiscard]] std::string TenthText(std::uint32_t a_tenths);
 
 	// The value a card is given for a_tenths. Vanilla and UI mods cut a

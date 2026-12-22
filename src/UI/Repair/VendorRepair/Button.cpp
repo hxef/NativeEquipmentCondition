@@ -126,23 +126,23 @@ namespace VendorRepair
 			switch (a_stand) {
 			case Stand::kOff:
 				Trace::First("menu", "{:s} repairs no {:s}, so REPAIR stays off {:s} at {:s}%",
-					trader, trade, name, Condition::CardText(a_selection.tenths));
+					trader, trade, name, Condition::TenthText(a_selection.tenths));
 				break;
 			case Stand::kPastCeiling:
 				Trace::First("menu", "{:s} greys REPAIR on {:s} at {:s}%, since they take {:s} no further than {:d}%",
-					trader, name, Condition::CardText(a_selection.tenths), trade, a_ceiling);
+					trader, name, Condition::TenthText(a_selection.tenths), trade, a_ceiling);
 				break;
 			case Stand::kTradePending:
 				Trace::First("menu", "{:s} greys REPAIR on {:s} at {:s}%, as {:s}, since a trade is pending",
-					trader, name, Condition::CardText(a_selection.tenths), trade);
+					trader, name, Condition::TenthText(a_selection.tenths), trade);
 				break;
 			case Stand::kUnaffordable:
 				Trace::First("menu", "{:s} greys REPAIR on {:s} at {:s}%, as {:s}, since the player cannot pay the smallest step",
-					trader, name, Condition::CardText(a_selection.tenths), trade);
+					trader, name, Condition::TenthText(a_selection.tenths), trade);
 				break;
 			case Stand::kLive:
 				Trace::First("menu", "{:s} shows REPAIR on {:s} at {:s}%, as {:s}, up to {:d}%",
-					trader, name, Condition::CardText(a_selection.tenths), trade, a_ceiling);
+					trader, name, Condition::TenthText(a_selection.tenths), trade, a_ceiling);
 				break;
 			}
 		}
@@ -297,7 +297,7 @@ namespace VendorRepair
 			const auto said = Text::RepairCeiling(ceiling, selection.trade);
 			Refuse(said);
 			Trace::Line("menu", "{:s} can take {:s} no further than {:d}%, and it is at {:s}%, saying \"{:s}\"",
-				Trader(menu), selection.Name(), ceiling, Condition::CardText(selection.tenths), said);
+				Trader(menu), selection.Name(), ceiling, Condition::TenthText(selection.tenths), said);
 			return true;
 		}
 
@@ -305,18 +305,18 @@ namespace VendorRepair
 			const auto said = Text::RepairTradePending();
 			Refuse(said);
 			Trace::Line("menu", "{:s} waits for the pending trade before repairing {:s} at {:s}%, saying \"{:s}\"",
-				Trader(menu), selection.Name(), Condition::CardText(selection.tenths), said);
+				Trader(menu), selection.Name(), Condition::TenthText(selection.tenths), said);
 			return true;
 		}
 
 		Trace::Line("menu", "{:s} was asked to repair {:s} at {:s}%, as {:s}, and will go to {:d}%",
-			Trader(menu), selection.Name(), Condition::CardText(selection.tenths), Named(selection.trade), ceiling);
+			Trader(menu), selection.Name(), Condition::TenthText(selection.tenths), Named(selection.trade), ceiling);
 
 		if (stand == Stand::kUnaffordable) {
 			const auto said = Text::RepairUnaffordable();
 			Refuse(said);
 			Trace::Line("menu", "{:s} asked for more than the player has for {:s} at {:s}%, saying \"{:s}\"",
-				Trader(menu), selection.Name(), Condition::CardText(selection.tenths), said);
+				Trader(menu), selection.Name(), Condition::TenthText(selection.tenths), said);
 			return true;
 		}
 
@@ -332,7 +332,7 @@ namespace VendorRepair
 		// said where the sign is switched off or has no room.
 		const auto over = Sign::Shown(menu) ? std::string{} : Text::RepairUpTo(ceiling, selection.trade);
 		Trace::Line("menu", "{:s} asks how far to repair {:s} at {:s}%, a stack of {:d}, worth {:d}, under \"{:s}\", offering {:s}",
-			Trader(menu), selection.Name(), Condition::CardText(selection.tenths), selection.count, selection.worth, over, spelled);
+			Trader(menu), selection.Name(), Condition::TenthText(selection.tenths), selection.count, selection.worth, over, spelled);
 
 		Hold(menu, true);
 		RepairPrompt::Ask(over, selection.Name(), selection.tenths, std::move(buttons),

@@ -171,8 +171,8 @@ namespace Workbench
 
 		Trace::Line("menu",
 			"Workbench used up {:s}{:s} at {:s}% on {:s}, from {:s}% to {:s}%{:s}, taking {:s} and giving back {:s}, worth {:d} for {:g} experience before Intelligence and perks",
-			spare->equipped ? "the equipped " : "", spare->name, Condition::CardText(spare->tenths), name, Condition::CardText(from), Condition::CardText(level),
-			mended ? std::format(", mended for nothing from {:s}% up", Condition::PointText(FreeFromTenths())) : std::string{},
+			spare->equipped ? "the equipped " : "", spare->name, Condition::TenthText(spare->tenths), name, Condition::TenthText(from), Condition::TenthText(level),
+			mended ? std::format(", mended for nothing from {:s}% up", Condition::TenthText(FreeFromTenths())) : std::string{},
 			Spell(payment.taken), Spell(payment.back), paid.worth, paid.experience);
 		TraceHandedBack(*spare);
 
@@ -185,7 +185,7 @@ namespace Workbench
 			hxef::Hud::Line(said);
 		}
 		if (level >= FULL_TENTHS || !written) {
-			Trace::Line("menu", "Workbench asks no more, {:s} is at {:s}%", name, Condition::CardText(level));
+			Trace::Line("menu", "Workbench asks no more, {:s} is at {:s}%", name, Condition::TenthText(level));
 			return;
 		}
 		AskWhichSpare(a_object, written, a_priced);
@@ -216,7 +216,7 @@ namespace Workbench
 		table.name = NAME_CELL;
 		for (std::size_t i = 0; i < spares.size(); i++) {
 			Gains::AddRow(table, CellsOf(spares[i]), gains, i);
-			Trace::Line("menu", "Workbench spare {:d} brings {:s} to {:s}%, its card {:s}", i + 1, item->Name(), Condition::CardText(levels[i]),
+			Trace::Line("menu", "Workbench spare {:d} brings {:s} to {:s}%, its card {:s}", i + 1, item->Name(), Condition::TenthText(levels[i]),
 				Gains::Spelled(gains, i));
 		}
 		auto* bench = OpenBench();
@@ -266,7 +266,7 @@ namespace Workbench
 			                          std::format("nobody, as {:s} {:d} raises none of them", scrapper.Name(), scrapper.rank);
 		}
 		Trace::Line("menu", "Workbench asks which of {:d} spares to use up on {:s} at {:s}%, crediting {:s}",
-			spares.size(), item->Name(), Condition::CardText(item->tenths), credit);
+			spares.size(), item->Name(), Condition::TenthText(item->tenths), credit);
 		if (pricing.perk && pricing.rank > 0) {
 			Trace::Line("menu", "Workbench credits {:s} {:d}, the perk pricing {:s}, which raises {:d} of them", pricing.Name(),
 				pricing.rank, item->Name(), byPrice);

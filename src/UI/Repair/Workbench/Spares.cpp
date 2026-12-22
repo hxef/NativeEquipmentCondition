@@ -287,8 +287,8 @@ namespace Workbench
 			}
 			CountRestored(*spare, a_item, a_priced);
 			Trace::Line("menu", "Workbench lists {:d} of {:s} at {:s}% as {:s} for {:s} at {:s}%: it scraps into {:s}, worth {:d}, for +{:s}%",
-				copies, spare->name, Condition::CardText(spare->tenths), copies == 1 ? "a spare" : "spares", a_item.Name(), Condition::CardText(a_item.tenths),
-				Spell(spare->scrap), spare->worth, Condition::BoxText(spare->restores));
+				copies, spare->name, Condition::TenthText(spare->tenths), copies == 1 ? "a spare" : "spares", a_item.Name(), Condition::TenthText(a_item.tenths),
+				Spell(spare->scrap), spare->worth, Condition::TenthText(spare->restores));
 			out.insert(out.end(), std::min<std::size_t>(copies, MOST_SPARES), *spare);
 		}
 

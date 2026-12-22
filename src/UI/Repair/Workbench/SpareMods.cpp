@@ -210,7 +210,7 @@ namespace Workbench
 			listed += std::format(", {:s} ({:d} caps)", mod.name, mod.caps);
 		}
 		Trace::Line("menu", "Workbench splits {:s} at {:s}%: {:d} of its mods can come off{:s}, and a mod with keyword {:08X} never does",
-			a_whole.name, Condition::CardText(a_whole.tenths), a_whole.mods.size(), listed, Materials::NullModKeyword());
+			a_whole.name, Condition::TenthText(a_whole.tenths), a_whole.mods.size(), listed, Materials::NullModKeyword());
 	}
 
 	void TraceHandedBack(const Spare& a_used)

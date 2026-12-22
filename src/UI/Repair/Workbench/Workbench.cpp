@@ -92,7 +92,7 @@ namespace Workbench
 				const auto* repair = selection.Trifling() ? (OwnKey::SharedKey() ? "MEND" : "RENAME and MEND") : (OwnKey::SharedKey() ? "REPAIR" : "RENAME and REPAIR");
 				const auto* offer = !selection.Worn() || !BenchRepairs() ? "RENAME" : repair;
 				Trace::Line("menu", "Workbench highlighted {:s} at {:s}%, a stack of {:d}, offering {:s}",
-					selection.Name(), Condition::CardText(selection.tenths), selection.count, offer);
+					selection.Name(), Condition::TenthText(selection.tenths), selection.count, offer);
 			}
 		}
 
@@ -164,8 +164,8 @@ namespace Workbench
 			}
 			const auto selection = Selected(a_menu);
 			if (selection.TooWorn()) {
-				Trace::Line("menu", "Workbench refused to build on {:s} at {:s}%, below the {:d}% floor",
-					selection.Name(), Condition::CardText(selection.tenths), ModifyFloor());
+				Trace::Line("menu", "Workbench refused to build on {:s} at {:s}%, below the {:s}% floor",
+					selection.Name(), Condition::TenthText(selection.tenths), Condition::TenthText(ModifyFloor() * Condition::TENTHS_PER_PERCENT));
 				return false;
 			}
 			return _TryCreate(a_menu);
@@ -212,7 +212,7 @@ namespace Workbench
 				const auto said = Text::CannotModify();
 				hxef::Hud::Line(said);
 				Trace::Line("menu", "Workbench turned {:s} at {:s}% away from the mod slots, no mod fits it",
-					selection.Name(), Condition::CardText(selection.tenths));
+					selection.Name(), Condition::TenthText(selection.tenths));
 				return;
 			}
 			if (!selection.TooWorn()) {
@@ -222,8 +222,8 @@ namespace Workbench
 			const auto floor = ModifyFloor();
 			const auto said = Text::TooDamaged(floor);
 			hxef::Hud::Line(said);
-			Trace::Line("menu", "Workbench turned {:s} at {:s}% away from the mod slots, below the {:d}% floor",
-				selection.Name(), Condition::CardText(selection.tenths), floor);
+			Trace::Line("menu", "Workbench turned {:s} at {:s}% away from the mod slots, below the {:s}% floor",
+				selection.Name(), Condition::TenthText(selection.tenths), Condition::TenthText(floor * Condition::TENTHS_PER_PERCENT));
 		}
 	}
 
@@ -234,7 +234,7 @@ namespace Workbench
 	void BenchPress(RE::ExamineMenu* a_menu, const Selection& a_selection)
 	{
 		Trace::Line("menu", "Workbench {:s} pressed on {:s} at {:s}%",
-			a_selection.Trifling() ? "MEND" : "REPAIR", a_selection.Name(), Condition::CardText(a_selection.tenths));
+			a_selection.Trifling() ? "MEND" : "REPAIR", a_selection.Name(), Condition::TenthText(a_selection.tenths));
 
 		if (a_selection.Trifling()) {
 			Mend(a_menu);

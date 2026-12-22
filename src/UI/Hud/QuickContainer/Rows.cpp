@@ -93,7 +93,8 @@ namespace QuickContainer
 		std::mutex  g_tracedLock;
 		std::string g_traced;
 
-		// One line whenever the rows change, as the widget shows them.
+		// One line whenever a row's name, count, condition or better mark
+		// changes, the condition with its tenth.
 		void TraceRows(const Rows& a_rows)
 		{
 			if (!Trace::IsOpen()) {
@@ -109,7 +110,7 @@ namespace QuickContainer
 					text += std::format(" ({:d})", row.count);
 				}
 				if (row.reading.percent >= 0) {
-					text += std::format(" {:d}%", row.reading.percent);
+					text += std::format(" {:s}%", Condition::TenthText(row.reading.tenths));
 				}
 				if (row.better) {
 					text += " better";

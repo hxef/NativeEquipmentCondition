@@ -144,8 +144,9 @@ namespace Workbench
 				a_selection.Name(), standing.Name(), LockAsks(a_priced, mode), LockWord(mode), standing.rank, standing.ranks);
 		}
 		if (const auto held = HeldBack(a_selection, a_priced)) {
-			Trace::Line("menu", "Workbench holds back {:s} at {:s}%, which repairs from {:d}% with {:d} ranks short, {:s} {:d} would repair it now",
-				a_selection.Name(), Condition::CardText(a_selection.tenths), held->from, held->lacking, a_priced.standing.Name(), held->need);
+			Trace::Line("menu", "Workbench holds back {:s} at {:s}%, which repairs from {:s}% with {:d} ranks short, {:s} {:d} would repair it now",
+				a_selection.Name(), Condition::TenthText(a_selection.tenths), Condition::TenthText(held->from * Condition::TENTHS_PER_PERCENT),
+				held->lacking, a_priced.standing.Name(), held->need);
 			const bool sparesFree = !Settings::bLockSpares.GetValue();
 			if (sparesFree && CarriesSpare(a_selection)) {
 				Trace::Line("menu", "Workbench opened the spares of {:s}, the repair lock holds it back", a_selection.Name());

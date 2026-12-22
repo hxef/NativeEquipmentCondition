@@ -240,8 +240,8 @@ namespace PowerArmorCondition
 
 				if (fade != shownOpacity) {
 					if ((fade > 0.0) != (shownOpacity > 0.0)) {
-						Trace::Line("menu", "Power armor CND {:s}, percent {}", fade > 0.0 ? (asNumber ? "shows right of the dash's ammo box" : "shows between the dash's ammo digits") : "hides",
-							percent);
+						Trace::Line("menu", "Power armor CND {:s}, percent {:s}", fade > 0.0 ? (asNumber ? "shows right of the dash's ammo box" : "shows between the dash's ammo digits") : "hides",
+							tenths ? Condition::TenthText(*tenths) : "none");
 					}
 					readout.SetMember("alpha"sv, Value(fade));
 					readout.SetMember("visible"sv, Value(fade > 0.0));

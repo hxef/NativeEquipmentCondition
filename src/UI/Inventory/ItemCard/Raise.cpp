@@ -280,7 +280,7 @@ namespace ItemCard
 				}
 			}
 			if (Raise(a_movie, *row)) {
-				Trace::Line("card", "{:s}% row raised above {:d} rows", Condition::CardText(entry->tenths), row->above.size());
+				Trace::Line("card", "CND row raised above {:d} rows", row->above.size());
 			}
 			return look.label;
 		}
@@ -294,8 +294,7 @@ namespace ItemCard
 			const auto entry = a_label.empty() ? std::nullopt : ConditionEntry(a_card);
 			auto       row = entry ? Roles::Card::ConditionRow(a_movie, a_card, entry->index, a_label, entry->tenths, false, CONDITION_BAR_NAME) : std::nullopt;
 			if (row && Raise(a_movie, *row)) {
-				Trace::Line("menu", "{:s} compared card's {:s}% row raised above {:d} rows", MovieName(a_place.movie),
-					Condition::CardText(entry->tenths), row->above.size());
+				Trace::Line("menu", "{:s} compared card's CND row raised above {:d} rows", MovieName(a_place.movie), row->above.size());
 			}
 		}
 

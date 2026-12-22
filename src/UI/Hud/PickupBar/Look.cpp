@@ -92,7 +92,7 @@ namespace PickupBar
 		void Keep(std::optional<Looked> a_looked)
 		{
 			if (a_looked) {
-				Trace::Line("cnd", "Pickup prompt shows {:s} at {:d}%", a_looked->name, a_looked->percent);
+				Trace::Line("cnd", "Pickup prompt shows {:s} at {:s}%", a_looked->name, Condition::TenthText(a_looked->tenths));
 			}
 			const std::scoped_lock l{ g_keptLock };
 			g_kept = std::move(a_looked);
@@ -117,7 +117,7 @@ namespace PickupBar
 				if (g_kept && g_kept->item == a_item) {
 					g_kept->percent = reading->percent;
 					g_kept->tenths = reading->tenths;
-					Trace::Line("cnd", "Pickup prompt's {:s} rolled on the first look, now {:d}%", g_kept->name, reading->percent);
+					Trace::Line("cnd", "Pickup prompt's {:s} rolled on the first look, now {:s}%", g_kept->name, Condition::TenthText(reading->tenths));
 				}
 			});
 		}

@@ -99,7 +99,7 @@ namespace Workbench
 		void AskClosing(std::string_view a_item, std::span<const Materials::LooseMod> a_back, std::function<void()> a_repair,
 			std::function<void()> a_cancelled)
 		{
-			Trace::Line("menu", "Workbench closing box on {:s}: the item reaches 100% and {:d} mods come back", a_item, a_back.size());
+			Trace::Line("menu", "Workbench closing box on {:s}: the item reaches 100.0% and {:d} mods come back", a_item, a_back.size());
 			RepairPrompt::AskRows({}, ClosingText(a_item, a_back), { RepairHint::REPAIR_WORD },
 				[repair = std::move(a_repair)](std::size_t) { repair(); }, std::move(a_cancelled));
 		}

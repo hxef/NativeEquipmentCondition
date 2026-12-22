@@ -177,7 +177,7 @@ namespace Workbench::OwnKey
 			const auto changed = RepairHint::Write(hint, mend ? Text::MendButton() : std::string{ REPAIR_WORD }, shown, shown);
 			if (a_moved && changed) {
 				Trace::Line("menu", "Workbench {:s} {:s} on {:s} for {:s} at {:s}%", shown ? "shows" : "hides",
-					mend ? "MEND" : "REPAIR", RepairHint::ON_C.event, selection.Name(), Condition::CardText(selection.tenths));
+					mend ? "MEND" : "REPAIR", RepairHint::ON_C.event, selection.Name(), Condition::TenthText(selection.tenths));
 			}
 		}
 

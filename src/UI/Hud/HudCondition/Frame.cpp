@@ -112,12 +112,14 @@ namespace HudCondition
 			}
 			// At Percent the lines are laid out again when the counter's
 			// rows, the word, the widest number, the word's switch or the 1
-			// line's size at the ammo line change.
+			// line's size at the ammo line change. LayTable measures in the
+			// number's field and leaves the widest number there, so each of
+			// these writes the number again, in 2 lines too.
 			if (tabled) {
 				rows = RowsNow(*a_params.movie, counter, ownVisible, rows);
 				auto laid = LayTable(*a_params.movie, readout, label, rows, table, lineRight);
-				const auto resized = laid && table && oneLine && atLine && laid->atLine.scale != table->atLine.scale;
-				if (!laid || !table || laid->rows != table->rows || laid->word != table->word || laid->widest != table->widest || laid->worded != table->worded || resized) {
+				if (!laid || !table || laid->rows != table->rows || laid->word != table->word || laid->widest != table->widest || laid->worded != table->worded ||
+					laid->atLine.scale != table->atLine.scale) {
 					laidOut.reset();
 					shownNumber.clear();
 					lined.reset();
@@ -266,8 +268,10 @@ namespace HudCondition
 		if (opacity != shownOpacity) {
 			if ((opacity > 0.0) != (shownOpacity > 0.0)) {
 				const auto* onDivider = tabled ? "over and under the ammo divider" : "in place of the ammo divider";
-				Trace::Line("menu", "HUD CND {:s} {:s}, percent {}", opacity > 0.0 ? "shows" : "hides",
-					!counterShows ? (alone && hidesWithCounter ? "with the ammo counter" : "on its own") : (spot.onDivider ? onDivider : "beside the ammo counter"), percent);
+				const auto tenths = HudParts::Weapon::Tenths(&Settings::iWeaponCnd);
+				Trace::Line("menu", "HUD CND {:s} {:s}, percent {:s}", opacity > 0.0 ? "shows" : "hides",
+					!counterShows ? (alone && hidesWithCounter ? "with the ammo counter" : "on its own") : (spot.onDivider ? onDivider : "beside the ammo counter"),
+					tenths ? Condition::TenthText(*tenths) : "none");
 			}
 			readout.SetMember("alpha"sv, Value(opacity));
 			readout.SetMember("visible"sv, Value(opacity > 0.0));

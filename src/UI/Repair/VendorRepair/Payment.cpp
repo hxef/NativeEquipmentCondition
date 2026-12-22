@@ -104,7 +104,7 @@ namespace VendorRepair
 
 		const auto said = Text::RepairPaid(a_quote.level, a_quote.price);
 		Trace::Line("menu", "{:s} repaired {:s} from {:s}% to {:d}%, one of a stack of {:d}, for {:d} of the {:d} caps the player had, saying \"{:s}\"",
-			Trader(menu), name, Condition::CardText(selection.tenths), a_quote.level, selection.count, a_quote.price, pocketHeld, said);
+			Trader(menu), name, Condition::TenthText(selection.tenths), a_quote.level, selection.count, a_quote.price, pocketHeld, said);
 		Trace::Line("menu", "{:s} was paid into {:08X}, which held {:d} caps and now holds {:d}",
 			Trader(menu), purse->GetFormID(), purseHeld, purse->GetGoldAmount());
 

@@ -98,7 +98,7 @@ namespace Workbench
 		OwnKey::Moved();
 		if (!repairs && a_selection.Worn() && !a_menu->inspectMode) {
 			Trace::Line("menu", "Workbench leaves {:s} at {:s}% to RENAME, since workbench repairs are off",
-				a_selection.Name(), Condition::CardText(a_selection.tenths));
+				a_selection.Name(), Condition::TenthText(a_selection.tenths));
 		}
 		ShowModsLabel(a_menu, !a_selection.TooWorn() && !NoModFits(a_selection));
 	}
@@ -117,7 +117,7 @@ namespace Workbench
 
 		if (g_wording.changed) {
 			Trace::Line("menu", "Workbench button reads {:s} for {:s} at {:s}%",
-				trifling ? "MEND" : "REPAIR", a_selection.Name(), Condition::CardText(a_selection.tenths));
+				trifling ? "MEND" : "REPAIR", a_selection.Name(), Condition::TenthText(a_selection.tenths));
 		}
 	}
 

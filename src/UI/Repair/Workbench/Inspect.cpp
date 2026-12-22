@@ -92,7 +92,7 @@ namespace Workbench::Inspect
 				return out;
 			}
 			const auto none = [&](std::string_view a_why) {
-				out.said = std::format("Pip-Boy inspect offers no REPAIR on {:s} at {:s}%, {:s}", item.Name(), Condition::CardText(item.tenths), a_why);
+				out.said = std::format("Pip-Boy inspect offers no REPAIR on {:s} at {:s}%, {:s}", item.Name(), Condition::TenthText(item.tenths), a_why);
 				return out;
 			};
 			if (!item.Worn()) {
@@ -111,7 +111,7 @@ namespace Workbench::Inspect
 			out.shown = true;
 			out.enabled = true;
 			out.said = std::format("Pip-Boy inspect shows REPAIR on {:s} at {:s}%, {:d} {:s} carried, as spares only", item.Name(),
-				Condition::CardText(item.tenths), spares, spares == 1 ? "spare" : "spares");
+				Condition::TenthText(item.tenths), spares, spares == 1 ? "spare" : "spares");
 			return out;
 		}
 
@@ -127,7 +127,7 @@ namespace Workbench::Inspect
 				return out;
 			}
 			const auto none = [&](std::string_view a_why) {
-				out.said = std::format("Pip-Boy inspect offers no REPAIR on {:s} at {:s}%, {:s}", item.Name(), Condition::CardText(item.tenths), a_why);
+				out.said = std::format("Pip-Boy inspect offers no REPAIR on {:s} at {:s}%, {:s}", item.Name(), Condition::TenthText(item.tenths), a_why);
 				return out;
 			};
 			if (!item.Worn()) {
@@ -142,7 +142,7 @@ namespace Workbench::Inspect
 			out.enabled = mend || !Above(item).empty();
 			out.word = mend ? Text::MendButton() : std::string{ REPAIR_WORD };
 			out.said = std::format("Pip-Boy inspect shows {:s} on {:s} at {:s}%, {:d} {:s} carried, as a workbench", mend ? "MEND" : "REPAIR",
-				item.Name(), Condition::CardText(item.tenths), spares, spares == 1 ? "spare" : "spares");
+				item.Name(), Condition::TenthText(item.tenths), spares, spares == 1 ? "spare" : "spares");
 			return out;
 		}
 
@@ -161,7 +161,7 @@ namespace Workbench::Inspect
 			const auto priced = PriceOf(a_item);
 			if (priced.units == 0) {
 				Trace::Line("menu", "Pip-Boy inspect offers no REPAIR on {:s} at {:s}%, nothing to rebuild it from", a_item.Name(),
-					Condition::CardText(a_item.tenths));
+					Condition::TenthText(a_item.tenths));
 				return;
 			}
 			if (!LockStops(a_item, priced)) {
@@ -188,7 +188,7 @@ namespace Workbench::Inspect
 			const auto item = Inspected(&a_menu);
 			Trace::Line("menu", "Pip-Boy inspect {:s} pressed by {:s} on {:s} at {:s}%",
 				hxef::Flash::String(hint, "ButtonText"sv) == REPAIR_WORD ? "REPAIR" : "MEND", a_by == By::kKey ? "the key YButton" : "a click",
-				item.Name(), Condition::CardText(item.tenths));
+				item.Name(), Condition::TenthText(item.tenths));
 			if (PipboyRepair() == 1) {
 				PressSpares(item);
 			} else if (PipboyRepair() == 2) {

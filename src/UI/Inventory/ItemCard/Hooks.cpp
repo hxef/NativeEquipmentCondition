@@ -322,13 +322,13 @@ namespace ItemCard
 				auto* const extra = a_stack->extra.get();
 				const auto* legendary = extra ? extra->GetLegendaryMod() : nullptr;
 				Trace::Line("menu", "Pip-Boy lists {:s} x{:d} at {:s}% from extra data {:p}, {:s}",
-					Trace::Form{ a_item->object }, a_stack->GetCount(), Condition::CardText(*tenths),
+					Trace::Form{ a_item->object }, a_stack->GetCount(), Condition::TenthText(*tenths),
 					static_cast<const void*>(extra), legendary ? std::format("legendary {}", Trace::Who{ legendary }) : "no legendary");
 			} else if (const auto fresh = FoodTenths(*a_item, a_stack)) {
 				// Into the food file, under the stamped stacks Sweep.cpp
 				// prints as the Pip-Boy opens. The count is this stack's
 				// alone, since the Pip-Boy joins the others to it after this.
-				Trace::Line("food", "Pip-Boy lists {:s} x{:d} at {:s}%", Trace::Form{ a_item->object }, a_stack->GetCount(), Condition::CardText(*fresh));
+				Trace::Line("food", "Pip-Boy lists {:s} x{:d} at {:s}%", Trace::Form{ a_item->object }, a_stack->GetCount(), Condition::TenthText(*fresh));
 			}
 		}
 

@@ -57,7 +57,7 @@ namespace ItemCard
 		void Trace(std::string_view a_site, const RE::BGSInventoryItem& a_item, std::string_view a_health, std::uint32_t a_tenths)
 		{
 			Trace::First("menu", "{:s} shows power armor {:s} Health {:s} as CND {:s}%", a_site,
-				Trace::Form{ a_item.object }, a_health, Condition::CardText(a_tenths));
+				Trace::Form{ a_item.object }, a_health, Condition::TenthText(a_tenths));
 		}
 
 		// -------------------------------------------------------------------

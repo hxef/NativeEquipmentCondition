@@ -18,8 +18,10 @@
 // comes back as the loose mod a mod swap returns, see Materials/Loose.h. A
 // plan names the mods that come back, and the spare worked for it, see
 // SpareOn, pays for the repair with the rest. Off keeps nothing, so the spare
-// repairs and salvages exactly as when it is used up whole. The 2 boxes
-// that pick the mods are in SpareModBox.h.
+// repairs and salvages exactly as when it is used up whole. Cheapest and
+// Priciest work each plan alone. The 2 boxes that pick the mods are in
+// SpareModBox.h, and a plan picked there restores by the mods' shares, see
+// SpareShares.h.
 namespace Workbench
 {
 	// The settings of iKeepSpareMods, by their number.
@@ -46,28 +48,21 @@ namespace Workbench
 	// IDs, the plan as Materials::Yield takes it.
 	std::vector<std::uint32_t> ReadMods(Spare& a_spare, const RE::ExtraDataList* a_extra, std::span<const std::uint32_t> a_kept);
 
-	// The condition a_spare brings a_item to, in tenths, what the repair
-	// writes, and full once that reaches FreeFromTenths, which sets a_mended
-	// when given. At CND decimals Off the card shows whole percents, so the
-	// item lands on the whole steps the spare pays: from 60% with a gain of 10
-	// on 70%. Else on the tenth its whole worth reaches on the curve in
-	// Repair.h, rounded down and less than 1 step past those: from 60.4% on
-	// 70.4% to 71.3%, and 99.9% at most short of full.
-	[[nodiscard]] std::uint32_t LandingOf(const Spare& a_spare, const Selection& a_item, const Priced& a_priced, bool* a_mended);
+	// Fills a_spare's landing, mended and shown for a_item from its worth and
+	// gain, the spare worked alone, see those fields in Spares.h. At CND
+	// decimals Off the whole part of shown is the steps the worth pays before
+	// LEAST_GAIN, so the box never claims more than the worth pays.
+	void Land(Spare& a_spare, const Selection& a_item, const Priced& a_priced);
+
+	// Whether a repair that lands on a_tenths mends the rest for free: from
+	// FreeFromTenths up, short of full.
+	[[nodiscard]] bool Mends(std::uint32_t a_tenths);
 
 	// What a_worth, paying a_gain whole steps, restores to a_item in tenths,
 	// as the box of spares writes it: the landing less the card's number now,
 	// +10.4% from 60.4% to 70.8%. At CND decimals Off 10 times a_gain, which
 	// leaves a free mend out.
 	[[nodiscard]] std::uint32_t RestoredTenths(const Selection& a_item, const Priced& a_priced, std::uint32_t a_worth, std::uint32_t a_gain);
-
-	// The number the 2 boxes of Keep spare mods show for a_spare, in tenths:
-	// LandingOf, so the title is the card after the box. At CND decimals Off
-	// the tenth the curve says the worth reaches, rounded down, 605 for 60.5%,
-	// 1000 at full, while the card gets the whole part. That whole part is
-	// always the steps the worth pays, so it never shows 64.0 where the card
-	// writes 63.
-	[[nodiscard]] std::int32_t ShownTenths(const Spare& a_spare, const Selection& a_item, const Priced& a_priced);
 
 	// The plan of Cheapest and Priciest used up first for a_whole, the spare
 	// worked with nothing kept: the frame first, then 1 mod at a time, the

@@ -27,7 +27,8 @@
 // first, and the rest goes to the player, never more than the spare holds
 // at 1. With bSpareRepair off no box asks, see CarriesSpare.
 // SpareBox.h asks which spare to use, and SpareMods.h which of its mods
-// come back.
+// come back. A plan picked in a box restores the spare with every mod kept
+// plus the shares of the mods it uses up, see SpareShares.h.
 namespace Workbench
 {
 	// The least a spare restores, even one that scraps into nothing.
@@ -63,6 +64,19 @@ namespace Workbench
 		// box writes it, see RestoredTenths in SpareMods.h.
 		std::uint32_t                gain{ 0 };
 		std::uint32_t                restores{ 0 };
+		// Where it brings the item worked alone, in tenths, see Land in
+		// SpareMods.h. The landing is what the repair writes: at CND
+		// decimals Off the whole steps it pays, from 60% with a gain of 10 on
+		// 70%, else the tenth its worth reaches, from 60.4% on 70.4% to 71.3%
+		// and 99.9% at most short of full. Full once that reaches a free
+		// mend, which sets mended. A plan picked in a box gets gain, landing
+		// and mended from its share, see PlanOn in SpareShares.h.
+		std::uint32_t                landing{ 0 };
+		bool                         mended{ false };
+		// The number the 2 boxes of Keep spare mods count from, before a
+		// free mend: the landing, but at CND decimals Off the tenth the worth
+		// reaches, 605 for 60.5%, while the card gets the whole part.
+		std::int32_t                 shown{ 0 };
 		// What it would restore with no Scrapper rank, in tenths too, worked
 		// out only for a player who holds one, and restores otherwise.
 		std::uint32_t                unranked{ 0 };
@@ -118,6 +132,10 @@ namespace Workbench
 	// tenths, never past full, the last 1 short when the card shows a tenth:
 	// 40 at most from 60.4%. A spare pays for that, but LEAST_GAIN at least.
 	[[nodiscard]] std::uint32_t Covered(const Priced& a_priced, std::uint32_t a_from, std::uint32_t a_worth);
+
+	// The price of a repair from a_from, the card's number in tenths, up by
+	// a_gain whole steps and never past full, in worth.
+	[[nodiscard]] double PriceOfSteps(const Priced& a_priced, std::uint32_t a_from, std::uint32_t a_gain);
 
 	// What a spare's repair takes from its components, and what goes back.
 	struct Payment

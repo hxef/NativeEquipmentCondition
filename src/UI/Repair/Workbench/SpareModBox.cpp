@@ -9,6 +9,7 @@
 #include "UI/Repair/RepairPrompt.h"
 #include "UI/Repair/Workbench/Bench.h"
 #include "UI/Repair/Workbench/SpareBox.h"
+#include "UI/Repair/Workbench/SpareShares.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -34,12 +35,6 @@ namespace Workbench
 
 		// iSpareModRows at Result. Any other number is Change.
 		constexpr std::int32_t ROWS_RESULT = 1;
-
-		// 605 tenths as 60.5, for the trace.
-		[[nodiscard]] double AsPercent(std::int32_t a_tenths)
-		{
-			return a_tenths / 10.0;
-		}
 
 		// a_tenths as the box writes it, "-" before a number below 0 and "+"
 		// before any other with a_plus. At CND decimals Off always with 1
@@ -117,26 +112,23 @@ namespace Workbench
 			keepRest.insert(keepRest.end(), rest.begin(), rest.end());
 		}
 		const auto useUpRest = keep ? picked : std::vector<std::uint32_t>{};
-		const auto plan = SpareOn(*item, a_priced, a_spare, keep ? useUpRest : keepRest);
-		if (!plan) {
-			gone();
-			return;
-		}
 		// The last mod listed leaves nothing to ask, so its pick ends the box.
 		const auto& last = keep ? keepRest : useUpRest;
 		if (listed.empty()) {
 			Pick(a_object, a_item, a_spare, a_priced, last);
 			return;
 		}
+		const auto shares = SharesOf(*item, a_priced, *whole);
+		if (!shares) {
+			gone();
+			return;
+		}
 
 		// The title is where the plan brings the item, and each row the step
-		// 1 more pick makes from there: up as a mod is used up, down as a
-		// mod is kept.
-		const auto title = ShownTenths(*plan, *item, a_priced);
-		const auto shown = [&](const std::vector<std::uint32_t>& a_plan) {
-			const auto worked = SpareOn(*item, a_priced, a_spare, a_plan);
-			return worked ? ShownTenths(*worked, *item, a_priced) : title;
-		};
+		// 1 more pick makes from there: up by the mod's share as it is used
+		// up, down as it is kept, see SpareShares.h for when the rows add up.
+		const auto shown = [&](const std::vector<std::uint32_t>& a_plan) { return LandingOf(*shares, a_plan).shown; };
+		const auto title = shown(keep ? useUpRest : keepRest);
 		Columns::Table table;
 		table.kept = ROW_CELLS;
 		table.name = NAME_CELL_OF_ROW;

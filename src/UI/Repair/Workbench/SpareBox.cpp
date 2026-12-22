@@ -15,6 +15,7 @@
 #include "UI/Repair/Workbench/Lock.h"
 #include "UI/Repair/Workbench/SpareModBox.h"
 #include "UI/Repair/Workbench/SpareMods.h"
+#include "UI/Repair/Workbench/SpareShares.h"
 #include "UI/Repair/Workbench/Spares.h"
 
 #include "hxef/Hud.h"
@@ -115,14 +116,16 @@ namespace Workbench
 		}
 
 		// The spare is worked out for its plan here, before anything
-		// moves. Off keeps nothing, so it stays the whole spare.
+		// moves. Off keeps nothing, so it stays the whole spare. A plan
+		// picked in a box lands by the mods' shares, as the box showed it,
+		// and one of Cheapest or Priciest by its own worth.
 		const auto item = Held(a_object, a_item);
 		auto       spare = item && item->Worn() ? SpareOn(*item, a_priced, a_spare) : std::nullopt;
 		if (spare) {
 			TraceSplit(*spare);
 			const auto plan = a_plan ? *a_plan : AutoKept(*item, a_priced, *spare, KeepModsNow());
 			if (!plan.empty()) {
-				spare = SpareOn(*item, a_priced, a_spare, plan);
+				spare = a_plan ? PlanOn(*item, a_priced, *spare, plan) : SpareOn(*item, a_priced, a_spare, plan);
 			}
 		}
 		if (!spare) {
@@ -136,8 +139,8 @@ namespace Workbench
 		const auto name = item->Name();
 		const auto from = item->tenths;
 		const auto payment = Pay(*spare, *item, a_priced);
-		bool       mended = false;
-		const auto level = LandingOf(*spare, *item, a_priced, &mended);
+		const bool mended = spare->mended;
+		const auto level = spare->landing;
 
 		{
 			const RE::PlayerCharacter::ScopedInventoryChangeMessageContext quiet{ true, true };

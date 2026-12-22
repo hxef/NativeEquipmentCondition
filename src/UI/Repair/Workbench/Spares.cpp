@@ -138,14 +138,6 @@ namespace Workbench
 			return worth;
 		}
 
-		// The price of a repair from a_from, the card's number in tenths, up by
-		// a_gain whole steps, in worth.
-		[[nodiscard]] double PriceOf(const Priced& a_priced, std::uint32_t a_from, std::uint32_t a_gain)
-		{
-			const auto to = std::min(a_from + a_gain * TENTHS_PER_PERCENT, FULL_TENTHS);
-			return BillWorth(a_priced) * (static_cast<double>(DebtTenths(a_from, a_priced.multiple)) - DebtTenths(to, a_priced.multiple));
-		}
-
 		// Covered, but LEAST_GAIN at least and never past full.
 		[[nodiscard]] std::uint32_t GainOf(const Priced& a_priced, std::uint32_t a_from, std::uint32_t a_worth)
 		{
@@ -177,6 +169,7 @@ namespace Workbench
 			spare.held = tenths > AS_HELD ? Materials::Yield(*a_item.object, extra, a_copy.percent, AS_HELD, true, kept) : spare.scrap;
 			spare.worth = WorthOf(spare.scrap);
 			spare.gain = GainOf(a_priced, a_item.tenths, spare.worth);
+			Land(spare, a_item, a_priced);
 			const auto restores = [&a_item](const Priced& a_at, std::uint32_t a_worth) {
 				return RestoredTenths(a_item, a_at, a_worth, GainOf(a_at, a_item.tenths, a_worth));
 			};
@@ -211,11 +204,17 @@ namespace Workbench
 		return worth;
 	}
 
+	double PriceOfSteps(const Priced& a_priced, std::uint32_t a_from, std::uint32_t a_gain)
+	{
+		const auto to = std::min(a_from + a_gain * TENTHS_PER_PERCENT, FULL_TENTHS);
+		return BillWorth(a_priced) * (static_cast<double>(DebtTenths(a_from, a_priced.multiple)) - DebtTenths(to, a_priced.multiple));
+	}
+
 	std::uint32_t Covered(const Priced& a_priced, std::uint32_t a_from, std::uint32_t a_worth)
 	{
 		const auto    missing = Repair::PercentFrom(FULL_TENTHS - std::min(a_from, FULL_TENTHS));
 		std::uint32_t covered = 0;
-		while (covered < missing && PriceOf(a_priced, a_from, covered + 1) <= a_worth) {
+		while (covered < missing && PriceOfSteps(a_priced, a_from, covered + 1) <= a_worth) {
 			covered++;
 		}
 		return covered;
@@ -354,7 +353,7 @@ namespace Workbench
 		});
 
 		Payment out;
-		auto    owed = PriceOf(a_priced, a_item.tenths, a_spare.gain);
+		auto    owed = PriceOfSteps(a_priced, a_item.tenths, a_spare.gain);
 		for (const auto& part : cheapest) {
 			const auto    worth = static_cast<double>(std::max(part.component->value, 0));
 			std::uint32_t took = 0;

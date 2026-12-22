@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Condition/Materials/Loose.h"
 #include "Condition/Materials/Materials.h"
 
 #include <cstdint>
@@ -11,7 +12,8 @@
 // that count by the copy's condition first, and the game then halves it,
 // applies its perks and Scrapper and rounds down as it always does. A count
 // of 0 gives nothing, but a worn copy whose every count comes to 0 still
-// gives 1 component, see LeastPart.
+// gives 1 component, see LeastPart. Weights is the same count without that
+// rounding, by which a spare's mods share what they restore together.
 namespace Materials
 {
 	// 1 form a copy's recipes name: the count they add up to, before any
@@ -61,4 +63,17 @@ namespace Materials
 	// for nothing. With none kept every mod counts. a_extra can be null.
 	[[nodiscard]] std::vector<Part> Yield(const RE::TESBoundObject& a_object, const RE::ExtraDataList* a_extra,
 		std::uint32_t a_percent, std::uint32_t a_tenths, bool a_scrapper = true, std::span<const std::uint32_t> a_kept = {});
+
+	// How many times a recipe's count Weights asks vanilla's count for, so the
+	// answer keeps 3 decimals of a component.
+	inline constexpr std::uint32_t WEIGHT_SCALE = 1000;
+
+	// What each of a_mods scraps into by its own recipe before any rounding,
+	// in worth, 1 number per mod: each line through vanilla's count at
+	// WEIGHT_SCALE times its count, Scrapper included, times the component's
+	// value, and no condition. A Standard Magazine of 5 Steel, 3 Screws, 3
+	// Springs and 4 Adhesive weighs 27750 at Scrapper 1, while a finished
+	// item, a component of no value and a mod no recipe builds weigh 0. With
+	// a_only, each mod's count of that component alone, as LeastPart counts.
+	[[nodiscard]] std::vector<std::uint64_t> Weights(std::span<const LooseMod> a_mods, const RE::BGSComponent* a_only = nullptr);
 }

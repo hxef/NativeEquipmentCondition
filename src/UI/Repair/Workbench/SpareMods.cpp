@@ -62,18 +62,13 @@ namespace Workbench
 			return static_cast<std::uint32_t>(std::clamp(tenths, static_cast<double>(a_low), static_cast<double>(a_low + TENTHS_PER_PERCENT - 1)));
 		}
 
-		// LandingOf for a_worth paying a_gain whole steps.
-		[[nodiscard]] std::uint32_t Landing(const Selection& a_item, const Priced& a_priced, std::uint32_t a_worth, std::uint32_t a_gain,
-			bool* a_mended)
+		// The landing of Land for a_worth paying a_gain whole steps, before a
+		// free mend.
+		[[nodiscard]] std::uint32_t Unmended(const Selection& a_item, const Priced& a_priced, std::uint32_t a_worth, std::uint32_t a_gain)
 		{
 			const auto steps = std::min(std::min(a_item.tenths, FULL_TENTHS) + a_gain * TENTHS_PER_PERCENT, FULL_TENTHS);
 			const bool tenth = steps < FULL_TENTHS && Condition::Decimals() != Condition::CardDecimals::kOff;
-			const auto landing = tenth ? std::min(Reach(a_item, a_priced, a_worth, steps), MOST_WORN_TENTHS) : steps;
-			const bool mended = landing < FULL_TENTHS && landing >= FreeFromTenths();
-			if (a_mended) {
-				*a_mended = mended;
-			}
-			return mended ? FULL_TENTHS : landing;
+			return tenth ? std::min(Reach(a_item, a_priced, a_worth, steps), MOST_WORN_TENTHS) : steps;
 		}
 	}
 
@@ -127,9 +122,21 @@ namespace Workbench
 	// Where a plan brings the item
 	// -----------------------------------------------------------------------
 
-	std::uint32_t LandingOf(const Spare& a_spare, const Selection& a_item, const Priced& a_priced, bool* a_mended)
+	bool Mends(std::uint32_t a_tenths)
 	{
-		return Landing(a_item, a_priced, a_spare.worth, a_spare.gain, a_mended);
+		return a_tenths < FULL_TENTHS && a_tenths >= FreeFromTenths();
+	}
+
+	void Land(Spare& a_spare, const Selection& a_item, const Priced& a_priced)
+	{
+		const auto raw = Unmended(a_item, a_priced, a_spare.worth, a_spare.gain);
+		a_spare.mended = Mends(raw);
+		a_spare.landing = a_spare.mended ? FULL_TENTHS : raw;
+		a_spare.shown = static_cast<std::int32_t>(raw);
+		if (raw < FULL_TENTHS && Condition::Decimals() == Condition::CardDecimals::kOff) {
+			const auto low = a_item.tenths + Covered(a_priced, a_item.tenths, a_spare.worth) * TENTHS_PER_PERCENT;
+			a_spare.shown = static_cast<std::int32_t>(Reach(a_item, a_priced, a_spare.worth, low));
+		}
 	}
 
 	std::uint32_t RestoredTenths(const Selection& a_item, const Priced& a_priced, std::uint32_t a_worth, std::uint32_t a_gain)
@@ -137,19 +144,8 @@ namespace Workbench
 		if (Condition::Decimals() == Condition::CardDecimals::kOff) {
 			return a_gain * TENTHS_PER_PERCENT;
 		}
-		return Landing(a_item, a_priced, a_worth, a_gain, nullptr) - std::min(a_item.tenths, FULL_TENTHS);
-	}
-
-	std::int32_t ShownTenths(const Spare& a_spare, const Selection& a_item, const Priced& a_priced)
-	{
-		const auto landing = LandingOf(a_spare, a_item, a_priced, nullptr);
-		if (landing >= FULL_TENTHS || Condition::Decimals() != Condition::CardDecimals::kOff) {
-			return static_cast<std::int32_t>(landing);
-		}
-		// At Off the steps before LEAST_GAIN, so the box never claims more
-		// than the worth pays.
-		const auto low = a_item.tenths + Covered(a_priced, a_item.tenths, a_spare.worth) * TENTHS_PER_PERCENT;
-		return static_cast<std::int32_t>(Reach(a_item, a_priced, a_spare.worth, low));
+		const auto raw = Unmended(a_item, a_priced, a_worth, a_gain);
+		return (Mends(raw) ? FULL_TENTHS : raw) - std::min(a_item.tenths, FULL_TENTHS);
 	}
 
 	// -----------------------------------------------------------------------
@@ -170,7 +166,7 @@ namespace Workbench
 		// The card after the box, so the plan lands where the whole spare
 		// does, which the box of spares showed. At CND decimals Off the
 		// landing is a whole step.
-		const auto level = [&](const Spare& a_spare) { return LandingOf(a_spare, a_item, a_priced, nullptr); };
+		const auto level = [](const Spare& a_spare) { return a_spare.landing; };
 
 		std::vector<bool> usedUp(order.size(), false);
 		const auto        goal = level(a_whole);

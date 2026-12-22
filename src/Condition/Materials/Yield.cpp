@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <span>
 #include <utility>
@@ -175,6 +176,35 @@ namespace Materials
 		const auto* least = a_percent < Repair::FULL ? LeastPart(tallied) : nullptr;
 		if (least) {
 			out.push_back({ least, 1 });
+		}
+		return out;
+	}
+
+	std::vector<std::uint64_t> Weights(std::span<const LooseMod> a_mods, const RE::BGSComponent* a_only)
+	{
+		std::vector<std::uint64_t> out(a_mods.size(), 0);
+		const auto                 index = Current();
+		if (!index) {
+			return out;
+		}
+		for (std::size_t i = 0; i < a_mods.size(); i++) {
+			const auto found = a_mods[i].mod ? index->mods.find(a_mods[i].mod) : index->mods.end();
+			if (found == index->mods.end() || !found->second->requiredItems) {
+				continue;
+			}
+			for (const auto& required : *found->second->requiredItems) {
+				const auto  count = required.second.i;
+				const auto* component = required.first && count > 0 ? PricedBy(*index, required.first) : nullptr;
+				if (!component) {
+					continue;
+				}
+				if (a_only) {
+					out[i] += component == a_only ? static_cast<std::uint64_t>(count) : 0;
+				} else if (component->value > 0) {
+					const auto given = RE::ScrapRewardCount(required.first, static_cast<std::uint32_t>(count) * WEIGHT_SCALE, true, false);
+					out[i] += std::uint64_t{ given } * static_cast<std::uint64_t>(component->value);
+				}
+			}
 		}
 		return out;
 	}

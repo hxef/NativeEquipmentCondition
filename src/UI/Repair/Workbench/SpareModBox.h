@@ -11,9 +11,12 @@
 // The 2 boxes of iKeepSpareMods that let the player pick a spare's mods, at
 // Choose mods to use up and Choose mods to keep. Both are headed by the
 // vanilla REPAIR and list USE UP THE REST, each mod of the spare that comes
-// off and is not picked yet, KEEP THE REST and CANCEL. A pick asks again,
-// and nothing is used before the box ends, so CANCEL drops the picks and
-// goes back to the box of spares. Private to this folder.
+// off and is not picked yet, KEEP THE REST and CANCEL. Each mod's number is
+// its share of what the mods restore together, and SpareShares.h says when
+// a row keeps its number after a pick and the rows add up to USE UP THE
+// REST. A pick asks again, and nothing is used before the box ends, so
+// CANCEL drops the picks and goes back to the box of spares. Private to this
+// folder.
 namespace Workbench
 {
 	// The box for the player's copy of a_object on the stack with a_item and

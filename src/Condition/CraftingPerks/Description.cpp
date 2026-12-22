@@ -61,10 +61,10 @@ namespace CraftingPerks
 		}
 
 		// The Scrapper rank a_description belongs to, from 1, or 0 for none.
-		[[nodiscard]] std::uint32_t ScrapperRank(const Perks& a_perks, const RE::TESDescription* a_description)
+		[[nodiscard]] std::uint32_t ScrapperRankOf(const Perks& a_perks, const RE::TESDescription* a_description)
 		{
 			const auto found = std::find_if(a_perks.scrapper.begin(), a_perks.scrapper.end(),
-				[a_description](const RE::BGSPerk* a_perk) { return static_cast<const RE::TESDescription*>(a_perk) == a_description; });
+				[a_description](const ScrapperRank& a_rank) { return static_cast<const RE::TESDescription*>(a_rank.perk) == a_description; });
 			return found != a_perks.scrapper.end() ? static_cast<std::uint32_t>(found - a_perks.scrapper.begin()) + 1 : 0;
 		}
 
@@ -77,8 +77,8 @@ namespace CraftingPerks
 		}
 
 		// NEC's lines for a_description, or nothing: the sentence PerkRepairs
-		// forms, then Scrapper's line while spare repair is on. Worked out at
-		// each ask, so they follow the settings.
+		// forms, then the Scrapper rank's own line while spare repair is on.
+		// Worked out at each ask, so they follow the settings.
 		[[nodiscard]] std::string Added(const Perks& a_perks, const RE::TESDescription* a_description)
 		{
 			std::string added;
@@ -89,8 +89,8 @@ namespace CraftingPerks
 					Join(added, Text::PerkRepairs(off, ours->weapons, ours->armor, from ? std::optional{ *from > 0 ? Condition::PointText(*from) : "" } : std::nullopt));
 				}
 			}
-			if (Settings::bSpareRepair.GetValue() && ScrapperRank(a_perks, a_description) > 0) {
-				Join(added, Text::PerkScrapper());
+			if (const auto rank = ScrapperRankOf(a_perks, a_description); rank > 0 && Settings::bSpareRepair.GetValue()) {
+				Join(added, Text::PerkScrapper(a_perks.scrapper[rank - 1].line));
 			}
 			return added;
 		}
@@ -112,8 +112,8 @@ namespace CraftingPerks
 			if (const auto* ours = Ours(a_perks, a_description)) {
 				return Kept{ ours->perk, ours->rank };
 			}
-			const auto rank = ScrapperRank(a_perks, a_description);
-			return rank > 0 ? std::optional{ Kept{ a_perks.scrapper[rank - 1], rank } } : std::nullopt;
+			const auto rank = ScrapperRankOf(a_perks, a_description);
+			return rank > 0 ? std::optional{ Kept{ a_perks.scrapper[rank - 1].perk, rank } } : std::nullopt;
 		}
 
 		// a_text for the trace with its line breaks spelled out, since the

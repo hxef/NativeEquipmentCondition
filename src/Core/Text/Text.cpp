@@ -92,9 +92,18 @@ namespace Text
 		return !a_from ? Say(keys.alone, a_off) : !a_from->empty() ? Say(keys.from, a_off, *a_from) : Say(keys.any, a_off);
 	}
 
-	std::string PerkScrapper()
+	std::string PerkScrapper(ScrapperLine a_line)
 	{
-		return Pick(PERK_SCRAPPER);
+		switch (a_line) {
+		case ScrapperLine::kUncommon:
+			return Pick(PERK_SCRAPPER_UNCOMMON);
+		case ScrapperLine::kRare:
+			return Pick(PERK_SCRAPPER_RARE);
+		case ScrapperLine::kUncommonMore:
+			return Pick(PERK_SCRAPPER_UNCOMMON_MORE);
+		default:
+			return Pick(PERK_SCRAPPER_MORE);
+		}
 	}
 
 	std::string ArmorWornOut(std::string_view a_name)

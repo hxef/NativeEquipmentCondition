@@ -1,12 +1,14 @@
 #pragma once
 
 #include "Condition/CraftingPerks/Recipes.h"
+#include "Core/Text/Text.h"
 
 #include "hxef/Plugin.h"
 
 #include <array>
 #include <cstdint>
 #include <memory>
+#include <string>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -58,6 +60,18 @@ namespace CraftingPerks
 		[[nodiscard]] bool operator==(const Told&) const = default;
 	};
 
+	// 1 rank of Scrapper, the line its page gets and, for NEC.log, the quest
+	// stages the rank runs and why it gets the generic line when it does.
+	// See TellScrapper.
+	struct ScrapperRank
+	{
+		const RE::BGSPerk* perk{ nullptr };
+		Text::ScrapperLine line{ Text::ScrapperLine::kMore };
+		std::string        runs{};
+
+		[[nodiscard]] bool operator==(const ScrapperRank&) const = default;
+	};
+
 	struct Perks
 	{
 		// Every perk in the load order, so the measure reads a recipe's HasPerk
@@ -89,7 +103,7 @@ namespace CraftingPerks
 		std::unordered_set<const RE::TESForm*> pricing;
 		// Every rank of Scrapper from the first, whose page tells what it adds
 		// to a spare repair, see TellScrapper.
-		std::vector<const RE::BGSPerk*> scrapper;
+		std::vector<ScrapperRank> scrapper;
 	};
 
 	// The counts Load's lines name.

@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <format>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace CraftingPerks
@@ -62,6 +63,22 @@ namespace CraftingPerks
 			return out;
 		}
 
+		// What a Scrapper rank adds, as NEC.log says it: "rare components", or
+		// "more" for the generic line.
+		std::string_view Kind(Text::ScrapperLine a_line)
+		{
+			switch (a_line) {
+			case Text::ScrapperLine::kUncommon:
+				return "uncommon components";
+			case Text::ScrapperLine::kRare:
+				return "rare components";
+			case Text::ScrapperLine::kUncommonMore:
+				return "more for uncommon components";
+			default:
+				return "more";
+			}
+		}
+
 		// What Load says of a measure in NEC.log.
 		void Say(const Perks& a_perks, const Counted& a_counted)
 		{
@@ -108,8 +125,12 @@ namespace CraftingPerks
 			if (a_perks.scrapper.empty()) {
 				REX::INFO("Fallout4.esm has no Scrapper perk, so no perk page tells what Scrapper adds to a spare.");
 			} else {
-				REX::DEBUG("Perk {:s} has {:d} ranks, which tell what it adds to a spare",
-					RE::TESFullName::GetFullName(*a_perks.scrapper.front()), a_perks.scrapper.size());
+				std::string ranks;
+				for (std::size_t i = 0; i < a_perks.scrapper.size(); i++) {
+					const auto& rank = a_perks.scrapper[i];
+					ranks += std::format("{:s}rank {:d} [{:08X}] {:s} ({:s})", i > 0 ? ", " : "", i + 1, rank.perk->GetFormID(), Kind(rank.line), rank.runs);
+				}
+				REX::INFO("{:s}'s ranks tell what they add to a spare: {:s}.", RE::TESFullName::GetFullName(*a_perks.scrapper.front().perk), ranks);
 			}
 		}
 	}
@@ -132,7 +153,7 @@ namespace CraftingPerks
 			return {};
 		}
 		Standing out;
-		out.perk = perks->scrapper.front();
+		out.perk = perks->scrapper.front().perk;
 		out.rank = RankHeld(out.perk);
 		out.ranks = static_cast<std::uint32_t>(perks->scrapper.size());
 		return out;

@@ -102,9 +102,21 @@ namespace Text
 	// its own, so every language joins the 2 its own way.
 	[[nodiscard]] std::string PerkRepairs(std::uint32_t a_off, bool a_weapons, bool a_armor, const std::optional<std::string>& a_from);
 
-	// "Spares used to repair weapons and armor at the workbench restore more
-	// condition.", added to every rank of Scrapper while spare repair is on.
-	[[nodiscard]] std::string PerkScrapper();
+	// What a rank of Scrapper adds to a spare repair, told by the quest stage
+	// the rank runs, see TellScrapper in CraftingPerks/Perks.cpp. The ranks
+	// named here are the ones that run each stage in vanilla.
+	enum class ScrapperLine : std::uint8_t
+	{
+		kUncommon,      // PerksQuest's stage 1610, rank 1: the uncommon components
+		kRare,          // PerksQuest's stage 1620, rank 2: the rare components
+		kUncommonMore,  // DLC03MQ00's stage 200, Far Harbor's rank 3: more for the uncommon ones
+		kMore,          // none of them or more than 1: "restore even more condition"
+	};
+
+	// "Spares used to repair weapons and armor at the workbench also restore
+	// condition for their uncommon components.", a_line's sentence, added to
+	// a rank of Scrapper while spare repair is on.
+	[[nodiscard]] std::string PerkScrapper(ScrapperLine a_line);
 
 	// "Combat Armor Chest Piece is worn out.", said in the corner when a piece
 	// the player wears reaches 0.

@@ -6,13 +6,22 @@
 #include "hxef/Vanilla.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
+#include <format>
 #include <span>
+#include <string>
+#include <string_view>
+#include <utility>
 
 namespace CraftingPerks
 {
 	namespace
 	{
+		// -------------------------------------------------------------------
+		// The crafting perks' lines
+		// -------------------------------------------------------------------
+
 		// Scrapper01 in Fallout4.esm, by its ID, the same on OG and AE. Its
 		// next ranks are walked from it.
 		constexpr RE::TESFormID SCRAPPER = 0x065E65;
@@ -40,19 +49,106 @@ namespace CraftingPerks
 			}
 		}
 
-		// Gives every rank of Scrapper the spare repair line, in a_perks. Its
-		// ranks set the shares of the uncommon and rare components scrapping
-		// gives, which is what a spare is worth, see Materials::Yield.
+		// -------------------------------------------------------------------
+		// Scrapper's line per rank
+		// -------------------------------------------------------------------
+
+		// The 3 quest stages known to change what a spare is worth: PerksQuest's
+		// stage 1610 sets ModScrapScalar_Uncommon to 0.5, its stage 1620 sets
+		// ModScrapScalar_Rare to 0.5, and stage 200 of Far Harbor's DLC03MQ00
+		// sets the uncommon one to 1 and leaves the rare one. In vanilla
+		// Scrapper01, Scrapper02 and DLC03_Scrapper03 run them, in that order.
+		struct KnownStage
+		{
+			RE::TESFormID      quest;
+			std::string_view   file;
+			std::uint16_t      stage;
+			Text::ScrapperLine line;
+		};
+
+		constexpr KnownStage KNOWN_STAGES[]{
+			{ 0x04A09E, hxef::Vanilla::MASTER, 1610, Text::ScrapperLine::kUncommon },
+			{ 0x04A09E, hxef::Vanilla::MASTER, 1620, Text::ScrapperLine::kRare },
+			{ 0x001B3E, "DLCCoast.esm", 200, Text::ScrapperLine::kUncommonMore },
+		};
+
+		// A quest stage an entry of a perk runs, as NEC.log names it:
+		// "PerksQuest's stage 1610", or the quest's form ID when it has no
+		// editor ID. The quest is read only when the load order holds it, since
+		// a broken plugin can name one that does not exist.
+		[[nodiscard]] std::string NameOf(const RE::BGSQuestPerkEntry& a_entry)
+		{
+			const auto& quests = hxef::g_dataHandler->GetFormArray<RE::TESQuest>();
+			if (!a_entry.quest || std::ranges::find(quests, a_entry.quest) == quests.end()) {
+				return std::format("a missing quest's stage {:d}", a_entry.stage);
+			}
+			const char* id = a_entry.quest->GetFormEditorID();
+			return id && *id ? std::format("{:s}'s stage {:d}", id, a_entry.stage) :
+			                   std::format("quest [{:08X}]'s stage {:d}", a_entry.quest->GetFormID(), a_entry.stage);
+		}
+
+		// The line a_rank's page gets, by the quest stages the rank runs: its
+		// own line when exactly 1 of them is known, else the generic one.
+		// Neither the rank's form ID nor the plugin that changed it last
+		// matters. Not seen: a stage whose script a loose file or a patch
+		// changed, a mod that sets the 2 globals itself or gives them another
+		// start value, and components moved to other scrap scalars. a_uncommon
+		// is set when the rank runs the stage that counts the uncommon
+		// components, whichever line the rank gets.
+		[[nodiscard]] ScrapperRank LineOf(const RE::BGSPerk& a_rank, bool& a_uncommon)
+		{
+			ScrapperRank rank{ .perk = &a_rank };
+			std::size_t  matches = 0;
+			for (const auto* entry : a_rank.perkEntries) {
+				if (!entry || entry->GetType() != RE::BGSPerkEntry::TYPE::kQuest) {
+					continue;
+				}
+				const auto& questEntry = *static_cast<const RE::BGSQuestPerkEntry*>(entry);
+				rank.runs += std::format("{:s}{:s}", rank.runs.empty() ? "runs " : " and ", NameOf(questEntry));
+				for (const auto& known : KNOWN_STAGES) {
+					const auto* quest = hxef::FormIn<RE::TESQuest>(known.quest, known.file);
+					if (quest && quest == questEntry.quest && known.stage == questEntry.stage) {
+						rank.line = known.line;
+						a_uncommon = a_uncommon || known.line == Text::ScrapperLine::kUncommon;
+						matches++;
+					}
+				}
+			}
+			if (matches != 1) {
+				rank.line = Text::ScrapperLine::kMore;
+				rank.runs += rank.runs.empty() ? "runs no quest stage" : matches == 0 ? ", which NEC does not know" : ", and NEC knows more than 1 of them";
+			}
+			return rank;
+		}
+
+		// Gives every rank of Scrapper its spare repair line, in a_perks,
+		// walked from Scrapper01 until the ring closes. The line goes by the
+		// quest stage a rank runs, never by its place on the ring, so a load
+		// order without Far Harbor or a chain a mod reordered still gets the
+		// right words. Scrapper's ranks set the shares of the uncommon and rare
+		// components scrapping gives, which is what a spare is worth, see
+		// Materials::Yield. "More for the uncommon components" compares with
+		// rank 1, so it needs a rank before it that counts them.
 		void TellScrapper(Perks& a_perks)
 		{
 			const auto* first = hxef::FormIn<RE::BGSPerk>(SCRAPPER, hxef::Vanilla::MASTER);
 			const auto* walk = first;
+			bool        uncommon = false;
 			while (walk && a_perks.scrapper.size() < LADDER_LIMIT) {
-				a_perks.scrapper.push_back(walk);
+				auto rank = LineOf(*walk, uncommon);
+				if (rank.line == Text::ScrapperLine::kUncommonMore && !uncommon) {
+					rank.line = Text::ScrapperLine::kMore;
+					rank.runs += ", and no rank before it runs the stage that counts the uncommon components";
+				}
+				a_perks.scrapper.push_back(std::move(rank));
 				walk = walk->nextPerk == first ? nullptr : walk->nextPerk;
 			}
 		}
 	}
+
+	// -------------------------------------------------------------------
+	// Measuring the perks
+	// -------------------------------------------------------------------
 
 	void Note(std::vector<Tally>& a_tally, const RE::BGSPerk* a_perk, std::uint32_t a_count)
 	{
